@@ -9,17 +9,23 @@ const bboxSchema = z
     /^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/,
     'Bounding box must be formatted as minLon,minLat,maxLon,maxLat'
   )
-  .transform((val) => {
+  .superRefine((val, ctx) => {
     const parts = val.split(',').map(Number);
     const [minLon, minLat, maxLon, maxLat] = parts;
     if (minLon < -180 || maxLon > 180 || minLat < -90 || maxLat > 90) {
-      throw new Error('Coordinates out of range (-180..180 lon, -90..90 lat)');
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Coordinates out of range (-180..180 lon, -90..90 lat)'
+      });
     }
     if (minLon >= maxLon || minLat >= maxLat) {
-      throw new Error('Invalid bounds: min values must be strictly less than max values');
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Invalid bounds: min values must be strictly less than max values'
+      });
     }
-    return [minLon, minLat, maxLon, maxLat];
-  });
+  })
+  .transform((val) => val.split(',').map(Number));
 
 export const getStudyAreasQuerySchema = z
   .object({

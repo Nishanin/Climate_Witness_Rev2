@@ -129,5 +129,32 @@ describe('Study Area and Spatial Units API Routes (studyAreaApi.test.js)', () =>
       .expect(400);
 
     assert.equal(resBbox.body.error.code, 'VALIDATION_ERROR');
+
+    // Test inverted bounding box coordinates (minLon >= maxLon)
+    const resInverted = await request(app)
+      .get('/api/v1/study-areas/PMC_Pune/spatial-units?bbox=100,20,50,40')
+      .expect(400);
+
+    assert.equal(resInverted.body.error.code, 'VALIDATION_ERROR');
+    assert.equal(resInverted.body.error.details[0].path, 'bbox');
+
+    // Test out of range coordinate bounds
+    const resOutOfRange = await request(app)
+      .get('/api/v1/study-areas/PMC_Pune/spatial-units?bbox=200,20,250,40')
+      .expect(400);
+
+    assert.equal(resOutOfRange.body.error.code, 'VALIDATION_ERROR');
+    assert.equal(resOutOfRange.body.error.details[0].path, 'bbox');
+  });
+
+  it('GET /api/v1/study-areas/:studyAreaId/spatial-units for non-existent area should return 404 NOT_FOUND', async () => {
+    const res = await request(app)
+      .get('/api/v1/study-areas/non_existent_study_area_xyz/spatial-units')
+      .expect(404);
+
+    assert.equal(res.body.error.code, 'NOT_FOUND');
+    assert.ok(res.body.error.message.includes('not found'));
+    assert.ok(res.body.error.requestId);
+    assert.ok(res.headers['x-request-id']);
   });
 });

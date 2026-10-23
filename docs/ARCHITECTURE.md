@@ -210,23 +210,26 @@ All contributors (Nishant, Pratik, Surabhi) must strictly adhere to the followin
 
 ---
 
-### 4.2 Endpoint Specifications
+### 4.2 Implemented Endpoints (Active & Verified)
+
+The following endpoints are implemented, tested, and operational in the backend:
 
 #### `GET /api/v1/health`
-Process Liveness Probe. Returns HTTP 200 if the Node.js process is healthy and serving HTTP requests.
-```json
-{
-  "status": "ok",
-  "service": "climate-witness-backend",
-  "version": "0.1.0",
-  "uptimeSeconds": 142,
-  "timestamp": "2026-10-23T12:00:00.000Z"
-}
-```
-*Note: Clients requiring full dependency checks can pass `?full=true` to query readiness.*
+Process Liveness Probe. Confirms that the Node.js Express process is active and accepting HTTP connections. Operates independently of database connectivity.
+- **Query Parameters:** `full` (optional boolean, if `'true'`, delegates to `/ready` readiness probe).
+- **Response (200 OK):**
+  ```json
+  {
+    "status": "ok",
+    "service": "climate-witness-backend",
+    "version": "0.1.0",
+    "uptimeSeconds": 142,
+    "timestamp": "2026-10-23T12:00:00.000Z"
+  }
+  ```
 
 #### `GET /api/v1/ready`
-Dependency Readiness Probe. Queries PostgreSQL connectivity, validates PostGIS extension availability, and inspects study area readiness under the `cw_app` role.
+Dependency Readiness Probe. Queries PostgreSQL connectivity under least-privilege `cw_app` role, validates PostGIS extension availability, and inspects study area readiness.
 - **Healthy Response (200 OK):**
   ```json
   {
@@ -243,72 +246,39 @@ Dependency Readiness Probe. Queries PostgreSQL connectivity, validates PostGIS e
         "version": "3.3 USE_GEOS=1 USE_PROJ=1 USE_STATS=1"
       },
       "studyArea": {
-        "configured": false,
-        "activeName": null,
-        "note": "Initial study area pending fixture loading"
+        "configured": true,
+        "activeName": "PMC_Pune",
+        "note": "PMC study area active"
       }
     },
     "timestamp": "2026-10-23T12:00:00.000Z"
   }
   ```
-- **Degraded / Disconnected Response (503 Service Unavailable):**
+- **Degraded / Unhealthy Response (503 Service Unavailable):**
+  Accurately distinguishes database disconnection from PostGIS unavailability without leaking credentials.
   ```json
   {
     "status": "unhealthy",
     "service": "climate-witness-backend",
     "dependencies": {
       "database": {
-        "status": "disconnected",
-        "message": "Database connection unavailable"
+        "status": "connected",
+        "database": "climate_witness_dev",
+        "user": "cw_app"
       },
       "postgis": {
-        "status": "unknown"
+        "status": "unavailable"
       }
     },
     "timestamp": "2026-10-23T12:00:00.000Z"
   }
   ```
 
-#### `POST /api/v1/observations`
-Creates a ground report. Coordinates outside PMC or outside spatial grid cells return `422`.
-- **Request:**
-  ```json
-  {
-    "observationType": "flood_report",
-    "description": "Water overflowing road curb onto sidewalk",
-    "reportedSeverity": "moderate",
-    "observedAt": "2026-10-21T11:45:00Z",
-    "location": {
-      "latitude": 18.5204,
-      "longitude": 73.8567,
-      "accuracyM": 8.0,
-      "method": "gps"
-    }
-  }
-  ```
-- **Response (201 Created):**
-  ```json
-  {
-    "id": "1042",
-    "studyAreaId": "1",
-    "spatialUnitId": "48",
-    "observationType": "flood_report",
-    "observedAt": "2026-10-21T11:45:00Z",
-    "receivedAt": "2026-10-21T11:46:12Z",
-    "availableAt": "2026-10-21T11:46:12Z",
-    "dataOrigin": "live",
-    "assessment": {
-      "seq": 1,
-      "policyVersion": "0.1.0",
-      "validityStatus": "passed_structural_checks",
-      "flags": []
-    }
-  }
-  ```
-
 #### `GET /api/v1/study-areas`
 Lists registered study areas. Supports standard JSON format and GeoJSON FeatureCollection format for Leaflet layers.
-- **Query Parameters:** `active` (boolean string), `format` (`json` | `geojson`, default: `json`).
+- **Query Parameters:**
+  - `active`: `'true' | 'false'` (optional filter).
+  - `format`: `'json' | 'geojson'` (default: `'json'`).
 - **Response (200 OK - JSON):**
   ```json
   {
@@ -319,11 +289,14 @@ Lists registered study areas. Supports standard JSON format and GeoJSON FeatureC
         "timezone": "Asia/Kolkata",
         "active": true,
         "areaSqKm": 251.13,
-        "bboxWkt": "POLYGON((73.7515 18.4288, ...))",
+        "bboxWkt": "POLYGON((73.751560986 18.428828616, ...))",
         "geometry": { "type": "MultiPolygon", "coordinates": [...] },
         "configuration": {
           "source": "DataMeet Pune Municipal Spatial Data",
           "sha256": "8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26",
+          "boundaryStatus": "provisional_historical_core",
+          "jurisdictionCompleteness": "provisional_partial_coverage",
+          "coverageLimitation": "Covers historical 15 administrative wards (2017 delimitation, ~251.13 km²). Excludes 34 peripheral villages merged in late-2017 and June 2021 that expanded statutory PMC jurisdiction to ~516.18 km².",
           "wardCount": 15
         }
       }
@@ -333,9 +306,9 @@ Lists registered study areas. Supports standard JSON format and GeoJSON FeatureC
   ```
 
 #### `GET /api/v1/study-areas/:studyAreaId`
-Retrieves a single study area by string ID or unique name (e.g. `PMC_Pune`).
+Retrieves a single study area by string ID (`"1"`) or canonical machine name (`"PMC_Pune"`).
 - **Response (200 OK):** Single entity enclosed in `{ "data": { ... } }`.
-- **Error (404 Not Found):** Returns `{ "error": { "code": "NOT_FOUND", "message": "Study area \"999\" not found" } }`.
+- **Error (404 Not Found):** Returns `{ "error": { "code": "NOT_FOUND", "message": "Study area \"999\" not found", "requestId": "..." } }`.
 
 #### `GET /api/v1/study-areas/:studyAreaId/spatial-units`
 Retrieves spatial units (regular ~500 m grid cells) for map indexing and evidence aggregation.
@@ -364,6 +337,8 @@ Retrieves spatial units (regular ~500 m grid cells) for map indexing and evidenc
     "meta": {
       "studyAreaId": "1",
       "studyAreaName": "PMC_Pune",
+      "gridPurpose": "spatial_indexing_and_aggregation",
+      "scientificLimitation": "The 500m grid provides spatial indexing and citizen evidence aggregation. It does NOT represent environmental rainfall resolution (~10 km) or imply downscaled street-level flood predictions.",
       "pagination": { "total": 1168, "limit": 100, "offset": 0, "count": 100, "hasMore": true },
       "crs": "urn:ogc:def:crs:OGC:1.3:CRS84"
     }
@@ -385,64 +360,76 @@ Retrieves environmental rainfall context with explicit scientific metadata, unit
   {
     "data": [
       {
-        "id": "1",
-        "sourceId": "1",
-        "sourceName": "NASA_GPM_IMERG_Late",
-        "provider": "NASA_GES_DISC",
-        "dataOrigin": "fixture",
+        "id": "25",
+        "sourceId": "8",
+        "sourceName": "NASA_GPM_IMERG_Late_Sample",
+        "provider": "Illustrative Test Fixture (Unverified)",
+        "dataOrigin": "synthetic",
         "variable": "rain_rate",
-        "value": 24.2,
+        "value": 18.4,
         "unit": "mm/hr",
         "validStart": "2024-07-25T06:00:00.000Z",
         "validEnd": "2024-07-25T06:30:00.000Z",
         "availableAt": "2024-07-25T20:30:00.000Z",
         "coverageKind": "grid_cell",
         "productVersion": "3B-HHR.MS.MRG.3IMERG.V07B",
-        "naturalKey": "3B-HHR.MS.MRG.3IMERG.V07B|rain_rate|imerg_0.1deg_c738_r184|2024-07-25T06:00:00Z/2024-07-25T06:30:00Z",
-        "quality": { "random_error": 4.5, "calibration_status": "calibrated" },
+        "naturalKey": "3B-HHR.MS.MRG.3IMERG.V07B|rain_rate|imerg_0.1deg_c737_r184|2024-07-25T06:00:00Z/2024-07-25T06:30:00Z",
+        "quality": { "random_error": 3.8, "probability_liquid": 100, "calibration_status": "calibrated" },
         "coverage": { "type": "Polygon", "coordinates": [...] }
       }
     ],
     "meta": {
-      "dataset": "NASA GPM IMERG Late Precipitation L3",
+      "dataset": "NASA GPM IMERG Late Precipitation L3 (Illustrative Fixture)",
       "variable": "rain_rate",
       "unit": "mm/hr",
       "nominalResolution": "0.1 degree (~10 km)",
-      "dataOriginCaveat": "Environmental rainfall represents regional background context (~10 km resolution). It does NOT confirm localized street-level flooding.",
+      "provenanceStatus": "unverified_synthetic_fixture",
+      "gridDecouplingNote": "Spatial unit grid (500m) is strictly for spatial indexing and citizen evidence aggregation. Environmental rainfall data (~10 km) is decoupled from the 500m grid and must not be interpreted as street-level resolution.",
+      "dataOriginCaveat": "SYNTHETIC TEST FIXTURE: Rainfall values are illustrative test data structured according to the NASA GPM IMERG specification for pipeline verification. They are NOT authenticated NASA satellite observations and do NOT confirm localized street-level flooding.",
       "pagination": { "total": 6, "limit": 50, "offset": 0, "count": 6, "hasMore": false }
     }
   }
   ```
 
-#### `GET /api/v1/observations`
-Query parameters:
-- `asOf`: Excludes any observation with `available_at > asOf`.
-- `bbox`: Bounding box formatted as `minLon,minLat,maxLon,maxLat`.
-- `from`, `to`: Time window filtering on `observed_at`.
-- `cursor`: Opaque token encoding `(available_at, id)` for stable pagination.
-- `limit`: Default 50, maximum 200.
+---
 
-#### `GET /api/v1/hazards`
-Retrieves aggregated spatial unit hazard states.
-- Query parameters: `asOf` (mandatory for historical replay), `method` (`B0_env_baseline`, `B1_raw_reports`, `B2_qc_fusion`).
-- Response: List of spatial units with cell keys, bounding geometries, active state (`insufficient_evidence`, `no_evidence_of_hazard`, `weak_support`, `corroborated`), evidence support scores, and input manifests.
+### 4.3 Proposed Future Endpoints (Planned for Milestones 3 & 4)
 
-#### `GET /api/v1/system/data-status`
-Exposes the freshness and operational health of all registered data feeds (e.g. NASA IMERG, citizen submissions, fixture feeds), including last fetch attempt, nominal latency, and stale status.
+The following endpoints represent planned integration boundaries for subsequent development milestones. They are not yet mounted or operational in the backend:
 
-### 4.3 Error Handling Format
-All 4xx and 5xx errors return a uniform JSON error body:
+#### `POST /api/v1/observations` [Proposed - Milestone 3 Ground Reporting]
+Submits a ground observation. Resolves study area server-side, validates coordinate bounds, derives pseudonymous `reporter_ref`, and executes rule-set validation within the insertion transaction.
+- **Status:** Proposed design contract. Requires `Idempotency-Key` header.
+
+#### `GET /api/v1/observations` [Proposed - Milestone 3 Ground Reporting]
+Lists ground observations with `asOf`, `bbox`, `from`, `to`, and stable cursor pagination `(available_at, id)`.
+
+#### `GET /api/v1/observations/:id` & `GET /api/v1/observations/:id/assessments` [Proposed - Milestone 3 Ground Reporting]
+Retrieves individual observation details and versioned structural assessments (`passed_structural_checks`, `needs_review`, `rejected`).
+
+#### `GET /api/v1/hazards` & `GET /api/v1/hazards/:id/evidence` [Proposed - Milestone 4 Evidence Fusion]
+Retrieves computed spatial unit hazard states (`insufficient_evidence`, `no_evidence_of_hazard`, `weak_support`, `corroborated`) and pinned evidence links under baselines B0, B1, or method B2.
+
+#### `GET /api/v1/system/data-status` [Proposed - Milestone 4 Operational Freshness]
+Exposes data feed freshness, provider nominal latency, and stale status.
+
+---
+
+### 4.4 Centralized Error Handling Format
+All 4xx and 5xx errors return a uniform JSON error body with request tracking:
 ```json
 {
   "error": {
-    "code": "OUTSIDE_STUDY_AREA",
-    "message": "Coordinates fall outside the approved Pune Municipal Corporation study area.",
-    "details": {
-      "latitude": 18.922,
-      "longitude": 72.834
-    }
-  },
-  "requestId": "d290f1ee-6c54-4b01-90e6-d701748f0851"
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request payload or parameters",
+    "requestId": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+    "details": [
+      {
+        "path": "bbox",
+        "message": "Invalid bounds: min values must be strictly less than max values"
+      }
+    ]
+  }
 }
 ```
 

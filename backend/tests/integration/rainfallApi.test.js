@@ -101,5 +101,28 @@ describe('Environmental Rainfall API Routes (rainfallApi.test.js)', () => {
       .expect(400);
 
     assert.equal(resInvalidVar.body.error.code, 'VALIDATION_ERROR');
+
+    // Reject inverted bbox bounds (minLon >= maxLon)
+    const resInvertedBbox = await request(app)
+      .get('/api/v1/rainfall?bbox=100,20,50,40')
+      .expect(400);
+
+    assert.equal(resInvertedBbox.body.error.code, 'VALIDATION_ERROR');
+    assert.equal(resInvertedBbox.body.error.details[0].path, 'bbox');
+
+    // Reject limit > 200
+    const resExcessLimit = await request(app)
+      .get('/api/v1/rainfall?limit=500')
+      .expect(400);
+
+    assert.equal(resExcessLimit.body.error.code, 'VALIDATION_ERROR');
+  });
+
+  it('GET /api/v1/rainfall should always attach X-Request-Id header to responses', async () => {
+    const res = await request(app)
+      .get('/api/v1/rainfall')
+      .expect(200);
+
+    assert.ok(res.headers['x-request-id']);
   });
 });
