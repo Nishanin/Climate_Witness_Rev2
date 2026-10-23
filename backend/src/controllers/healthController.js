@@ -39,16 +39,20 @@ export const healthController = {
     const dbStatus = await checkDatabaseReadiness();
 
     if (!dbStatus.ready) {
+      const dbConnected = dbStatus.database !== 'disconnected';
       return res.status(503).json({
         status: 'unhealthy',
         service: 'climate-witness-backend',
         dependencies: {
           database: {
-            status: 'disconnected',
-            message: 'Database connection unavailable'
+            status: dbConnected ? 'connected' : 'disconnected',
+            ...(dbConnected
+              ? { database: dbStatus.database, user: dbStatus.user }
+              : { message: dbStatus.error || 'Database connection unavailable' })
           },
           postgis: {
-            status: 'unknown'
+            status: dbStatus.postgisVersion ? 'available' : 'unavailable',
+            ...(dbStatus.postgisVersion ? { version: dbStatus.postgisVersion } : {})
           }
         },
         timestamp: new Date().toISOString()

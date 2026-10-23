@@ -22,6 +22,16 @@ describe('Health and Liveness API Routes (health.test.js)', () => {
     assert.ok(res.headers['x-request-id']);
   });
 
+  it('GET /api/v1/health liveness probe should be independent of database connectivity', async () => {
+    // Process liveness should immediately report 200 without connecting to DB
+    const res = await request(app)
+      .get('/api/v1/health')
+      .expect(200);
+
+    assert.equal(res.body.status, 'ok');
+    assert.equal(res.body.dependencies, undefined, 'Liveness probe must not return database dependencies');
+  });
+
   it('GET /api/v1/ready should return 200 with database and PostGIS status', async () => {
     const res = await request(app)
       .get('/api/v1/ready')

@@ -49,7 +49,7 @@ The repository documentation has been consolidated into five authoritative docum
   - Express backend running on Node.js 24 with Zod parameter validation, parameterized SQL, and least-privilege `cw_app` role.
   - Endpoints: `GET /api/v1/health`, `GET /api/v1/ready`, `GET /api/v1/study-areas`, `GET /api/v1/study-areas/:id/spatial-units`, `GET /api/v1/rainfall`.
   - Native GeoJSON support (`?format=geojson`) for Leaflet map client integration.
-- **Automated Tests:** **46 Tests Passing Across 10 Test Suites.**
+- **Automated Tests:** **49 Tests Passing Across 10 Test Suites.**
 - **Frontend Layer:** **Pending React/Vite Initialization (Milestone 3).**
 
 ---

@@ -91,4 +91,27 @@ describe('Error Handling Middleware (errorHandler.js & notFound.js)', () => {
     assert.equal(res.body.error.message, 'Cannot GET /api/v1/test');
     assert.equal(res.body.error.requestId, 'test-req-1234');
   });
+
+  it('should handle database driver errors without leaking SQL or schema details', () => {
+    const { req, res } = createMockContext();
+    const dbErr = new Error('relation "secret_table" does not exist at character 15: SELECT * FROM secret_table');
+    dbErr.severity = 'ERROR';
+    dbErr.code = '42P01';
+    dbErr.routine = 'parserOpenTable';
+
+    errorHandler(dbErr, req, res, () => {});
+
+    assert.equal(res.statusCode, 500);
+    assert.equal(res.body.error.code, 'DATABASE_ERROR');
+    assert.equal(
+      res.body.error.message,
+      'A database error occurred. Internal details have been omitted for security.'
+    );
+    assert.equal(res.body.error.requestId, 'test-req-1234');
+
+    // Confirm that internal table name and raw SQL were NOT leaked to the client
+    const jsonStr = JSON.stringify(res.body);
+    assert.equal(jsonStr.includes('secret_table'), false);
+    assert.equal(jsonStr.includes('SELECT'), false);
+  });
 });

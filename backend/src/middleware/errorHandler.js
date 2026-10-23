@@ -83,6 +83,25 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
+  // Handle database / SQL driver errors - never leak internal SQL, table names, or credentials
+  const isDatabaseError = Boolean(
+    err.severity ||
+    (typeof err.code === 'string' && /^[0-9A-Z]{5}$/.test(err.code)) ||
+    err.routine ||
+    err.name === 'DatabaseError'
+  );
+
+  if (isDatabaseError) {
+    console.error(`[Database Error] reqId=${requestId}:`, err.message);
+    return res.status(500).json({
+      error: {
+        code: 'DATABASE_ERROR',
+        message: 'A database error occurred. Internal details have been omitted for security.',
+        requestId
+      }
+    });
+  }
+
   // Log unhandled unexpected errors on the server side
   console.error(`[Unhandled Server Error] reqId=${requestId}:`, err.stack || err.message);
 
