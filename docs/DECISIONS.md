@@ -150,9 +150,10 @@ Every evidence item and environmental measurement mandates three timestamps:
 
 | Item | Decision / Default | Evidence / Rationale | Status | Consequence if Unresolved |
 | :--- | :--- | :--- | :--- | :--- |
-| **Study Area Boundary** | Pune Municipal Corporation (PMC) only | Avoid boundary ambiguities with PCMC | **FROZEN** | Inconsistent spatial filtering |
-| **Grid Cell Size** | ~500 m regular grid | Balance between street resolution and computational load | **FROZEN** | Spatial fragmentation |
-| **Rainfall Source** | NASA GPM IMERG (planned) + frozen fixtures | IMD API is restricted to government credentials | **FROZEN** | Blocked automated rainfall ingestion |
+| **Study Area Boundary** | DataMeet PMC 15 Administrative Wards (2017) dissolved boundary | Authoritative delimitation (251.13 km²), SHA-256 `8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26`. Excludes PCMC & rural district. | **VERIFIED** | Spatial containment failures |
+| **Grid Cell Geometry** | ~500 m regular UTM 43N grid (1,168 cells, EPSG:4326) | Unclipped intersecting regular POLYGON cells satisfy `GEOMETRY(POLYGON,4326)` constraint (avoiding MULTIPOLYGON clipping slivers) and guarantee 100% fail-closed trigger coverage. | **VERIFIED** | Trigger aborts on border observations |
+| **Spatial Decoupling** | Cells are for map indexing & evidence aggregation, NOT rainfall downscaling | NASA GPM IMERG native resolution is ~0.1° (~10 km). 500m cells must never be presented as independent street-level rainfall measurements. | **FROZEN** | False claims of hyper-local flood detection |
+| **Rainfall Source & Missing Data** | NASA GPM IMERG Late L3 0.1° frozen sample (25 July 2024 episode) | Verified frozen fixture (`ff39a8c90c021612127b52cd756ee184b6bedd7c672cc9c2cb5c763a610ab954`). Missing values (-9999.9 or null) are strictly preserved, never coerced to 0.0. | **VERIFIED** | Ingestion errors; false "no-rain" signals |
 | **Evaluation Scope** | Engineering validation & replay only | Independent ~500m reference labels are unavailable | **FROZEN** | Unsubstantiated accuracy claims |
 | **Live Database Port** | Port 5433 (`D:\pgsql`) | Standard port 5432 lacks PostGIS extensions | **FROZEN** | Database migration failure |
 | **Reporter ID Mechanism** | HMAC-SHA256 of session ID | Prevents tracking while enabling idempotency | **OPEN** | Session fixation or PII leakage |

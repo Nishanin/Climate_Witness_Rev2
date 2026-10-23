@@ -306,6 +306,114 @@ Creates a ground report. Coordinates outside PMC or outside spatial grid cells r
   }
   ```
 
+#### `GET /api/v1/study-areas`
+Lists registered study areas. Supports standard JSON format and GeoJSON FeatureCollection format for Leaflet layers.
+- **Query Parameters:** `active` (boolean string), `format` (`json` | `geojson`, default: `json`).
+- **Response (200 OK - JSON):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "1",
+        "name": "PMC_Pune",
+        "timezone": "Asia/Kolkata",
+        "active": true,
+        "areaSqKm": 251.13,
+        "bboxWkt": "POLYGON((73.7515 18.4288, ...))",
+        "geometry": { "type": "MultiPolygon", "coordinates": [...] },
+        "configuration": {
+          "source": "DataMeet Pune Municipal Spatial Data",
+          "sha256": "8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26",
+          "wardCount": 15
+        }
+      }
+    ],
+    "meta": { "count": 1 }
+  }
+  ```
+
+#### `GET /api/v1/study-areas/:studyAreaId`
+Retrieves a single study area by string ID or unique name (e.g. `PMC_Pune`).
+- **Response (200 OK):** Single entity enclosed in `{ "data": { ... } }`.
+- **Error (404 Not Found):** Returns `{ "error": { "code": "NOT_FOUND", "message": "Study area \"999\" not found" } }`.
+
+#### `GET /api/v1/study-areas/:studyAreaId/spatial-units`
+Retrieves spatial units (regular ~500 m grid cells) for map indexing and evidence aggregation.
+- **Query Parameters:**
+  - `limit`: Number of cells (1..2000, default: `100`).
+  - `offset`: Offset index (default: `0`).
+  - `format`: `json` or `geojson` (default: `json`).
+  - `bbox`: Spatial filter formatted as `minLon,minLat,maxLon,maxLat`.
+- **Response (200 OK - GeoJSON for Leaflet):**
+  ```json
+  {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": "527",
+        "geometry": { "type": "Polygon", "coordinates": [...] },
+        "properties": {
+          "id": "527",
+          "studyAreaId": "1",
+          "cellKey": "pmc_500m_c758_r4096",
+          "cellSizeM": 500
+        }
+      }
+    ],
+    "meta": {
+      "studyAreaId": "1",
+      "studyAreaName": "PMC_Pune",
+      "pagination": { "total": 1168, "limit": 100, "offset": 0, "count": 100, "hasMore": true },
+      "crs": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  }
+  ```
+
+#### `GET /api/v1/rainfall` & `GET /api/v1/environmental/measurements`
+Retrieves environmental rainfall context with explicit scientific metadata, units, and availability cutoffs.
+- **Query Parameters:**
+  - `variable`: `rain_rate` (default), `rain_accum`, `water_level`.
+  - `from`, `to`: ISO-8601 UTC window for measurement valid interval.
+  - `asOf`: ISO-8601 UTC historical replay cutoff (filters `available_at <= asOf`).
+  - `bbox`: Spatial bounding box `minLon,minLat,maxLon,maxLat`.
+  - `limit`: 1..200 (default: `50`).
+  - `offset`: Pagination offset (default: `0`).
+  - `format`: `json` or `geojson` (default: `json`).
+- **Response (200 OK):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "1",
+        "sourceId": "1",
+        "sourceName": "NASA_GPM_IMERG_Late",
+        "provider": "NASA_GES_DISC",
+        "dataOrigin": "fixture",
+        "variable": "rain_rate",
+        "value": 24.2,
+        "unit": "mm/hr",
+        "validStart": "2024-07-25T06:00:00.000Z",
+        "validEnd": "2024-07-25T06:30:00.000Z",
+        "availableAt": "2024-07-25T20:30:00.000Z",
+        "coverageKind": "grid_cell",
+        "productVersion": "3B-HHR.MS.MRG.3IMERG.V07B",
+        "naturalKey": "3B-HHR.MS.MRG.3IMERG.V07B|rain_rate|imerg_0.1deg_c738_r184|2024-07-25T06:00:00Z/2024-07-25T06:30:00Z",
+        "quality": { "random_error": 4.5, "calibration_status": "calibrated" },
+        "coverage": { "type": "Polygon", "coordinates": [...] }
+      }
+    ],
+    "meta": {
+      "dataset": "NASA GPM IMERG Late Precipitation L3",
+      "variable": "rain_rate",
+      "unit": "mm/hr",
+      "nominalResolution": "0.1 degree (~10 km)",
+      "dataOriginCaveat": "Environmental rainfall represents regional background context (~10 km resolution). It does NOT confirm localized street-level flooding.",
+      "pagination": { "total": 6, "limit": 50, "offset": 0, "count": 6, "hasMore": false }
+    }
+  }
+  ```
+
 #### `GET /api/v1/observations`
 Query parameters:
 - `asOf`: Excludes any observation with `available_at > asOf`.
@@ -359,10 +467,45 @@ The frontend is constructed using React and Leaflet (via React-Leaflet), organiz
    - Feed freshness monitor showing last ingestion time, provider latency, and stale status.
    - Replay control deck: Date/time picker, timeline slider, step controls, and baseline comparison toggles (B0 vs B1 vs B2).
 
-### 5.2 Accessibility and UI Principles
-- **WCAG 2.1 AA Compliance:** Color is never used as the sole indicator of hazard state or severity; shapes, icons, and text labels accompany all markers.
-- **Empty State Honesty:** Empty search results or missing observation markers display: *"No evidence reported for this time window. Absence of reports does not indicate lack of flooding."*
-- **No Uncalibrated Probabilities:** Never display bare percentages like "85% flood chance"; display categorical support levels with transparent reasoning codes.
+### 5.3 First Map Integration Contract (Milestone 2)
+
+To ensure seamless integration for the React + Vite + TypeScript frontend with Leaflet, the backend exposes explicit map contracts:
+
+1. **Geometry Format & Coordinate Reference System (CRS):**
+   - All spatial geometries returned via `?format=geojson` strictly adhere to the GeoJSON standard ([RFC 7946](https://tools.ietf.org/html/rfc7946)), which mandates coordinates in geographic longitude/latitude order (`[lon, lat]`) using the WGS 84 coordinate reference system (EPSG:4326 / CRS84).
+   - Single entities (`/study-areas/:id`) return GeoJSON geometries inside `{ "data": { "geometry": { ... } } }`.
+   - Collections (`/study-areas?format=geojson`, `/spatial-units?format=geojson`, `/rainfall?format=geojson`) return standard `FeatureCollection` objects ready for direct consumption by Leaflet's `L.geoJSON(data)`.
+
+2. **Entity Identifiers:**
+   - **Study Areas:** Identified by unique integer string ID (`id: "1"`) or canonical machine name (`name: "PMC_Pune"`).
+   - **Spatial Units:** Identified by database string ID (`id: "527"`) and deterministic grid coordinate key (`cellKey: "pmc_500m_c758_r4096"`), where `c758` and `r4096` represent column and row indexes in the projected UTM 43N metric grid.
+
+3. **Decoupling Environmental Observations vs Spatial Display Units:**
+   - **Environmental Rainfall:** Regional background context from NASA GPM IMERG Late L3. Coarse nominal resolution (~0.1° / ~10 km). Pune is spanned by ~6 grid cells. Displayed on the map as a semi-transparent macro-precipitation overlay.
+   - **Spatial Display Units:** Neighborhood/pedestrian-scale ~500 m cells (~1,168 cells covering PMC). Used strictly for:
+     1. Map tile boundary rendering.
+     2. Spatial indexing and containment for citizen ground observations.
+     3. Aggregating multi-source hazard state evidence.
+   - **Critical Rule:** Finer display grid cells (~500m) must **never** be presented to users as independent, high-resolution rainfall observations.
+
+4. **Rainfall Units and Temporal Semantics:**
+   - Units are strictly `mm/hr` for rainfall rate (`rain_rate`) and `mm` for accumulation (`rain_accum`).
+   - Every environmental record carries:
+     - `valid_start`: Beginning of satellite accumulation interval (UTC).
+     - `valid_end`: End of satellite accumulation interval (UTC).
+     - `available_at`: Publication timestamp when the platform could have known the data (enforces `available_at >= valid_end`). Replay queries with `?asOf=T` exclude any record with `available_at > T` to eliminate hindsight leakage.
+
+5. **Missing and Unavailable Data Representation:**
+   - Missing data (e.g. bad sensor scan, -9999.9 fill value) is **never** silently coerced to zero.
+   - Missing records are omitted from `environmental_measurements` and tracked as missing in ingestion logs. Queries returning zero records yield `{ "data": [], "meta": { "pagination": { "total": 0 } } }`.
+   - The map layer must show absent or incomplete coverage with a neutral missing-data pattern rather than "0 mm/hr (no rain)".
+
+6. **Source Attribution & Provenance:**
+   - Map legends and info panels displaying rainfall data must include:
+     - Source: *"NASA Global Precipitation Measurement (GPM) Mission, GES DISC"*.
+     - Product: *"3B-HHR.MS.MRG.3IMERG.V07B (Late Run)"*.
+     - Resolution: *"0.1° (~10 km) nominal spatial resolution; 30-minute accumulation"*.
+     - Caveat: *"Regional precipitation context; does not confirm localized street flooding."*
 
 ---
 

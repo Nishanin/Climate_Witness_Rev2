@@ -7,6 +7,8 @@ import { requestLogger } from './middleware/logger.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { healthRoutes } from './routes/healthRoutes.js';
+import { studyAreaRoutes } from './routes/studyAreaRoutes.js';
+import { environmentalRoutes } from './routes/environmentalRoutes.js';
 
 /**
  * Climate Witness Express Application
@@ -42,6 +44,8 @@ export function createApp() {
 
   // 4. API Routes
   app.use('/api/v1', healthRoutes);
+  app.use('/api/v1', studyAreaRoutes);
+  app.use('/api/v1', environmentalRoutes);
 
   // 5. 404 & Centralized Error Handling
   app.use(notFound);

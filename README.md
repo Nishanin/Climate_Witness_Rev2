@@ -33,16 +33,23 @@ The repository documentation has been consolidated into five authoritative docum
 ## 3. Current Project Status
 
 - **Database Layer:** **Hardened & Verified.**
-  - Schema migrations `001_core_revised.sql` and `002_integrity_and_roles.sql` are complete.
-  - 53 schema and integrity assertion tests (`schema_tests.sql` and `schema_tests_v2.sql`) pass cleanly on a PostGIS-enabled database.
-  - Security hardening includes the restricted `cw_app` database role and fail-closed spatial consistency trigger `check_hazard_spatial_match`.
-- **Backend Layer:** **Skeleton Established.**
-  - Express.js directory layout prepared with configuration, routes, controllers, services, repositories, validators, and middleware skeletons.
-- **Frontend Layer:** **Pending React/Vite Initialization.**
-  - Directory established with onboarding requirements for Contributor 3.
-- **Data Ingestion:** **Design Verified; Implementation Pending.**
-  - NASA GPM IMERG staging planned for regional precipitation context.
-  - Synthetic test fixtures must explicitly carry `is_synthetic = true`.
+  - Schema migrations `001_core_revised.sql` and `002_integrity_and_roles.sql` are active.
+  - 53 schema and integrity assertion tests pass cleanly on PostGIS 3.3.2.
+  - Restricted `cw_app` database role and fail-closed spatial consistency trigger `observations_before_insert()` are enforced.
+- **Study Area & Spatial Representation (Milestone 2):** **Verified & Operational.**
+  - Official Pune Municipal Corporation (PMC) boundary verified from DataMeet 15 administrative wards (2017 delimitation, 251.13 km², SHA-256 `8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26`).
+  - 1,168 deterministic ~500 m regular grid units (`spatial_units`) generated in UTM Zone 43N (EPSG:32643) and stored in EPSG:4326.
+  - Complete boundary coverage guarantees fail-closed safety for all citizen report assignments without boundary sliver rejection.
+- **Environmental Data Workflow (Milestone 2):** **Frozen Sample Verified & Ingested.**
+  - NASA GPM IMERG Late L3 0.1° precipitation sample (July 25, 2024 monsoon episode) ingested idempotently into `environmental_measurements`.
+  - Missing-data semantics strictly preserved (missing values / -9999.9 are never coerced to zero).
+  - Provenance tracked back to raw artifact with SHA-256 `ff39a8c90c021612127b52cd756ee184b6bedd7c672cc9c2cb5c763a610ab954`.
+- **Backend API (Milestone 2):** **Tested Vertical Slice Live.**
+  - Express backend running on Node.js 24 with Zod parameter validation, parameterized SQL, and least-privilege `cw_app` role.
+  - Endpoints: `GET /api/v1/health`, `GET /api/v1/ready`, `GET /api/v1/study-areas`, `GET /api/v1/study-areas/:id/spatial-units`, `GET /api/v1/rainfall`.
+  - Native GeoJSON support (`?format=geojson`) for Leaflet map client integration.
+- **Automated Tests:** **43 Tests Passing Across 10 Test Suites.**
+- **Frontend Layer:** **Pending React/Vite Initialization (Milestone 3).**
 
 ---
 
@@ -100,7 +107,7 @@ dropdb -h 127.0.0.1 -p 5433 -U postgres climate_witness_test
 
 ## 6. Application Setup
 
-### 6.1 Backend Setup (`backend/`)
+### 6.1 Backend Setup & Seed (`backend/`)
 ```bash
 cd backend
 
@@ -110,11 +117,45 @@ cp .env.example .env
 # Install backend dependencies
 npm install
 
+# Run static syntax checks
+npm run lint
+
+# Run all 43 unit and integration tests
+npm test
+
+# Seed verified PMC study area, 500m grid, and IMERG rainfall sample
+npm run seed:all
+
+# Alternatively, run individual seed steps:
+npm run seed:study-area  # Downloads & seeds verified PMC boundary
+npm run seed:grid        # Generates 1,168 ~500m spatial cells (UTM 43N)
+npm run seed:imerg       # Ingests frozen NASA GPM IMERG sample
+
 # Start backend development server
 npm run dev
 ```
 
-### 6.2 Frontend Setup (`frontend/`)
+### 6.2 Milestone 2 API Endpoints
+Once the backend is started on port 3001, test the endpoints using curl:
+```bash
+# 1. Process Liveness & Dependency Readiness
+curl http://localhost:3001/api/v1/health
+curl http://localhost:3001/api/v1/ready
+
+# 2. Verified PMC Study Area Boundary
+curl http://localhost:3001/api/v1/study-areas
+curl http://localhost:3001/api/v1/study-areas/PMC_Pune?format=geojson
+
+# 3. Spatial Units (500m Grid Cells for Map Display & Indexing)
+curl "http://localhost:3001/api/v1/study-areas/PMC_Pune/spatial-units?limit=10&offset=0"
+curl "http://localhost:3001/api/v1/study-areas/PMC_Pune/spatial-units?format=geojson&limit=25"
+
+# 4. Environmental Rainfall Context
+curl http://localhost:3001/api/v1/rainfall
+curl "http://localhost:3001/api/v1/rainfall?asOf=2024-07-26T00:00:00Z&format=geojson"
+```
+
+### 6.3 Frontend Setup (`frontend/`)
 The frontend is awaiting initialization by Contributor 3 using React and Vite:
 
 ```bash
