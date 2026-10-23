@@ -153,27 +153,121 @@ When an observation is submitted via `POST /api/v1/observations`:
 
 ## 4. Canonical API Specification (`/api/v1`)
 
-### 4.1 Common Conventions
-- **Base URL:** `/api/v1`
-- **Headers:** `Content-Type: application/json`, `X-Request-Id: <uuid>`
-- **Timestamps:** ISO 8601 in UTC (`YYYY-MM-DDTHH:mm:ssZ`).
-- **IDs:** String representations of 64-bit integer identity keys.
+### 4.1 Common Conventions & Contributor Rules
+
+All contributors (Nishant, Pratik, Surabhi) must strictly adhere to the following backend integration contracts:
+
+#### 1. Response and Error Formats
+- **Standard Success Response:** Single entities return `{ "data": { ... } }`. Collections return `{ "data": [ ... ], "meta": { "pagination": { ... } } }`.
+- **Standard Error Response:** All error responses must adhere to the uniform envelope:
+  ```json
+  {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Invalid request payload or parameters",
+      "requestId": "c2d67ceb-87ff-4a36-b9f6-2661ffdd1372",
+      "details": [
+        { "path": "location.latitude", "message": "Expected number, received string" }
+      ]
+    }
+  }
+  ```
+- **Error Codes:** Use uppercase underscored codes (`VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, `PAYLOAD_TOO_LARGE`, `INTERNAL_SERVER_ERROR`).
+- **No Information Leaks:** Never leak database credentials, connection strings, or raw internal SQL stack traces in HTTP responses.
+
+#### 2. Request Validation Conventions
+- Every route accepting `req.body`, `req.query`, or `req.params` must define an explicit Zod schema in `src/validators/`.
+- Schemas must reject unexpected fields (`.strict()`) where applicable to prevent parameter injection.
+- Unhandled validation failures automatically trigger the centralized `errorHandler` and return HTTP 400 with field-level details.
+
+#### 3. Database Transaction & Repository Boundaries
+- **Layer Isolation:** Controllers parse/validate HTTP requests -> Services orchestrate domain logic -> Repositories execute database queries.
+- **Repository Pattern:** All database queries must reside in repositories extending `BaseRepository` in `src/repositories/`.
+- **Parameterized SQL Only:** Never concatenate or interpolate user variables into SQL strings. Always use parameterized `$1, $2` placeholders.
+- **Transactions:** Multi-table mutations must execute within `withTransaction(async (client) => { ... })` at the service layer to ensure atomic rollback.
+- **Role Isolation:** The application connection pool must connect strictly under the `cw_app` role.
+
+#### 4. Timestamp and UTC Handling
+- All timestamps exchanged via the API must be ISO-8601 strings in UTC (`YYYY-MM-DDTHH:mm:ss.sssZ`).
+- Temporal semantics must strictly distinguish:
+  - `observed_at`: Time the physical event occurred.
+  - `received_at`: Server timestamp when the system received the report.
+  - `available_at`: Effective cutoff timestamp for deterministic historical replay.
+
+#### 5. Pagination Conventions
+- Collections support cursor-based pagination using query parameters:
+  - `limit`: Number of items to return (default: `50`, maximum: `200`).
+  - `cursor`: Opaque cursor token encoding `(available_at, id)`.
+
+#### 6. Stable Identifiers & Idempotency
+- All IDs returned by the API are string representations of 64-bit integers.
+- State-mutating POST endpoints must support an `Idempotency-Key` header. Duplicate submissions with identical keys and payload hashes return the previously created entity with HTTP 200 and an `Idempotent-Replay: true` header.
+
+#### 7. Test & Local Execution Conventions
+- **Run Tests:** `npm test` (executes all unit and integration tests using Node's native test runner).
+- **Run Dev Server:** `npm run dev` (starts server with `--watch` on `http://localhost:3001`).
+- All test suites must be placed in `tests/unit/` or `tests/integration/` and remain hermetic without altering persistent test databases.
+
+---
 
 ### 4.2 Endpoint Specifications
 
 #### `GET /api/v1/health`
-Checks backend runtime, database connection pool, and PostGIS installation.
+Process Liveness Probe. Returns HTTP 200 if the Node.js process is healthy and serving HTTP requests.
 ```json
 {
   "status": "ok",
-  "dependencies": {
-    "database": "connected",
-    "postgis": "3.3.2",
-    "studyArea": "PMC_Pune"
-  },
-  "timestamp": "2026-10-21T12:00:00Z"
+  "service": "climate-witness-backend",
+  "version": "0.1.0",
+  "uptimeSeconds": 142,
+  "timestamp": "2026-10-23T12:00:00.000Z"
 }
 ```
+*Note: Clients requiring full dependency checks can pass `?full=true` to query readiness.*
+
+#### `GET /api/v1/ready`
+Dependency Readiness Probe. Queries PostgreSQL connectivity, validates PostGIS extension availability, and inspects study area readiness under the `cw_app` role.
+- **Healthy Response (200 OK):**
+  ```json
+  {
+    "status": "ready",
+    "service": "climate-witness-backend",
+    "dependencies": {
+      "database": {
+        "status": "connected",
+        "database": "climate_witness_dev",
+        "user": "cw_app"
+      },
+      "postgis": {
+        "status": "available",
+        "version": "3.3 USE_GEOS=1 USE_PROJ=1 USE_STATS=1"
+      },
+      "studyArea": {
+        "configured": false,
+        "activeName": null,
+        "note": "Initial study area pending fixture loading"
+      }
+    },
+    "timestamp": "2026-10-23T12:00:00.000Z"
+  }
+  ```
+- **Degraded / Disconnected Response (503 Service Unavailable):**
+  ```json
+  {
+    "status": "unhealthy",
+    "service": "climate-witness-backend",
+    "dependencies": {
+      "database": {
+        "status": "disconnected",
+        "message": "Database connection unavailable"
+      },
+      "postgis": {
+        "status": "unknown"
+      }
+    },
+    "timestamp": "2026-10-23T12:00:00.000Z"
+  }
+  ```
 
 #### `POST /api/v1/observations`
 Creates a ground report. Coordinates outside PMC or outside spatial grid cells return `422`.
