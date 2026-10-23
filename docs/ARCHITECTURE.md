@@ -476,17 +476,18 @@ To ensure seamless integration for the React + Vite + TypeScript frontend with L
    - Single entities (`/study-areas/:id`) return GeoJSON geometries inside `{ "data": { "geometry": { ... } } }`.
    - Collections (`/study-areas?format=geojson`, `/spatial-units?format=geojson`, `/rainfall?format=geojson`) return standard `FeatureCollection` objects ready for direct consumption by Leaflet's `L.geoJSON(data)`.
 
-2. **Entity Identifiers:**
+2. **Entity Identifiers & Study Area Scope:**
    - **Study Areas:** Identified by unique integer string ID (`id: "1"`) or canonical machine name (`name: "PMC_Pune"`).
+   - **Provisional Boundary Classification:** The current boundary represents the **provisional historical core PMC area (2017 delimitation, 15 administrative wards, ~251.13 km²)**. It covers ~48.6% of the current ~516.18 km² PMC statutory jurisdiction, excluding 34 peripheral villages merged in late-2017 and June 2021. Complete current PMC coverage must NOT be claimed until official post-merger vector datasets are released by municipal/state authorities.
    - **Spatial Units:** Identified by database string ID (`id: "527"`) and deterministic grid coordinate key (`cellKey: "pmc_500m_c758_r4096"`), where `c758` and `r4096` represent column and row indexes in the projected UTM 43N metric grid.
 
 3. **Decoupling Environmental Observations vs Spatial Display Units:**
-   - **Environmental Rainfall:** Regional background context loosely modeled on NASA GPM IMERG Late L3. Coarse nominal resolution (~0.1° / ~10 km). Pune is spanned by only ~6 grid cells. Displayed on the map as a semi-transparent macro-precipitation overlay.
+   - **Environmental Rainfall:** Regional background context loosely modeled on NASA GPM IMERG Late L3. Coarse nominal resolution (~0.1° / ~10 km). Pune is spanned by only ~6 macro grid cells. Displayed on the map as a semi-transparent macro-precipitation overlay.
    - **Spatial Display Units:** Neighborhood/pedestrian-scale ~500 m cells (1,168 cells covering PMC). Used strictly for:
      1. Map tile boundary rendering.
      2. Spatial indexing and containment for citizen ground observations.
      3. Aggregating multi-source hazard state evidence.
-   - **Critical Rule:** Finer display grid cells (~500m) must **never** be presented to users as independent, high-resolution rainfall observations.
+   - **Critical Rule:** Finer display grid cells (~500m) are an aggregation and indexing construct. They must **never** be presented to users as independent, high-resolution downscaled rainfall observations, and the API must never imply that coarse satellite rainfall provides street-level flood detection.
 
 4. **Spatial Boundary vs Grid Cell Integrity (Border Straddling):**
    - **Interior vs Border Cells:** Of the 1,168 generated spatial units, 615 cells are strictly contained within the PMC boundary (`ST_CoveredBy = true`), while 553 cells are border-straddling cells (`ST_Intersects = true`, but `ST_CoveredBy = false`).

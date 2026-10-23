@@ -40,6 +40,7 @@ export const environmentalService = {
       unit: variable === 'rain_rate' ? 'mm/hr' : 'mm',
       nominalResolution: '0.1 degree (~10 km)',
       provenanceStatus: isSyntheticFixture ? 'unverified_synthetic_fixture' : 'verified_observation',
+      gridDecouplingNote: 'Spatial unit grid (500m) is strictly for spatial indexing and citizen evidence aggregation. Environmental rainfall data (~10 km) is decoupled from the 500m grid and must not be interpreted as street-level resolution.',
       dataOriginCaveat: isSyntheticFixture
         ? 'SYNTHETIC TEST FIXTURE: Rainfall values are illustrative test data structured according to the NASA GPM IMERG specification for pipeline verification. They are NOT authenticated NASA satellite observations and do NOT confirm localized street-level flooding.'
         : 'Environmental rainfall represents regional background context (~10 km resolution). It does NOT confirm localized street-level flooding.',

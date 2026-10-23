@@ -12,7 +12,10 @@ export const PMC_DATA_SOURCE = {
   expectedSha256: '8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26',
   license: 'ODbL / CC-BY (DataMeet Municipal Spatial Data)',
   attribution: 'DataMeet Pune Municipal Spatial Data project (15 Administrative Wards 2017 Delimitation)',
-  description: 'Pune Municipal Corporation (PMC) official 15 administrative ward boundaries dissolved into a unified multipolygon study area'
+  description: 'Pune Municipal Corporation (PMC) historical 15 administrative ward boundaries (2017 delimitation, ~251.13 km²). Provisional study area for core urban Pune; excludes post-2017 village mergers.',
+  boundaryStatus: 'provisional_historical_core',
+  jurisdictionCompleteness: 'provisional_partial_coverage',
+  coverageLimitation: 'Covers historical 15 administrative wards (2017 delimitation, ~251.13 km²). Excludes 34 peripheral villages merged in late-2017 and June 2021 that expanded statutory PMC jurisdiction to ~516.18 km².'
 };
 
 /**
@@ -125,6 +128,9 @@ export async function seedPmcStudyArea({
     attribution: PMC_DATA_SOURCE.attribution,
     sha256,
     description: PMC_DATA_SOURCE.description,
+    boundaryStatus: PMC_DATA_SOURCE.boundaryStatus,
+    jurisdictionCompleteness: PMC_DATA_SOURCE.jurisdictionCompleteness,
+    coverageLimitation: PMC_DATA_SOURCE.coverageLimitation,
     wardCount: geojson.features.length,
     wards: wardNames,
     gridResolutionPlannedM: 500

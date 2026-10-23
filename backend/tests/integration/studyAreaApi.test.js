@@ -23,6 +23,9 @@ describe('Study Area and Spatial Units API Routes (studyAreaApi.test.js)', () =>
     assert.equal(pmc.geometry.type, 'MultiPolygon');
     assert.ok(pmc.configuration.source);
     assert.equal(pmc.configuration.wardCount, 15);
+    assert.equal(pmc.configuration.boundaryStatus, 'provisional_historical_core');
+    assert.equal(pmc.configuration.jurisdictionCompleteness, 'provisional_partial_coverage');
+    assert.ok(pmc.configuration.coverageLimitation.includes('15 administrative wards'));
   });
 
   it('GET /api/v1/study-areas?format=geojson should return GeoJSON FeatureCollection', async () => {
@@ -76,6 +79,8 @@ describe('Study Area and Spatial Units API Routes (studyAreaApi.test.js)', () =>
     assert.equal(res.body.meta.pagination.limit, 50);
     assert.equal(res.body.meta.pagination.offset, 0);
     assert.equal(res.body.meta.pagination.hasMore, true);
+    assert.equal(res.body.meta.gridPurpose, 'spatial_indexing_and_aggregation');
+    assert.ok(res.body.meta.scientificLimitation.includes('spatial indexing'));
 
     const cell = res.body.data[0];
     assert.ok(cell.id);
@@ -92,6 +97,8 @@ describe('Study Area and Spatial Units API Routes (studyAreaApi.test.js)', () =>
     assert.equal(res.body.type, 'FeatureCollection');
     assert.equal(res.body.features.length, 25);
     assert.ok(res.body.meta.pagination);
+    assert.equal(res.body.meta.gridPurpose, 'spatial_indexing_and_aggregation');
+    assert.ok(res.body.meta.scientificLimitation.includes('spatial indexing'));
 
     const feature = res.body.features[0];
     assert.equal(feature.type, 'Feature');

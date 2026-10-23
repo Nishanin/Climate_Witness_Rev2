@@ -119,6 +119,8 @@ export const studyAreaService = {
         meta: {
           studyAreaId: studyArea.id,
           studyAreaName: studyArea.name,
+          gridPurpose: 'spatial_indexing_and_aggregation',
+          scientificLimitation: 'The 500m grid provides spatial indexing and citizen evidence aggregation. It does NOT represent environmental rainfall resolution (~10 km) or imply downscaled street-level flood predictions.',
           pagination: {
             total,
             limit,
@@ -136,6 +138,8 @@ export const studyAreaService = {
       meta: {
         studyAreaId: studyArea.id,
         studyAreaName: studyArea.name,
+        gridPurpose: 'spatial_indexing_and_aggregation',
+        scientificLimitation: 'The 500m grid provides spatial indexing and citizen evidence aggregation. It does NOT represent environmental rainfall resolution (~10 km) or imply downscaled street-level flood predictions.',
         pagination: {
           total,
           limit,

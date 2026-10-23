@@ -19,6 +19,7 @@ describe('Environmental Rainfall API Routes (rainfallApi.test.js)', () => {
     assert.equal(res.body.meta.unit, 'mm/hr');
     assert.equal(res.body.meta.nominalResolution, '0.1 degree (~10 km)');
     assert.equal(res.body.meta.provenanceStatus, 'unverified_synthetic_fixture');
+    assert.ok(res.body.meta.gridDecouplingNote.includes('decoupled from the 500m grid'));
     assert.ok(res.body.meta.dataOriginCaveat.includes('SYNTHETIC TEST FIXTURE'));
 
     // Check first measurement record

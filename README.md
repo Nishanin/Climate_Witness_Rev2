@@ -36,9 +36,10 @@ The repository documentation has been consolidated into five authoritative docum
   - Schema migrations `001_core_revised.sql` and `002_integrity_and_roles.sql` are active.
   - 53 schema and integrity assertion tests pass cleanly on PostGIS 3.3.2.
   - Restricted `cw_app` database role and fail-closed spatial consistency trigger `observations_before_insert()` are enforced.
-- **Study Area & Spatial Representation (Milestone 2):** **Verified & Operational.**
-  - Official Pune Municipal Corporation (PMC) boundary verified from DataMeet 15 administrative wards (2017 delimitation, 251.13 km², SHA-256 `8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26`).
-  - 1,168 deterministic ~500 m regular grid units (`spatial_units`) generated in UTM Zone 43N (EPSG:32643) and stored in EPSG:4326.
+- **Study Area & Spatial Representation (Milestone 2):** **Provisional Core PMC Boundary & Operational Grid.**
+  - Pune Municipal Corporation (PMC) boundary seeded from DataMeet 15 administrative wards (2017 delimitation, 251.13 km², SHA-256 `8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26`).
+  - **Provisional Scope:** Represents historical core PMC (15 wards). Excludes 34 peripheral villages merged in late-2017 and 2021 that expanded statutory PMC jurisdiction to ~516.18 km². Complete current PMC coverage must NOT be claimed without certified post-merger vector data.
+  - 1,168 deterministic ~500 m regular grid units (`spatial_units`) generated in UTM Zone 43N (EPSG:32643) and stored in EPSG:4326. Grid units are for spatial indexing and citizen evidence aggregation, decoupled from regional rainfall resolution (~10 km).
   - Complete boundary coverage guarantees fail-closed safety for all citizen report assignments without boundary sliver rejection.
 - **Environmental Data Workflow (Milestone 2):** **Illustrative Synthetic Fixture Ingested.**
   - NASA GPM IMERG Late L3 0.1° illustrative synthetic sample (loosely modeled on July 25, 2024 episode) ingested idempotently into `environmental_measurements` (`data_origin = 'synthetic'`, `provenance_status = 'unverified_synthetic_fixture'`).
@@ -48,7 +49,7 @@ The repository documentation has been consolidated into five authoritative docum
   - Express backend running on Node.js 24 with Zod parameter validation, parameterized SQL, and least-privilege `cw_app` role.
   - Endpoints: `GET /api/v1/health`, `GET /api/v1/ready`, `GET /api/v1/study-areas`, `GET /api/v1/study-areas/:id/spatial-units`, `GET /api/v1/rainfall`.
   - Native GeoJSON support (`?format=geojson`) for Leaflet map client integration.
-- **Automated Tests:** **43 Tests Passing Across 10 Test Suites.**
+- **Automated Tests:** **46 Tests Passing Across 10 Test Suites.**
 - **Frontend Layer:** **Pending React/Vite Initialization (Milestone 3).**
 
 ---

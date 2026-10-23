@@ -8,6 +8,9 @@ describe('Study Area Ingestion & Verification Unit Tests (studyAreaIngestion.tes
     assert.equal(PMC_DATA_SOURCE.expectedSha256, '8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26');
     assert.ok(PMC_DATA_SOURCE.attribution.includes('15 Administrative Wards'));
     assert.ok(PMC_DATA_SOURCE.license.includes('ODbL'));
+    assert.equal(PMC_DATA_SOURCE.boundaryStatus, 'provisional_historical_core');
+    assert.equal(PMC_DATA_SOURCE.jurisdictionCompleteness, 'provisional_partial_coverage');
+    assert.ok(PMC_DATA_SOURCE.coverageLimitation.includes('15 administrative wards'));
   });
 
   it('should verify local PMC boundary GeoJSON and validate feature collection', async () => {
