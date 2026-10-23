@@ -29,12 +29,12 @@ function parseAndValidateUtcDate(dateStr, fieldName) {
  * @returns {Promise<string>} sourceId
  */
 export async function getOrCreateImergDataSource(client, payload) {
-  const name = 'NASA_GPM_IMERG_Late';
+  const name = payload.source_name || 'NASA_GPM_IMERG_Late_Sample';
   const sourceType = 'satellite';
-  const dataOrigin = payload.data_origin || 'fixture';
-  const provider = payload.provider || 'NASA_GES_DISC';
-  const license = payload.license || 'NASA Open Data Policy';
-  const attribution = 'NASA Global Precipitation Measurement (GPM) Mission, GES DISC';
+  const dataOrigin = payload.data_origin || 'synthetic';
+  const provider = payload.provider || 'Illustrative Test Fixture (Unverified)';
+  const license = payload.license || 'NASA Open Data Policy (Specification Reference)';
+  const attribution = 'NASA Global Precipitation Measurement (GPM) Mission specification (Illustrative Test Data)';
   const termsUrl = 'https://gpm.nasa.gov/data/terms';
 
   const metadata = {
@@ -42,6 +42,8 @@ export async function getOrCreateImergDataSource(client, payload) {
     product_version: payload.product_version || '3B-HHR.MS.MRG.3IMERG.V07B',
     spatial_resolution_deg: payload.spatial_resolution_deg || 0.1,
     spatial_resolution_km_nominal: payload.spatial_resolution_km_nominal || 10.0,
+    provenance_status: payload.provenance_status || 'unverified_synthetic_fixture',
+    authenticity_note: payload.authenticity_note || 'This fixture contains synthetic/illustrative rainfall values for pipeline verification and is NOT an authenticated NASA observation.',
     scientific_limitation: 'NASA GPM IMERG represents regional precipitation context (~10 km resolution). It does not provide street-level flood detection or urban runoff modeling.'
   };
 

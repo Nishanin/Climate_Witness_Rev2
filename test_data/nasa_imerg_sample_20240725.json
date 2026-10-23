@@ -1,9 +1,11 @@
 {
   "product": "3B-HHR.MS.MRG.3IMERG",
   "product_version": "3B-HHR.MS.MRG.3IMERG.V07B",
-  "data_origin": "fixture",
-  "provider": "NASA_GES_DISC",
-  "license": "NASA Open Data Policy",
+  "data_origin": "synthetic",
+  "provenance_status": "unverified_synthetic_fixture",
+  "authenticity_note": "This fixture contains synthetic/illustrative rainfall values structured according to the NASA GPM IMERG 3B-HHR product specification for pipeline and regression verification. The values are NOT extracted from an authentic NASA HDF5/GeoTIFF granule and must NOT be attributed as genuine NASA observations.",
+  "provider": "Illustrative Test Fixture (Unverified)",
+  "license": "NASA Open Data Policy (Specification Reference)",
   "retrieval_timestamp": "2024-07-26T02:15:00Z",
   "source_url": "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGHHL.07/2024/207/3B-HHR.MS.MRG.3IMERG.20240725-S060000-E062959.0360.V07B.HDF5",
   "spatial_resolution_deg": 0.1,
@@ -15,10 +17,10 @@
   "valid_end": "2024-07-25T06:30:00Z",
   "available_at": "2024-07-25T20:30:00Z",
   "metadata": {
-    "instrument": "GPM Combined GMI-DPR and Constellation Radiometers",
-    "event_note": "Monsoon convective precipitation episode over Pune district, 25 July 2024",
+    "instrument": "GPM Combined GMI-DPR and Constellation Radiometers (Specification)",
+    "event_note": "Synthetic fixture loosely modeled on monsoon convective episode over Pune district, 25 July 2024",
     "missing_value_code": -9999.9,
-    "scientific_limitation": "Satellite precipitation estimation at 0.1 degree resolution represents volumetric atmospheric rainfall rate over ~100 km2. It does not measure street-level water depth or flood accumulation."
+    "scientific_limitation": "Satellite precipitation estimation at 0.1 degree resolution represents volumetric atmospheric rainfall rate over ~100 km2. It does not measure street-level water depth or flood accumulation. These sample values are illustrative only."
   },
   "records": [
     {

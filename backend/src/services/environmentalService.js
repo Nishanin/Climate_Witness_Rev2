@@ -30,12 +30,19 @@ export const environmentalService = {
       environmentalRepository.countMeasurements({ variable, from, to, asOf, bbox })
     ]);
 
+    const isSyntheticFixture = records.length === 0 || records.some((r) => r.dataOrigin === 'synthetic' || r.dataOrigin === 'fixture');
+
     const scientificMeta = {
-      dataset: 'NASA GPM IMERG Late Precipitation L3',
+      dataset: isSyntheticFixture
+        ? 'NASA GPM IMERG Late Precipitation L3 (Illustrative Fixture)'
+        : 'NASA GPM IMERG Late Precipitation L3',
       variable,
       unit: variable === 'rain_rate' ? 'mm/hr' : 'mm',
       nominalResolution: '0.1 degree (~10 km)',
-      dataOriginCaveat: 'Environmental rainfall represents regional background context (~10 km resolution). It does NOT confirm localized street-level flooding.',
+      provenanceStatus: isSyntheticFixture ? 'unverified_synthetic_fixture' : 'verified_observation',
+      dataOriginCaveat: isSyntheticFixture
+        ? 'SYNTHETIC TEST FIXTURE: Rainfall values are illustrative test data structured according to the NASA GPM IMERG specification for pipeline verification. They are NOT authenticated NASA satellite observations and do NOT confirm localized street-level flooding.'
+        : 'Environmental rainfall represents regional background context (~10 km resolution). It does NOT confirm localized street-level flooding.',
       pagination: {
         total,
         limit,

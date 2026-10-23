@@ -481,31 +481,40 @@ To ensure seamless integration for the React + Vite + TypeScript frontend with L
    - **Spatial Units:** Identified by database string ID (`id: "527"`) and deterministic grid coordinate key (`cellKey: "pmc_500m_c758_r4096"`), where `c758` and `r4096` represent column and row indexes in the projected UTM 43N metric grid.
 
 3. **Decoupling Environmental Observations vs Spatial Display Units:**
-   - **Environmental Rainfall:** Regional background context from NASA GPM IMERG Late L3. Coarse nominal resolution (~0.1° / ~10 km). Pune is spanned by ~6 grid cells. Displayed on the map as a semi-transparent macro-precipitation overlay.
-   - **Spatial Display Units:** Neighborhood/pedestrian-scale ~500 m cells (~1,168 cells covering PMC). Used strictly for:
+   - **Environmental Rainfall:** Regional background context loosely modeled on NASA GPM IMERG Late L3. Coarse nominal resolution (~0.1° / ~10 km). Pune is spanned by only ~6 grid cells. Displayed on the map as a semi-transparent macro-precipitation overlay.
+   - **Spatial Display Units:** Neighborhood/pedestrian-scale ~500 m cells (1,168 cells covering PMC). Used strictly for:
      1. Map tile boundary rendering.
      2. Spatial indexing and containment for citizen ground observations.
      3. Aggregating multi-source hazard state evidence.
    - **Critical Rule:** Finer display grid cells (~500m) must **never** be presented to users as independent, high-resolution rainfall observations.
 
-4. **Rainfall Units and Temporal Semantics:**
+4. **Spatial Boundary vs Grid Cell Integrity (Border Straddling):**
+   - **Interior vs Border Cells:** Of the 1,168 generated spatial units, 615 cells are strictly contained within the PMC boundary (`ST_CoveredBy = true`), while 553 cells are border-straddling cells (`ST_Intersects = true`, but `ST_CoveredBy = false`).
+   - **Why Regular Polygons are Stored Unclipped:**
+     - Geometric clipping (`ST_Intersection(cell, boundary)`) across concave ward boundaries produces `MULTIPOLYGON`s in 20 boundary cells. The schema strictly enforces `geom GEOMETRY(POLYGON,4326)` on `spatial_units`.
+     - Preserving regular square polygons guarantees that every cell is a valid single `POLYGON` and ensures 100% geometric coverage over the study area boundary.
+   - **Fail-Closed Trigger Protection:** The database trigger `observations_before_insert()` validates that any ground report coordinate falls strictly within `study_areas.boundary::geography` before attempting spatial unit assignment. If an observation falls in the outer portion of a border-straddling cell (outside the PMC boundary line), the trigger aborts with `check_violation: location outside study area`.
+   - **Map Layering Rule:** The frontend map MUST render `study_areas.boundary` as the authoritative jurisdictional outline. Spatial unit cells should be styled as an indexing/hazard overlay and must not be presented as defining the municipal boundary.
+
+5. **Rainfall Units and Temporal Semantics:**
    - Units are strictly `mm/hr` for rainfall rate (`rain_rate`) and `mm` for accumulation (`rain_accum`).
    - Every environmental record carries:
      - `valid_start`: Beginning of satellite accumulation interval (UTC).
      - `valid_end`: End of satellite accumulation interval (UTC).
      - `available_at`: Publication timestamp when the platform could have known the data (enforces `available_at >= valid_end`). Replay queries with `?asOf=T` exclude any record with `available_at > T` to eliminate hindsight leakage.
 
-5. **Missing and Unavailable Data Representation:**
+6. **Missing and Unavailable Data Representation:**
    - Missing data (e.g. bad sensor scan, -9999.9 fill value) is **never** silently coerced to zero.
    - Missing records are omitted from `environmental_measurements` and tracked as missing in ingestion logs. Queries returning zero records yield `{ "data": [], "meta": { "pagination": { "total": 0 } } }`.
    - The map layer must show absent or incomplete coverage with a neutral missing-data pattern rather than "0 mm/hr (no rain)".
 
-6. **Source Attribution & Provenance:**
+7. **Source Attribution, Provenance & Labeling:**
+   - Current environmental records carry `data_origin = 'synthetic'` and `provenance_status = 'unverified_synthetic_fixture'`.
    - Map legends and info panels displaying rainfall data must include:
-     - Source: *"NASA Global Precipitation Measurement (GPM) Mission, GES DISC"*.
-     - Product: *"3B-HHR.MS.MRG.3IMERG.V07B (Late Run)"*.
+     - Source: *"NASA Global Precipitation Measurement (GPM) Mission specification (Illustrative Test Data)"*.
+     - Product: *"3B-HHR.MS.MRG.3IMERG.V07B (Sample Fixture)"*.
      - Resolution: *"0.1° (~10 km) nominal spatial resolution; 30-minute accumulation"*.
-     - Caveat: *"Regional precipitation context; does not confirm localized street flooding."*
+     - Status Banner: *"SYNTHETIC TEST FIXTURE: Illustrative test data for pipeline verification; not authenticated NASA observations."*
 
 ---
 

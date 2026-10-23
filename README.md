@@ -40,10 +40,10 @@ The repository documentation has been consolidated into five authoritative docum
   - Official Pune Municipal Corporation (PMC) boundary verified from DataMeet 15 administrative wards (2017 delimitation, 251.13 km², SHA-256 `8988021aa25b9c2655cb406c2e31d18d5da55725542bc47c29e6cce1c40fcd26`).
   - 1,168 deterministic ~500 m regular grid units (`spatial_units`) generated in UTM Zone 43N (EPSG:32643) and stored in EPSG:4326.
   - Complete boundary coverage guarantees fail-closed safety for all citizen report assignments without boundary sliver rejection.
-- **Environmental Data Workflow (Milestone 2):** **Frozen Sample Verified & Ingested.**
-  - NASA GPM IMERG Late L3 0.1° precipitation sample (July 25, 2024 monsoon episode) ingested idempotently into `environmental_measurements`.
+- **Environmental Data Workflow (Milestone 2):** **Illustrative Synthetic Fixture Ingested.**
+  - NASA GPM IMERG Late L3 0.1° illustrative synthetic sample (loosely modeled on July 25, 2024 episode) ingested idempotently into `environmental_measurements` (`data_origin = 'synthetic'`, `provenance_status = 'unverified_synthetic_fixture'`).
   - Missing-data semantics strictly preserved (missing values / -9999.9 are never coerced to zero).
-  - Provenance tracked back to raw artifact with SHA-256 `ff39a8c90c021612127b52cd756ee184b6bedd7c672cc9c2cb5c763a610ab954`.
+  - Authentic NASA binary ingestion remains unverified due to network blocking; the fixture serves pipeline verification and deterministic testing.
 - **Backend API (Milestone 2):** **Tested Vertical Slice Live.**
   - Express backend running on Node.js 24 with Zod parameter validation, parameterized SQL, and least-privilege `cw_app` role.
   - Endpoints: `GET /api/v1/health`, `GET /api/v1/ready`, `GET /api/v1/study-areas`, `GET /api/v1/study-areas/:id/spatial-units`, `GET /api/v1/rainfall`.

@@ -104,4 +104,16 @@ describe('NASA GPM IMERG Ingestion Adapter Unit Tests (imergAdapter.test.js)', (
       /Invalid bounding box coordinates/
     );
   });
+
+  it('should verify fixture file declares synthetic provenance and authenticity note', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const fixturePath = path.resolve(process.cwd(), '../test_data/nasa_imerg_sample_20240725.json');
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+
+    assert.equal(fixture.data_origin, 'synthetic');
+    assert.equal(fixture.provenance_status, 'unverified_synthetic_fixture');
+    assert.ok(fixture.authenticity_note.includes('NOT extracted from an authentic NASA'));
+    assert.equal(fixture.provider, 'Illustrative Test Fixture (Unverified)');
+  });
 });

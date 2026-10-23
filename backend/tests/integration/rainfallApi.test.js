@@ -15,15 +15,16 @@ describe('Environmental Rainfall API Routes (rainfallApi.test.js)', () => {
     assert.equal(res.body.data.length, 6, 'Expected 6 valid IMERG observations (1 missing was preserved and excluded from measurements)');
 
     // Verify metadata and scientific caveats
-    assert.equal(res.body.meta.dataset, 'NASA GPM IMERG Late Precipitation L3');
+    assert.equal(res.body.meta.dataset, 'NASA GPM IMERG Late Precipitation L3 (Illustrative Fixture)');
     assert.equal(res.body.meta.unit, 'mm/hr');
     assert.equal(res.body.meta.nominalResolution, '0.1 degree (~10 km)');
-    assert.ok(res.body.meta.dataOriginCaveat.includes('does NOT confirm localized street-level flooding'));
+    assert.equal(res.body.meta.provenanceStatus, 'unverified_synthetic_fixture');
+    assert.ok(res.body.meta.dataOriginCaveat.includes('SYNTHETIC TEST FIXTURE'));
 
     // Check first measurement record
     const record = res.body.data[0];
     assert.ok(record.id);
-    assert.equal(record.sourceName, 'NASA_GPM_IMERG_Late');
+    assert.ok(['synthetic', 'fixture'].includes(record.dataOrigin));
     assert.equal(record.variable, 'rain_rate');
     assert.equal(record.unit, 'mm/hr');
     assert.ok(record.value > 0);
