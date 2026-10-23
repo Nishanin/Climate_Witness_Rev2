@@ -8,7 +8,11 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test tests/**/*.test.js",
-    "lint": "echo \"Linting backend... (add ESLint or linter here)\""
+    "lint": "node -e \"const fs = require('fs'), { execFileSync } = require('child_process'); function check(dir) { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = dir + '/' + f.name; if (f.isDirectory()) check(p); else if (p.endsWith('.js')) execFileSync(process.execPath, ['-c', p], { stdio: 'inherit' }); } } check('src'); check('tests'); console.log('All JavaScript files passed syntax check.');\"",
+    "seed:study-area": "node src/ingestion/seedStudyArea.js",
+    "seed:grid": "node src/ingestion/generateGrid.js 500",
+    "seed:imerg": "node src/ingestion/providers/imergAdapter.js",
+    "seed:all": "node src/ingestion/seedStudyArea.js && node src/ingestion/generateGrid.js 500 && node src/ingestion/providers/imergAdapter.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

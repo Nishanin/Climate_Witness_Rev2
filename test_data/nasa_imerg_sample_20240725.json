@@ -1,0 +1,104 @@
+{
+  "product": "3B-HHR.MS.MRG.3IMERG",
+  "product_version": "3B-HHR.MS.MRG.3IMERG.V07B",
+  "data_origin": "synthetic",
+  "provenance_status": "unverified_synthetic_fixture",
+  "authenticity_note": "This fixture contains synthetic/illustrative rainfall values structured according to the NASA GPM IMERG 3B-HHR product specification for pipeline and regression verification. The values are NOT extracted from an authentic NASA HDF5/GeoTIFF granule and must NOT be attributed as genuine NASA observations.",
+  "provider": "Illustrative Test Fixture (Unverified)",
+  "license": "NASA Open Data Policy (Specification Reference)",
+  "retrieval_timestamp": "2024-07-26T02:15:00Z",
+  "source_url": "https://gpm1.gesdisc.eosdis.nasa.gov/data/GPM_L3/GPM_3IMERGHHL.07/2024/207/3B-HHR.MS.MRG.3IMERG.20240725-S060000-E062959.0360.V07B.HDF5",
+  "spatial_resolution_deg": 0.1,
+  "spatial_resolution_km_nominal": 10.0,
+  "variable": "precipitationCal",
+  "mapped_variable": "rain_rate",
+  "unit": "mm/hr",
+  "valid_start": "2024-07-25T06:00:00Z",
+  "valid_end": "2024-07-25T06:30:00Z",
+  "available_at": "2024-07-25T20:30:00Z",
+  "metadata": {
+    "instrument": "GPM Combined GMI-DPR and Constellation Radiometers (Specification)",
+    "event_note": "Synthetic fixture loosely modeled on monsoon convective episode over Pune district, 25 July 2024",
+    "missing_value_code": -9999.9,
+    "scientific_limitation": "Satellite precipitation estimation at 0.1 degree resolution represents volumetric atmospheric rainfall rate over ~100 km2. It does not measure street-level water depth or flood accumulation. These sample values are illustrative only."
+  },
+  "records": [
+    {
+      "cell_id": "imerg_0.1deg_c737_r184",
+      "bbox": [73.7, 18.4, 73.8, 18.5],
+      "value": 18.4,
+      "unit": "mm/hr",
+      "quality": {
+        "random_error": 3.8,
+        "probability_liquid": 100,
+        "calibration_status": "calibrated"
+      }
+    },
+    {
+      "cell_id": "imerg_0.1deg_c738_r184",
+      "bbox": [73.8, 18.4, 73.9, 18.5],
+      "value": 24.2,
+      "unit": "mm/hr",
+      "quality": {
+        "random_error": 4.5,
+        "probability_liquid": 100,
+        "calibration_status": "calibrated"
+      }
+    },
+    {
+      "cell_id": "imerg_0.1deg_c739_r184",
+      "bbox": [73.9, 18.4, 74.0, 18.5],
+      "value": 12.8,
+      "unit": "mm/hr",
+      "quality": {
+        "random_error": 2.9,
+        "probability_liquid": 100,
+        "calibration_status": "calibrated"
+      }
+    },
+    {
+      "cell_id": "imerg_0.1deg_c737_r185",
+      "bbox": [73.7, 18.5, 73.8, 18.6],
+      "value": 31.5,
+      "unit": "mm/hr",
+      "quality": {
+        "random_error": 5.1,
+        "probability_liquid": 100,
+        "calibration_status": "calibrated"
+      }
+    },
+    {
+      "cell_id": "imerg_0.1deg_c738_r185",
+      "bbox": [73.8, 18.5, 73.9, 18.6],
+      "value": 27.6,
+      "unit": "mm/hr",
+      "quality": {
+        "random_error": 4.8,
+        "probability_liquid": 100,
+        "calibration_status": "calibrated"
+      }
+    },
+    {
+      "cell_id": "imerg_0.1deg_c739_r185",
+      "bbox": [73.9, 18.5, 74.0, 18.6],
+      "value": 15.0,
+      "unit": "mm/hr",
+      "quality": {
+        "random_error": 3.2,
+        "probability_liquid": 100,
+        "calibration_status": "calibrated"
+      }
+    },
+    {
+      "cell_id": "imerg_0.1deg_c738_r186",
+      "bbox": [73.8, 18.6, 73.9, 18.7],
+      "value": null,
+      "unit": "mm/hr",
+      "quality": {
+        "status": "missing",
+        "missing_reason": "bad_satellite_swath_scan",
+        "raw_fill_value": -9999.9
+      }
+    }
+  ]
+}
