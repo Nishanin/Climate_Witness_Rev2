@@ -16,6 +16,7 @@ export class EnvironmentalRepository extends BaseRepository {
    */
   async findMeasurements({
     variable = 'rain_rate',
+    origin,
     from,
     to,
     asOf,
@@ -47,6 +48,11 @@ export class EnvironmentalRepository extends BaseRepository {
       WHERE em.variable = $1
     `;
     const params = [variable];
+
+    if (origin && origin !== 'all') {
+      params.push(origin);
+      sql += ` AND em.data_origin = $${params.length}`;
+    }
 
     if (from) {
       params.push(from);
@@ -83,7 +89,7 @@ export class EnvironmentalRepository extends BaseRepository {
    * @param {object} options
    * @returns {Promise<number>}
    */
-  async countMeasurements({ variable = 'rain_rate', from, to, asOf, bbox } = {}) {
+  async countMeasurements({ variable = 'rain_rate', origin, from, to, asOf, bbox } = {}) {
     let sql = `
       SELECT COUNT(*) AS total
       FROM environmental_measurements em
@@ -91,6 +97,11 @@ export class EnvironmentalRepository extends BaseRepository {
       WHERE em.variable = $1
     `;
     const params = [variable];
+
+    if (origin && origin !== 'all') {
+      params.push(origin);
+      sql += ` AND em.data_origin = $${params.length}`;
+    }
 
     if (from) {
       params.push(from);

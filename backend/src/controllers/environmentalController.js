@@ -10,6 +10,7 @@ export const environmentalController = {
       const query = getRainfallQuerySchema.parse(req.query);
       const result = await environmentalService.getRainfall({
         variable: query.variable,
+        origin: query.origin,
         from: query.from,
         to: query.to,
         asOf: query.asOf,

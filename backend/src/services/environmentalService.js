@@ -17,6 +17,7 @@ export const environmentalService = {
    */
   async getRainfall({
     variable = 'rain_rate',
+    origin = 'all',
     from,
     to,
     asOf,
@@ -26,24 +27,64 @@ export const environmentalService = {
     format = 'json'
   } = {}) {
     const [records, total] = await Promise.all([
-      environmentalRepository.findMeasurements({ variable, from, to, asOf, bbox, limit, offset }),
-      environmentalRepository.countMeasurements({ variable, from, to, asOf, bbox })
+      environmentalRepository.findMeasurements({ variable, origin, from, to, asOf, bbox, limit, offset }),
+      environmentalRepository.countMeasurements({ variable, origin, from, to, asOf, bbox })
     ]);
 
-    const isSyntheticFixture = records.length === 0 || records.some((r) => r.dataOrigin === 'synthetic' || r.dataOrigin === 'fixture');
+    const hasHistorical = records.some((r) => r.dataOrigin === 'historical');
+    const hasSynthetic = records.some((r) => r.dataOrigin === 'synthetic' || r.dataOrigin === 'fixture');
+
+    let provenanceStatus = 'unverified_synthetic_fixture';
+    let dataOriginResult = origin === 'historical' ? 'historical' : 'synthetic';
+    let dataset = 'NASA GPM IMERG Late Precipitation L3 (Illustrative Fixture)';
+    let sourceProvenance = 'unverified_synthetic_fixture';
+    let dataOriginCaveat =
+      'SYNTHETIC TEST FIXTURE: Rainfall values are illustrative test data structured according to the NASA GPM IMERG specification for pipeline verification. They are NOT authenticated NASA satellite observations and do NOT confirm localized street-level flooding.';
+
+    if (hasHistorical && !hasSynthetic) {
+      provenanceStatus = 'authenticated_satellite_estimate';
+      dataOriginResult = 'historical';
+      sourceProvenance = 'authenticated_nasa_earthdata_granule';
+      dataset = 'NASA GPM IMERG Final Precipitation L3 (V07B)';
+      dataOriginCaveat =
+        'AUTHENTICATED SATELLITE ESTIMATE: Precipitation estimates ingested directly from NASA GPM IMERG V07B Final Run granules. Represents regional satellite-estimated precipitation context (~10 km resolution). It is NOT independently verified ground observation and does NOT confirm localized street-level flooding or ground truth.';
+    } else if (hasHistorical && hasSynthetic) {
+      provenanceStatus = 'mixed';
+      dataOriginResult = 'mixed';
+      sourceProvenance = 'mixed';
+      dataset = 'NASA GPM IMERG Precipitation (Mixed Origins)';
+      dataOriginCaveat =
+        'Dataset contains a combination of authenticated NASA satellite observations and illustrative test fixtures. Satellite estimates are not independently verified ground observations.';
+    } else if (records.length === 0) {
+      if (origin === 'historical') {
+        provenanceStatus = 'authenticated_satellite_estimate';
+        dataOriginResult = 'historical';
+        sourceProvenance = 'authenticated_nasa_earthdata_granule';
+        dataset = 'NASA GPM IMERG Final Precipitation L3 (V07B)';
+        dataOriginCaveat = 'No observations found matching the specified temporal/spatial filters.';
+      } else {
+        provenanceStatus = 'unverified_synthetic_fixture';
+        dataOriginResult = origin === 'all' ? 'synthetic' : origin;
+        sourceProvenance = 'unverified_synthetic_fixture';
+        dataset = 'NASA GPM IMERG Late Precipitation L3 (Illustrative Fixture)';
+        dataOriginCaveat = 'No observations found matching the specified temporal/spatial filters.';
+      }
+    }
 
     const scientificMeta = {
-      dataset: isSyntheticFixture
-        ? 'NASA GPM IMERG Late Precipitation L3 (Illustrative Fixture)'
-        : 'NASA GPM IMERG Late Precipitation L3',
+      dataset,
       variable,
+      measurementType: 'satellite_estimated_precipitation',
       unit: variable === 'rain_rate' ? 'mm/hr' : 'mm',
       nominalResolution: '0.1 degree (~10 km)',
-      provenanceStatus: isSyntheticFixture ? 'unverified_synthetic_fixture' : 'verified_observation',
-      gridDecouplingNote: 'Spatial unit grid (500m) is strictly for spatial indexing and citizen evidence aggregation. Environmental rainfall data (~10 km) is decoupled from the 500m grid and must not be interpreted as street-level resolution.',
-      dataOriginCaveat: isSyntheticFixture
-        ? 'SYNTHETIC TEST FIXTURE: Rainfall values are illustrative test data structured according to the NASA GPM IMERG specification for pipeline verification. They are NOT authenticated NASA satellite observations and do NOT confirm localized street-level flooding.'
-        : 'Environmental rainfall represents regional background context (~10 km resolution). It does NOT confirm localized street-level flooding.',
+      provenanceStatus,
+      sourceProvenance,
+      scientificValidation: 'unverified_remote_sensing_estimate',
+      independentGroundValidation: false,
+      dataOrigin: dataOriginResult,
+      gridDecouplingNote:
+        'Spatial unit grid (500m) is strictly for spatial indexing and citizen evidence aggregation. Environmental rainfall data (~10 km) is decoupled from the 500m grid and must not be interpreted as street-level resolution.',
+      dataOriginCaveat,
       pagination: {
         total,
         limit,

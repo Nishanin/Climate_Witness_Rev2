@@ -18,7 +18,7 @@
   "available_at": "2024-07-25T20:30:00Z",
   "metadata": {
     "instrument": "GPM Combined GMI-DPR and Constellation Radiometers (Specification)",
-    "event_note": "Synthetic fixture loosely modeled on monsoon convective episode over Pune district, 25 July 2024",
+    "event_note": "Synthetic fixture loosely modeled on monsoon precipitation episode over Pune district, 25 July 2024",
     "missing_value_code": -9999.9,
     "scientific_limitation": "Satellite precipitation estimation at 0.1 degree resolution represents volumetric atmospheric rainfall rate over ~100 km2. It does not measure street-level water depth or flood accumulation. These sample values are illustrative only."
   },

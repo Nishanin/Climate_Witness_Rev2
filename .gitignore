@@ -44,11 +44,18 @@ coverage/
 *.sql.gz
 *.bak
 pg_data/
-data/
 local_db/
 *.sqlite
 *.sqlite3
 *.db
+
+# Raw Satellite Imagery & Binary Earth Observation Datasets (Preserved locally, excluded from git)
+data/raw/nasa_gpm_imerg/**/*.HDF5
+data/raw/nasa_gpm_imerg/**/*.hdf5
+data/raw/nasa_gpm_imerg/**/*.h5
+*.HDF5
+*.hdf5
+*.h5
 
 # Operating System & IDE Artifacts
 .DS_Store

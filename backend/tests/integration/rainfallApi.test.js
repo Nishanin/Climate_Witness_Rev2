@@ -4,9 +4,9 @@ import request from 'supertest';
 import { app } from '../../src/app.js';
 
 describe('Environmental Rainfall API Routes (rainfallApi.test.js)', () => {
-  it('GET /api/v1/rainfall should return imported IMERG rainfall observations with scientific metadata', async () => {
+  it('GET /api/v1/rainfall?origin=synthetic should return imported IMERG rainfall observations with synthetic metadata', async () => {
     const res = await request(app)
-      .get('/api/v1/rainfall')
+      .get('/api/v1/rainfall?origin=synthetic')
       .expect('Content-Type', /json/)
       .expect(200);
 
@@ -19,6 +19,7 @@ describe('Environmental Rainfall API Routes (rainfallApi.test.js)', () => {
     assert.equal(res.body.meta.unit, 'mm/hr');
     assert.equal(res.body.meta.nominalResolution, '0.1 degree (~10 km)');
     assert.equal(res.body.meta.provenanceStatus, 'unverified_synthetic_fixture');
+    assert.equal(res.body.meta.dataOrigin, 'synthetic');
     assert.ok(res.body.meta.gridDecouplingNote.includes('decoupled from the 500m grid'));
     assert.ok(res.body.meta.dataOriginCaveat.includes('SYNTHETIC TEST FIXTURE'));
 
@@ -38,9 +39,41 @@ describe('Environmental Rainfall API Routes (rainfallApi.test.js)', () => {
     assert.ok(record.quality);
   });
 
+  it('GET /api/v1/rainfall?origin=historical should return authentic NASA GPM IMERG observations', async () => {
+    // Query scoped to the known 7-granule baseline window (7 intervals x 8 cells = 56 observations)
+    const res = await request(app)
+      .get('/api/v1/rainfall?origin=historical&from=2024-07-25T09:00:00Z&to=2024-07-25T12:30:00Z')
+      .expect(200);
+
+    assert.ok(res.body.data);
+    assert.equal(res.body.meta.dataOrigin, 'historical');
+    assert.equal(res.body.meta.provenanceStatus, 'authenticated_satellite_estimate');
+    assert.equal(res.body.meta.measurementType, 'satellite_estimated_precipitation');
+    assert.equal(res.body.meta.sourceProvenance, 'authenticated_nasa_earthdata_granule');
+    assert.equal(res.body.meta.scientificValidation, 'unverified_remote_sensing_estimate');
+    assert.equal(res.body.meta.independentGroundValidation, false);
+    assert.equal(res.body.meta.dataset, 'NASA GPM IMERG Final Precipitation L3 (V07B)');
+    assert.equal(res.body.meta.pagination.total, 56);
+    assert.equal(res.body.data.length, 50); // Default limit is 50
+
+    const record = res.body.data[0];
+    assert.equal(record.dataOrigin, 'historical');
+    assert.equal(record.unit, 'mm/hr');
+    assert.ok(record.value >= 0);
+    assert.ok(record.quality.provenance.doi.includes('10.5067/GPM/IMERG'));
+    assert.ok(record.quality.provenance.fileSha256);
+
+    // Unscoped historical query also validates authentic satellite estimates across full available dataset
+    const resUnscoped = await request(app)
+      .get('/api/v1/rainfall?origin=historical')
+      .expect(200);
+    assert.ok(resUnscoped.body.meta.pagination.total >= 56, 'Historical observations count must be at least 56');
+    assert.equal(resUnscoped.body.data.length, 50);
+  });
+
   it('GET /api/v1/environmental/measurements should be an exact alias of /rainfall', async () => {
     const res = await request(app)
-      .get('/api/v1/environmental/measurements')
+      .get('/api/v1/environmental/measurements?origin=synthetic')
       .expect(200);
 
     assert.equal(res.body.data.length, 6);
@@ -49,7 +82,7 @@ describe('Environmental Rainfall API Routes (rainfallApi.test.js)', () => {
 
   it('GET /api/v1/rainfall?format=geojson should return GeoJSON FeatureCollection for Leaflet map overlay', async () => {
     const res = await request(app)
-      .get('/api/v1/rainfall?format=geojson')
+      .get('/api/v1/rainfall?origin=synthetic&format=geojson')
       .expect(200);
 
     assert.equal(res.body.type, 'FeatureCollection');

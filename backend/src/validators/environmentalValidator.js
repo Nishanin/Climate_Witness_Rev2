@@ -30,6 +30,7 @@ export const getRainfallQuerySchema = z
     to: z.string().datetime({ message: 'to must be a valid ISO 8601 UTC timestamp' }).optional(),
     asOf: z.string().datetime({ message: 'asOf must be a valid ISO 8601 UTC timestamp' }).optional(),
     variable: z.enum(['rain_rate', 'rain_accum', 'water_level']).default('rain_rate'),
+    origin: z.enum(['historical', 'synthetic', 'all']).default('all'),
     bbox: bboxSchema.optional(),
     limit: z.coerce.number().int().min(1).max(200).default(50),
     offset: z.coerce.number().int().min(0).default(0),
