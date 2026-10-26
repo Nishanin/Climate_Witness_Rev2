@@ -1,0 +1,307 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { apiClient } from '../api/client';
+import type {
+  HealthResponse,
+  ReadinessResponse,
+  StudyArea,
+  StudyAreaGeoJsonResponse,
+  SpatialUnitsGeoJsonResponse,
+  RainfallRecord,
+  RainfallMeta,
+  RainfallGeoJsonResponse
+} from '../api/types';
+
+export interface IntervalBounds {
+  from: string;
+  to: string;
+  labelUtc: string;
+  labelIst: string;
+}
+
+export function getIntervalBounds(dateStr: string, slotIndex: number): IntervalBounds {
+  const totalMinutes = Math.max(0, Math.min(47, slotIndex)) * 30;
+  const startHours = Math.floor(totalMinutes / 60);
+  const startMins = totalMinutes % 60;
+  const endHours = Math.floor((totalMinutes + 29) / 60);
+  const endMins = (totalMinutes + 29) % 60;
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const from = `${dateStr}T${pad(startHours)}:${pad(startMins)}:00.000Z`;
+  const to = `${dateStr}T${pad(endHours)}:${pad(endMins)}:59.999Z`;
+
+  const d = new Date(from);
+  // IST is UTC + 5:30
+  const istDate = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
+  const istHours = istDate.getUTCHours();
+  const istMins = istDate.getUTCMinutes();
+  const istEndHours = Math.floor((istHours * 60 + istMins + 29) / 60) % 24;
+  const istEndMins = (istHours * 60 + istMins + 29) % 60;
+
+  return {
+    from,
+    to,
+    labelUtc: `${pad(startHours)}:${pad(startMins)} – ${pad(endHours)}:${pad(endMins)} UTC`,
+    labelIst: `${pad(istHours)}:${pad(istMins)} – ${pad(istEndHours)}:${pad(istEndMins)} IST`
+  };
+}
+
+export interface DashboardDataState {
+  health: HealthResponse | null;
+  readiness: ReadinessResponse | null;
+  studyArea: StudyArea | null;
+  boundaryGeoJson: StudyAreaGeoJsonResponse | null;
+  spatialUnitsGeoJson: SpatialUnitsGeoJsonResponse | null;
+  rainfallRecords: RainfallRecord[];
+  rainfallMeta: RainfallMeta | null;
+  rainfallGeoJson: RainfallGeoJsonResponse | null;
+  loading: boolean;
+  rainfallLoading: boolean;
+  healthError: string | null;
+  readinessError: string | null;
+  studyAreaError: string | null;
+  rainfallError: string | null;
+  refresh: () => Promise<void>;
+
+  // Time & Origin Navigation Controls
+  selectedOrigin: 'historical' | 'synthetic';
+  selectedDate: string;
+  selectedSlotIndex: number;
+  selectedIntervalFrom: string;
+  selectedIntervalTo: string;
+  selectedIntervalLabelUtc: string;
+  selectedIntervalLabelIst: string;
+  isPlaying: boolean;
+  setSelectedOrigin: (origin: 'historical' | 'synthetic') => void;
+  setSelectedDate: (date: string) => void;
+  setSelectedSlotIndex: (slot: number) => void;
+  nextSlot: () => void;
+  prevSlot: () => void;
+  togglePlay: () => void;
+}
+
+export function useDashboardData(): DashboardDataState {
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [readiness, setReadiness] = useState<ReadinessResponse | null>(null);
+  const [studyArea, setStudyArea] = useState<StudyArea | null>(null);
+  const [boundaryGeoJson, setBoundaryGeoJson] = useState<StudyAreaGeoJsonResponse | null>(null);
+  const [spatialUnitsGeoJson, setSpatialUnitsGeoJson] = useState<SpatialUnitsGeoJsonResponse | null>(null);
+  const [rainfallRecords, setRainfallRecords] = useState<RainfallRecord[]>([]);
+  const [rainfallMeta, setRainfallMeta] = useState<RainfallMeta | null>(null);
+  const [rainfallGeoJson, setRainfallGeoJson] = useState<RainfallGeoJsonResponse | null>(null);
+
+  const [loading, setLoading] = useState<boolean>(true);
+  const [rainfallLoading, setRainfallLoading] = useState<boolean>(false);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [readinessError, setReadinessError] = useState<string | null>(null);
+  const [studyAreaError, setStudyAreaError] = useState<string | null>(null);
+  const [rainfallError, setRainfallError] = useState<string | null>(null);
+
+  // Time Navigation State
+  const [selectedOrigin, setSelectedOrigin] = useState<'historical' | 'synthetic'>('historical');
+  const [selectedDate, setSelectedDate] = useState<string>('2024-07-25');
+  // Slot 20 corresponds to 10:00–10:30 UTC on July 25 (monsoon peak event)
+  const [selectedSlotIndex, setSelectedSlotIndex] = useState<number>(20);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+
+  // Derived current interval bounds
+  const intervalBounds = getIntervalBounds(selectedDate, selectedSlotIndex);
+
+  // Keep a ref to interval timer
+  const playTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // 1. Fetch Static / Core Metadata (Health, Readiness, Study Area, Spatial Units)
+  const fetchCoreMetadata = useCallback(async () => {
+    try {
+      const h = await apiClient.getHealth();
+      setHealth(h);
+      setHealthError(null);
+    } catch (err: any) {
+      setHealth(null);
+      setHealthError(err.message || 'Health probe failed');
+    }
+
+    try {
+      const r = await apiClient.getReadiness();
+      setReadiness(r);
+      setReadinessError(null);
+    } catch (err: any) {
+      setReadiness(null);
+      setReadinessError(err.message || 'Readiness probe failed');
+    }
+
+    let activeStudyAreaId = 'PMC_Pune';
+    try {
+      const [areasList, areasGeoJson] = await Promise.all([
+        apiClient.getStudyAreas({ active: true }),
+        apiClient.getStudyAreasGeoJson({ active: true })
+      ]);
+
+      const foundArea = areasList.data.find((sa) => sa.name === 'PMC_Pune') || areasList.data[0] || null;
+      setStudyArea(foundArea);
+      setBoundaryGeoJson(areasGeoJson);
+      setStudyAreaError(null);
+
+      if (foundArea) {
+        activeStudyAreaId = foundArea.name || foundArea.id;
+      }
+    } catch (err: any) {
+      setStudyArea(null);
+      setBoundaryGeoJson(null);
+      setStudyAreaError(err.message || 'Failed to load study area');
+    }
+
+    try {
+      const unitsGeo = await apiClient.getSpatialUnitsGeoJson(activeStudyAreaId, { limit: 1200 });
+      setSpatialUnitsGeoJson(unitsGeo);
+    } catch (err: any) {
+      setSpatialUnitsGeoJson(null);
+      console.warn('Could not load spatial units GeoJSON:', err);
+    }
+  }, []);
+
+  // 2. Fetch Rainfall Data based on current origin, date, and interval
+  const fetchRainfallData = useCallback(async (isInitial = false) => {
+    if (!isInitial) {
+      setRainfallLoading(true);
+    }
+
+    try {
+      if (selectedOrigin === 'historical') {
+        const bounds = getIntervalBounds(selectedDate, selectedSlotIndex);
+        const [rfJson, rfGeo] = await Promise.all([
+          apiClient.getRainfall({
+            origin: 'historical',
+            from: bounds.from,
+            to: bounds.to,
+            limit: 50
+          }),
+          apiClient.getRainfallGeoJson({
+            origin: 'historical',
+            from: bounds.from,
+            to: bounds.to,
+            limit: 50
+          })
+        ]);
+
+        setRainfallRecords(rfJson.data || []);
+        setRainfallMeta(rfJson.meta || null);
+        setRainfallGeoJson(rfGeo);
+        setRainfallError(null);
+      } else {
+        // Synthetic test fixture mode
+        const [rfJson, rfGeo] = await Promise.all([
+          apiClient.getRainfall({ origin: 'synthetic', limit: 50 }),
+          apiClient.getRainfallGeoJson({ origin: 'synthetic', limit: 50 })
+        ]);
+
+        setRainfallRecords(rfJson.data || []);
+        setRainfallMeta(rfJson.meta || null);
+        setRainfallGeoJson(rfGeo);
+        setRainfallError(null);
+      }
+    } catch (err: any) {
+      setRainfallRecords([]);
+      setRainfallMeta(null);
+      setRainfallGeoJson(null);
+      setRainfallError(err.message || 'Failed to load rainfall measurements');
+    } finally {
+      setRainfallLoading(false);
+      if (isInitial) {
+        setLoading(false);
+      }
+    }
+  }, [selectedOrigin, selectedDate, selectedSlotIndex]);
+
+  // Initial load
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      setLoading(true);
+      await fetchCoreMetadata();
+      if (isMounted) {
+        await fetchRainfallData(true);
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, [fetchCoreMetadata, fetchRainfallData]);
+
+  // Re-fetch rainfall when origin, date, or slot index changes
+  useEffect(() => {
+    // Avoid running on initial mount when loading is already true
+    if (!loading) {
+      fetchRainfallData(false);
+    }
+  }, [selectedOrigin, selectedDate, selectedSlotIndex, loading, fetchRainfallData]);
+
+  // Automated timeline playback
+  useEffect(() => {
+    if (isPlaying) {
+      playTimerRef.current = setInterval(() => {
+        setSelectedSlotIndex((prev) => (prev >= 47 ? 0 : prev + 1));
+      }, 1800);
+    } else if (playTimerRef.current) {
+      clearInterval(playTimerRef.current);
+      playTimerRef.current = null;
+    }
+
+    return () => {
+      if (playTimerRef.current) {
+        clearInterval(playTimerRef.current);
+      }
+    };
+  }, [isPlaying]);
+
+  const nextSlot = useCallback(() => {
+    setSelectedSlotIndex((prev) => Math.min(47, prev + 1));
+  }, []);
+
+  const prevSlot = useCallback(() => {
+    setSelectedSlotIndex((prev) => Math.max(0, prev - 1));
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    setIsPlaying((prev) => !prev);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    await fetchCoreMetadata();
+    await fetchRainfallData(false);
+    setLoading(false);
+  }, [fetchCoreMetadata, fetchRainfallData]);
+
+  return {
+    health,
+    readiness,
+    studyArea,
+    boundaryGeoJson,
+    spatialUnitsGeoJson,
+    rainfallRecords,
+    rainfallMeta,
+    rainfallGeoJson,
+    loading,
+    rainfallLoading,
+    healthError,
+    readinessError,
+    studyAreaError,
+    rainfallError,
+    refresh,
+
+    selectedOrigin,
+    selectedDate,
+    selectedSlotIndex,
+    selectedIntervalFrom: intervalBounds.from,
+    selectedIntervalTo: intervalBounds.to,
+    selectedIntervalLabelUtc: intervalBounds.labelUtc,
+    selectedIntervalLabelIst: intervalBounds.labelIst,
+    isPlaying,
+    setSelectedOrigin,
+    setSelectedDate,
+    setSelectedSlotIndex,
+    nextSlot,
+    prevSlot,
+    togglePlay
+  };
+}
