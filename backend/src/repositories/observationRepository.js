@@ -1,0 +1,594 @@
+import { BaseRepository } from './baseRepository.js';
+
+/**
+ * Authoritative Canonical Citizen Data Source Descriptor.
+ * Matches database schema in database/001_core_revised.sql.
+ */
+export const CANONICAL_CITIZEN_SOURCE = {
+  name: 'Citizen_Witness_Web',
+  sourceType: 'citizen',
+  dataOrigin: 'live',
+  provider: 'CLIMORA Web Reporter',
+  license: 'CC-BY-4.0 / Public Citizen Evidence',
+  attribution: 'CLIMORA Citizen Witness Reporting System',
+  termsUrl: 'https://climora.org/terms',
+  expectedInterval: null,
+  staleAfter: '01:00:00',
+  nominalLatency: '00:00:00',
+  metadata: {
+    description: 'Authenticated web form citizen ground flood observations',
+    intake_protocol: 'HTTP REST /api/v1/observations',
+    evidence_tier: 'unverified_citizen_ground_evidence',
+    ground_truth_claim: false
+  }
+};
+
+/**
+ * ObservationRepository manages persistence and queries for citizen ground observations
+ * and their associated evidence assessments under least-privilege cw_app role.
+ */
+export class ObservationRepository extends BaseRepository {
+  constructor(deps = {}) {
+    super(deps);
+    /** @type {((sql: string, params?: any[]) => Promise<any>) | null} */
+    this._customQuery = deps.query || (deps.db && typeof deps.db.query === 'function' ? deps.db.query.bind(deps.db) : null);
+    /** @type {string | null} */
+    this._cachedCitizenSourceId = null;
+    /** @type {Promise<string> | null} */
+    this._citizenSourceResolutionPromise = null;
+  }
+
+  /**
+   * Override base query to allow dependency injection for unit testing.
+   *
+   * @param {string} sql
+   * @param {any[]} [params]
+   * @returns {Promise<import('pg').QueryResult>}
+   */
+  async query(sql, params = []) {
+    if (this._customQuery) {
+      return this._customQuery(sql, params);
+    }
+    return super.query(sql, params);
+  }
+
+  /**
+   * Resets the memoized citizen source cache (used for testing and cache isolation).
+   */
+  resetCitizenSourceCache() {
+    this._cachedCitizenSourceId = null;
+    this._citizenSourceResolutionPromise = null;
+  }
+  /**
+   * Encodes composite pagination cursor (available_at, id) into base64.
+   *
+   * @param {Date | string} availableAt
+   * @param {string | number} id
+   * @returns {string}
+   */
+  encodeCursor(availableAt, id) {
+    const isoString = availableAt instanceof Date ? availableAt.toISOString() : new Date(availableAt).toISOString();
+    return Buffer.from(`${isoString}|${id}`, 'utf8').toString('base64');
+  }
+
+  /**
+   * Decodes composite pagination cursor into { availableAt, id }.
+   *
+   * @param {string} cursor
+   * @returns {{ availableAt: string; id: string } | null}
+   */
+  decodeCursor(cursor) {
+    if (!cursor || typeof cursor !== 'string') return null;
+    try {
+      const decoded = Buffer.from(cursor, 'base64').toString('utf8');
+      const delimiterIndex = decoded.indexOf('|');
+      if (delimiterIndex === -1) return null;
+      const availableAt = decoded.slice(0, delimiterIndex);
+      const id = decoded.slice(delimiterIndex + 1);
+      if (!availableAt || !id || isNaN(new Date(availableAt).getTime())) return null;
+      return { availableAt, id };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Ensures the canonical citizen data source is registered in data_sources.
+   * Repeatable and strictly idempotent (does not overwrite unrelated metadata).
+   * In-process memoization caches the resolved ID to eliminate repeated DB queries on hot path.
+   * Concurrency-safe: in-flight resolution deduplicates simultaneous initial requests.
+   * Failure-safe: errors are not cached.
+   *
+   * @param {import('pg').PoolClient | import('pg').Pool} [executor]
+   * @returns {Promise<string>} sourceId
+   */
+  async getOrCreateCitizenSource(executor = null) {
+    // 1. Check in-process cache (explicit check ensures valid falsy IDs like '0' or 0 are recognized)
+    if (this._cachedCitizenSourceId !== null && this._cachedCitizenSourceId !== undefined) {
+      return this._cachedCitizenSourceId;
+    }
+
+    // 2. If resolution is in-flight, await the ongoing promise to prevent duplicate queries
+    if (this._citizenSourceResolutionPromise) {
+      return await this._citizenSourceResolutionPromise;
+    }
+
+    // 3. Initiate resolution and cache the promise while resolving
+    this._citizenSourceResolutionPromise = (async () => {
+      try {
+        const sourceId = await this._resolveCitizenSource(executor);
+        this._cachedCitizenSourceId = sourceId;
+        return sourceId;
+      } finally {
+        this._citizenSourceResolutionPromise = null;
+      }
+    })();
+
+    return await this._citizenSourceResolutionPromise;
+  }
+
+  /**
+   * Internal database resolution for canonical citizen source.
+   *
+   * @private
+   * @param {import('pg').PoolClient | import('pg').Pool} [executor]
+   * @returns {Promise<string>}
+   */
+  async _resolveCitizenSource(executor = null) {
+    const queryFn = executor ? executor.query.bind(executor) : this.query.bind(this);
+
+    // 1. Check if already exists
+    const findSql = `
+      SELECT id FROM data_sources
+      WHERE name = $1 AND source_type = $2 AND provider = $3 AND data_origin = $4
+      LIMIT 1;
+    `;
+    const findRes = await queryFn(findSql, [
+      CANONICAL_CITIZEN_SOURCE.name,
+      CANONICAL_CITIZEN_SOURCE.sourceType,
+      CANONICAL_CITIZEN_SOURCE.provider,
+      CANONICAL_CITIZEN_SOURCE.dataOrigin
+    ]);
+
+    if (findRes.rows.length > 0) {
+      return String(findRes.rows[0].id);
+    }
+
+    // 2. Insert with conflict safety
+    const insertSql = `
+      INSERT INTO data_sources (
+        name, source_type, data_origin, provider,
+        license, attribution, terms_url,
+        expected_interval, stale_after, nominal_latency,
+        metadata
+      ) VALUES (
+        $1, $2, $3, $4,
+        $5, $6, $7,
+        $8::interval, $9::interval, $10::interval,
+        $11::jsonb
+      )
+      ON CONFLICT (name, source_type, provider, data_origin)
+      DO NOTHING
+      RETURNING id;
+    `;
+
+    const insertRes = await queryFn(insertSql, [
+      CANONICAL_CITIZEN_SOURCE.name,
+      CANONICAL_CITIZEN_SOURCE.sourceType,
+      CANONICAL_CITIZEN_SOURCE.dataOrigin,
+      CANONICAL_CITIZEN_SOURCE.provider,
+      CANONICAL_CITIZEN_SOURCE.license,
+      CANONICAL_CITIZEN_SOURCE.attribution,
+      CANONICAL_CITIZEN_SOURCE.termsUrl,
+      CANONICAL_CITIZEN_SOURCE.expectedInterval,
+      CANONICAL_CITIZEN_SOURCE.staleAfter,
+      CANONICAL_CITIZEN_SOURCE.nominalLatency,
+      JSON.stringify(CANONICAL_CITIZEN_SOURCE.metadata)
+    ]);
+
+    if (insertRes.rows.length > 0) {
+      return String(insertRes.rows[0].id);
+    }
+
+    // Handled concurrent race or existing record
+    const recheckRes = await queryFn(findSql, [
+      CANONICAL_CITIZEN_SOURCE.name,
+      CANONICAL_CITIZEN_SOURCE.sourceType,
+      CANONICAL_CITIZEN_SOURCE.provider,
+      CANONICAL_CITIZEN_SOURCE.dataOrigin
+    ]);
+
+    if (recheckRes.rows.length === 0) {
+      throw new Error('Failed to resolve or insert canonical citizen data source');
+    }
+
+    return String(recheckRes.rows[0].id);
+  }
+
+  /**
+   * Finds an observation matching an idempotency key scoped to source and reporter reference.
+   *
+   * @param {string} sourceId
+   * @param {string} reporterRef
+   * @param {string} idempotencyKey
+   * @param {import('pg').PoolClient} [executor]
+   * @returns {Promise<object | null>}
+   */
+  async findByIdempotency(sourceId, reporterRef, idempotencyKey, executor = null) {
+    const queryFn = executor ? executor.query.bind(executor) : this.query.bind(this);
+    const sql = `
+      SELECT
+        o.id,
+        o.source_id,
+        o.study_area_id,
+        o.spatial_unit_id,
+        o.data_origin,
+        o.observation_type,
+        o.description,
+        o.reported_severity,
+        o.observed_at,
+        o.received_at,
+        o.available_at,
+        ST_Y(o.location::geometry) AS latitude,
+        ST_X(o.location::geometry) AS longitude,
+        o.location_accuracy_m,
+        o.location_method,
+        o.reporter_ref,
+        o.request_hash,
+        o.idempotency_key,
+        ea.validity_status AS assessment_status,
+        ea.policy_version AS assessment_version,
+        ea.flags AS assessment_flags,
+        ea.reason_codes AS assessment_reason_codes,
+        ea.quality_score AS assessment_quality_score,
+        ea.assessed_at AS assessment_assessed_at
+      FROM observations o
+      LEFT JOIN observation_latest_assessment ea ON ea.observation_id = o.id
+      WHERE o.source_id = $1 AND o.reporter_ref = $2 AND o.idempotency_key = $3
+      LIMIT 1;
+    `;
+
+    const res = await queryFn(sql, [sourceId, reporterRef, idempotencyKey]);
+    if (res.rows.length === 0) return null;
+    return this.mapRowToObservation(res.rows[0]);
+  }
+
+  /**
+   * Inserts an observation inside an active database transaction.
+   * Note: The PostGIS trigger observations_before_insert validates study_area boundary
+   * and assigns spatial_unit_id deterministically.
+   *
+   * @param {import('pg').PoolClient} client Active transaction client
+   * @param {object} data
+   * @returns {Promise<object>}
+   */
+  async createObservation(client, data) {
+    const sql = `
+      INSERT INTO observations (
+        source_id,
+        study_area_id,
+        data_origin,
+        observation_type,
+        description,
+        reported_severity,
+        observed_at,
+        received_at,
+        available_at,
+        location,
+        location_accuracy_m,
+        location_method,
+        reporter_ref,
+        request_hash,
+        idempotency_key
+      ) VALUES (
+        $1, $2, 'live', $3, $4, $5, $6, $7, $8,
+        ST_SetSRID(ST_Point($9, $10), 4326)::geography,
+        $11, $12, $13, $14, $15
+      )
+      RETURNING
+        id, source_id, study_area_id, spatial_unit_id, data_origin,
+        observation_type, description, reported_severity,
+        observed_at, received_at, available_at,
+        ST_Y(location::geometry) AS latitude,
+        ST_X(location::geometry) AS longitude,
+        location_accuracy_m, location_method,
+        reporter_ref, request_hash, idempotency_key;
+    `;
+
+    const params = [
+      data.sourceId,
+      data.studyAreaId,
+      data.observationType,
+      data.description || null,
+      data.reportedSeverity || 'unknown',
+      data.observedAt,
+      data.receivedAt || new Date().toISOString(),
+      data.availableAt || data.receivedAt || new Date().toISOString(),
+      data.location.longitude, // PostGIS ST_Point takes (longitude, latitude)
+      data.location.latitude,
+      data.location.accuracyM ?? null,
+      data.location.method,
+      data.reporterRef,
+      data.requestHash,
+      data.idempotencyKey
+    ];
+
+    const res = await client.query(sql, params);
+    return this.mapRowToObservation(res.rows[0]);
+  }
+
+  /**
+   * Inserts an evidence assessment record inside an active database transaction.
+   *
+   * @param {import('pg').PoolClient} client Active transaction client
+   * @param {object} data
+   * @returns {Promise<object>}
+   */
+  async createAssessment(client, data) {
+    const sql = `
+      INSERT INTO evidence_assessments (
+        observation_id,
+        seq,
+        policy_version,
+        assessed_at,
+        evidence_cutoff_at,
+        validity_status,
+        flags,
+        checks,
+        reason_codes,
+        quality_score
+      ) VALUES (
+        $1, 1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9
+      )
+      RETURNING
+        id, observation_id, seq, policy_version, assessed_at,
+        evidence_cutoff_at, validity_status, flags, checks,
+        reason_codes, quality_score;
+    `;
+
+    const params = [
+      data.observationId,
+      data.policyVersion || '0.1.0',
+      data.assessedAt || new Date().toISOString(),
+      data.evidenceCutoffAt || new Date().toISOString(),
+      data.validityStatus,
+      data.flags || [],
+      JSON.stringify(data.checks || {}),
+      data.reasonCodes || [],
+      data.qualityScore ?? null
+    ];
+
+    const res = await client.query(sql, params);
+    const row = res.rows[0];
+    return {
+      id: String(row.id),
+      observationId: String(row.observation_id),
+      seq: row.seq,
+      policyVersion: row.policy_version,
+      assessedAt: row.assessed_at.toISOString(),
+      evidenceCutoffAt: row.evidence_cutoff_at.toISOString(),
+      validityStatus: row.validity_status,
+      flags: row.flags,
+      checks: row.checks,
+      reasonCodes: row.reason_codes,
+      qualityScore: row.quality_score !== null ? parseFloat(row.quality_score) : null
+    };
+  }
+
+  /**
+   * Retrieves an observation by its primary ID.
+   *
+   * @param {string | number} id
+   * @returns {Promise<object | null>}
+   */
+  async findById(id) {
+    const sql = `
+      SELECT
+        o.id,
+        o.source_id,
+        o.study_area_id,
+        o.spatial_unit_id,
+        o.data_origin,
+        o.observation_type,
+        o.description,
+        o.reported_severity,
+        o.observed_at,
+        o.received_at,
+        o.available_at,
+        ST_Y(o.location::geometry) AS latitude,
+        ST_X(o.location::geometry) AS longitude,
+        o.location_accuracy_m,
+        o.location_method,
+        o.reporter_ref,
+        o.request_hash,
+        o.idempotency_key,
+        ea.validity_status AS assessment_status,
+        ea.policy_version AS assessment_version,
+        ea.flags AS assessment_flags,
+        ea.reason_codes AS assessment_reason_codes,
+        ea.quality_score AS assessment_quality_score,
+        ea.assessed_at AS assessment_assessed_at
+      FROM observations o
+      LEFT JOIN observation_latest_assessment ea ON ea.observation_id = o.id
+      WHERE o.id = $1
+      LIMIT 1;
+    `;
+
+    const res = await this.query(sql, [id]);
+    if (res.rows.length === 0) return null;
+    return this.mapRowToObservation(res.rows[0]);
+  }
+
+  /**
+   * Queries observations with asOf replay filter, bbox spatial filter, and cursor-based pagination.
+   *
+   * @param {object} options
+   * @param {string} [options.asOf] ISO timestamp (historical replay cutoff on available_at)
+   * @param {number[]} [options.bbox] [minLon, minLat, maxLon, maxLat]
+   * @param {string} [options.from] ISO timestamp (observed_at filter)
+   * @param {string} [options.to] ISO timestamp (observed_at filter)
+   * @param {number} [options.limit=50]
+   * @param {string} [options.cursor] Base64 composite cursor (available_at, id)
+   * @returns {Promise<{ items: Array<object>; total: number; hasMore: boolean; nextCursor: string | null }>}
+   */
+  async findObservations({
+    asOf,
+    bbox,
+    from,
+    to,
+    limit = 50,
+    cursor
+  } = {}) {
+    let whereClauses = ['1=1'];
+    const params = [];
+
+    // Historical replay cutoff
+    if (asOf) {
+      params.push(asOf);
+      whereClauses.push(`o.available_at <= $${params.length}`);
+    }
+
+    // Observed event window
+    if (from) {
+      params.push(from);
+      whereClauses.push(`o.observed_at >= $${params.length}`);
+    }
+    if (to) {
+      params.push(to);
+      whereClauses.push(`o.observed_at <= $${params.length}`);
+    }
+
+    // Bounding box filter
+    if (bbox && bbox.length === 4) {
+      params.push(bbox[0], bbox[1], bbox[2], bbox[3]);
+      whereClauses.push(
+        `ST_Intersects(o.location::geometry, ST_SetSRID(ST_MakeEnvelope($${params.length - 3}, $${params.length - 2}, $${params.length - 1}, $${params.length}), 4326))`
+      );
+    }
+
+    // Total count for current filter (excluding cursor)
+    const countSql = `
+      SELECT COUNT(*) AS total
+      FROM observations o
+      WHERE ${whereClauses.join(' AND ')};
+    `;
+    const countRes = await this.query(countSql, params);
+    const total = parseInt(countRes.rows[0]?.total || 0, 10);
+
+    // Apply composite cursor if provided: (available_at, id) < (cursorAvailableAt, cursorId)
+    const decodedCursor = this.decodeCursor(cursor);
+    if (decodedCursor) {
+      params.push(decodedCursor.availableAt, decodedCursor.id);
+      whereClauses.push(
+        `(o.available_at < $${params.length - 1} OR (o.available_at = $${params.length - 1} AND o.id < $${params.length}))`
+      );
+    }
+
+    // Bounded fetch: limit + 1 to check hasMore
+    params.push(limit + 1);
+    const selectSql = `
+      SELECT
+        o.id,
+        o.source_id,
+        o.study_area_id,
+        o.spatial_unit_id,
+        o.data_origin,
+        o.observation_type,
+        o.description,
+        o.reported_severity,
+        o.observed_at,
+        o.received_at,
+        o.available_at,
+        ST_Y(o.location::geometry) AS latitude,
+        ST_X(o.location::geometry) AS longitude,
+        o.location_accuracy_m,
+        o.location_method,
+        ea.validity_status AS assessment_status,
+        ea.policy_version AS assessment_version,
+        ea.flags AS assessment_flags,
+        ea.reason_codes AS assessment_reason_codes,
+        ea.quality_score AS assessment_quality_score,
+        ea.assessed_at AS assessment_assessed_at
+      FROM observations o
+      LEFT JOIN observation_latest_assessment ea ON ea.observation_id = o.id
+      WHERE ${whereClauses.join(' AND ')}
+      ORDER BY o.available_at DESC, o.id DESC
+      LIMIT $${params.length};
+    `;
+
+    const res = await this.query(selectSql, params);
+    const rows = res.rows;
+    const hasMore = rows.length > limit;
+    const itemRows = hasMore ? rows.slice(0, limit) : rows;
+
+    const items = itemRows.map(this.mapRowToObservation);
+    const lastItem = items[items.length - 1];
+    const nextCursor = hasMore && lastItem ? this.encodeCursor(lastItem.availableAt, lastItem.id) : null;
+
+    return {
+      items,
+      total,
+      hasMore,
+      nextCursor
+    };
+  }
+
+  /**
+   * Maps a database row to a canonical observation domain model.
+   *
+   * @param {object} row
+   * @returns {object}
+   */
+  mapRowToObservation(row) {
+    return {
+      id: String(row.id),
+      sourceId: String(row.source_id),
+      studyAreaId: String(row.study_area_id),
+      spatialUnitId: row.spatial_unit_id ? String(row.spatial_unit_id) : null,
+      dataOrigin: row.data_origin,
+      observationType: row.observation_type,
+      description: row.description,
+      reportedSeverity: row.reported_severity,
+      observedAt: row.observed_at instanceof Date ? row.observed_at.toISOString() : row.observed_at,
+      receivedAt: row.received_at instanceof Date ? row.received_at.toISOString() : row.received_at,
+      availableAt: row.available_at instanceof Date ? row.available_at.toISOString() : row.available_at,
+      location: {
+        latitude: parseFloat(row.latitude),
+        longitude: parseFloat(row.longitude),
+        accuracyM: row.location_accuracy_m !== null && row.location_accuracy_m !== undefined
+          ? parseFloat(row.location_accuracy_m)
+          : null,
+        method: row.location_method
+      },
+      assessment: row.assessment_status
+        ? {
+            validityStatus: row.assessment_status,
+            policyVersion: row.assessment_version,
+            flags: row.assessment_flags || [],
+            reasonCodes: row.assessment_reason_codes || [],
+            qualityScore: row.assessment_quality_score !== null && row.assessment_quality_score !== undefined
+              ? parseFloat(row.assessment_quality_score)
+              : null,
+            assessedAt: row.assessment_assessed_at instanceof Date
+              ? row.assessment_assessed_at.toISOString()
+              : row.assessment_assessed_at
+          }
+        : null,
+      // Metadata fields for internal checks
+      requestHash: row.request_hash,
+      idempotencyKey: row.idempotency_key
+    };
+  }
+}
+
+export const observationRepository = new ObservationRepository();
+
+/**
+ * Module-level helper to reset citizen source cache on the singleton repository.
+ */
+export function resetCitizenSourceCache() {
+  observationRepository.resetCitizenSourceCache();
+}
+
+export default observationRepository;
+
