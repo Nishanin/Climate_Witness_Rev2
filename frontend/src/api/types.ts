@@ -225,6 +225,128 @@ export interface ApiErrorBody {
     code: string;
     message: string;
     requestId?: string;
-    details?: ApiErrorDetail[] | Record<string, unknown>;
+    details?: ApiErrorDetail[] | Record<string, unknown> | unknown;
   };
+}
+
+/**
+ * Citizen Ground Observations (Milestone 3A)
+ * Conforms strictly to contract POST & GET /api/v1/observations
+ */
+export type ObservationType = 'flood_report' | 'water_level' | 'road_condition' | 'other';
+export type ReportedSeverity = 'unknown' | 'low' | 'moderate' | 'high' | 'critical';
+export type LocationMethod = 'gps' | 'pin_drop' | 'geocoded' | 'fixture';
+export type ValidityStatus = 'passed_structural_checks' | 'needs_review' | 'rejected';
+
+export interface ObservationLocation {
+  latitude: number;
+  longitude: number;
+  accuracyM?: number | null;
+  method: LocationMethod;
+}
+
+/**
+ * Payload submitted by citizen client.
+ * NOTE: The client MUST NOT set authoritative sourceId, reporterRef, or spatialUnitId fields.
+ */
+export interface CreateObservationPayload {
+  observationType: ObservationType;
+  description: string;
+  reportedSeverity: ReportedSeverity;
+  observedAt: string;
+  location: ObservationLocation;
+}
+
+/**
+ * Automated structural data-quality assessment for citizen ground observations.
+ * Evaluates syntax, schema adherence, and spatio-temporal integrity.
+ * NOTE: This is a data-quality metric, NOT a flood probability or predicted hazard severity.
+ */
+export interface EvidenceAssessment {
+  validityStatus: ValidityStatus;
+  policyVersion: string;
+  qualityScore: number;
+  flags: string[];
+  reasonCodes?: string[];
+  assessedAt?: string;
+}
+
+export interface ObservationRecord {
+  id: string;
+  sourceId: string;
+  studyAreaId: string;
+  spatialUnitId?: string | null;
+  dataOrigin: 'live' | 'historical' | 'synthetic' | 'fixture' | string;
+  observationType: ObservationType;
+  description: string;
+  reportedSeverity: ReportedSeverity;
+  observedAt: string;
+  receivedAt?: string;
+  availableAt?: string;
+  location: ObservationLocation;
+  assessment?: EvidenceAssessment;
+  reporterRef?: string;
+  properties?: Record<string, any>;
+  createdAt?: string;
+  validityStatus?: ValidityStatus | string;
+  flags?: string[];
+}
+
+export interface ObservationPaginationMeta {
+  total?: number;
+  limit: number;
+  cursor: string | null;
+  hasMore: boolean;
+}
+
+export interface ObservationListResponse {
+  data: ObservationRecord[];
+  meta: {
+    pagination?: ObservationPaginationMeta;
+    count?: number;
+  };
+}
+
+export interface ObservationDetailResponse {
+  data: ObservationRecord;
+}
+
+export interface ObservationGeoJsonResponse {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    id: string;
+    geometry: {
+      type: 'Point';
+      coordinates: [number, number]; // [lon, lat] per RFC 7946
+    };
+    properties: ObservationRecord;
+  }>;
+  meta?: {
+    count?: number;
+    crs?: string;
+    pagination?: ObservationPaginationMeta;
+  };
+}
+
+export interface CreateObservationResponse {
+  data: ObservationRecord;
+  idempotentReplay: boolean;
+  locationHeader?: string;
+  meta?: {
+    spatialUnitAssigned?: string | null;
+    receivedAt?: string;
+    [key: string]: unknown;
+  };
+}
+
+export interface GetObservationsOptions {
+  limit?: number;
+  cursor?: string;
+  asOf?: string;
+  from?: string;
+  to?: string;
+  bbox?: string | [number, number, number, number] | { minLon: number; minLat: number; maxLon: number; maxLat: number };
+  format?: 'json' | 'geojson';
+  useMock?: boolean;
 }

@@ -13,7 +13,14 @@ vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: any) => <div data-testid="mock-map-container">{children}</div>,
   TileLayer: () => <div data-testid="mock-tile-layer" />,
   GeoJSON: ({ data }: any) => <div data-testid="mock-geojson" data-count={data?.features?.length} />,
-  useMap: () => ({ fitBounds: vi.fn() })
+  Marker: ({ children, position }: any) => (
+    <div data-testid="mock-marker" data-position={JSON.stringify(position)}>
+      {children}
+    </div>
+  ),
+  Popup: ({ children }: any) => <div data-testid="mock-popup">{children}</div>,
+  useMap: () => ({ fitBounds: vi.fn(), flyTo: vi.fn() }),
+  useMapEvents: () => ({})
 }));
 
 describe('InteractiveMap Component', () => {
@@ -113,5 +120,53 @@ describe('InteractiveMap Component', () => {
     const retryBtn = screen.getByRole('button', { name: /Retry Request/i });
     fireEvent.click(retryBtn);
     expect(retryFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders citizen observation markers on the map and triggers report modal callback', () => {
+    const handleOpenReport = vi.fn();
+    const mockObs = [
+      {
+        id: 'obs-001',
+        sourceId: '1',
+        studyAreaId: '1',
+        dataOrigin: 'live',
+        observationType: 'flood_report' as const,
+        description: 'Roadway waterlogged',
+        reportedSeverity: 'moderate' as const,
+        observedAt: '2026-10-25T10:00:00Z',
+        location: {
+          latitude: 18.5135,
+          longitude: 73.8475,
+          method: 'gps' as const
+        }
+      }
+    ];
+
+    render(
+      <InteractiveMap
+        boundaryGeoJson={mockStudyAreaGeoJsonResponse}
+        spatialUnitsGeoJson={mockSpatialUnitsGeoJsonResponse}
+        rainfallGeoJson={mockHistoricalRainfallGeoJsonResponse}
+        observations={mockObs}
+        loading={false}
+        error={null}
+        onOpenReport={handleOpenReport}
+      />
+    );
+
+    // Citizen Reports layer control shows count
+    expect(screen.getByText('Citizen Reports (1)')).toBeInTheDocument();
+    expect(screen.getByText('Active Evidence')).toBeInTheDocument();
+
+    // Report CTA button
+    const reportBtn = screen.getByRole('button', { name: /Report citizen flood observation/i });
+    expect(reportBtn).toBeInTheDocument();
+    fireEvent.click(reportBtn);
+    expect(handleOpenReport).toHaveBeenCalledTimes(1);
+
+    // Marker rendered with position
+    const markers = screen.getAllByTestId('mock-marker');
+    expect(markers.length).toBeGreaterThan(0);
+    expect(markers[0]).toHaveAttribute('data-position', JSON.stringify([18.5135, 73.8475]));
   });
 });

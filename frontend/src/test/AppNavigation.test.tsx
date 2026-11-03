@@ -16,7 +16,10 @@ vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: any) => <div data-testid="mock-map-container">{children}</div>,
   TileLayer: () => <div data-testid="mock-tile-layer" />,
   GeoJSON: () => <div data-testid="mock-geojson" />,
-  useMap: () => ({ fitBounds: vi.fn() })
+  Marker: ({ children }: any) => <div data-testid="mock-marker">{children}</div>,
+  Popup: ({ children }: any) => <div data-testid="mock-popup">{children}</div>,
+  useMap: () => ({ fitBounds: vi.fn(), flyTo: vi.fn() }),
+  useMapEvents: () => ({})
 }));
 
 describe('Application Shell & Navigation (App)', () => {
@@ -33,6 +36,10 @@ describe('Application Shell & Navigation (App)', () => {
       type: 'FeatureCollection',
       features: [],
       meta: { ...mockRainfallResponse.meta, crs: 'urn:ogc:def:crs:OGC:1.3:CRS84' }
+    });
+    vi.spyOn(apiModule.apiClient, 'getObservations').mockResolvedValue({
+      data: [],
+      meta: { count: 0 }
     });
   });
 

@@ -24,7 +24,10 @@ export const MapPage: React.FC<DashboardDataState> = ({
   setSelectedSlotIndex,
   nextSlot,
   prevSlot,
-  togglePlay
+  togglePlay,
+  observations,
+  focusedLocation,
+  openReportModal
 }) => {
   return (
     <div className="dashboard-grid">
@@ -55,12 +58,15 @@ export const MapPage: React.FC<DashboardDataState> = ({
         boundaryGeoJson={boundaryGeoJson}
         spatialUnitsGeoJson={spatialUnitsGeoJson}
         rainfallGeoJson={rainfallGeoJson}
+        observations={observations}
+        focusedLocation={focusedLocation}
         loading={loading}
         error={null}
         selectedOrigin={selectedOrigin}
         selectedDate={selectedDate}
         selectedIntervalLabelUtc={selectedIntervalLabelUtc}
         onRetry={refresh}
+        onOpenReport={openReportModal}
       />
     </div>
   );

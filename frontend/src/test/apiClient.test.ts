@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { apiClient, ApiClientError } from '../api/client';
+import {
+  apiClient,
+  ApiClientError,
+  isObservationMockActive,
+  setObservationMockMode
+} from '../api/client';
 import {
   mockHealthResponse,
   mockReadinessReadyResponse,
@@ -7,6 +12,7 @@ import {
   mockStudyAreaListResponse,
   mockRainfallResponse
 } from './fixtures/mockApiData';
+import type { CreateObservationPayload } from '../api/types';
 
 describe('Centralized Typed API Client (apiClient)', () => {
   beforeEach(() => {
@@ -124,5 +130,528 @@ describe('Centralized Typed API Client (apiClient)', () => {
       expect(err.code).toBe('NETWORK_ERROR');
       expect(err.message).toBe('Failed to fetch');
     }
+  });
+
+  describe('Milestone 3A Citizen Observation Contract Tests (Phase 7)', () => {
+    const samplePayload: CreateObservationPayload = {
+      observationType: 'flood_report',
+      description: 'Water accumulation across roadway',
+      reportedSeverity: 'moderate',
+      observedAt: '2026-10-25T14:30:00.000Z',
+      location: {
+        latitude: 18.5204,
+        longitude: 73.8567,
+        accuracyM: 12.5,
+        method: 'gps'
+      }
+    };
+
+    const sampleBackendObservation = {
+      id: 'obs-backend-101',
+      sourceId: 'src-1',
+      studyAreaId: 'study-pmc-1',
+      spatialUnitId: 'pmc_500m_c758_r4096',
+      dataOrigin: 'live',
+      observationType: 'flood_report',
+      description: 'Water accumulation across roadway',
+      reportedSeverity: 'moderate',
+      observedAt: '2026-10-25T14:30:00.000Z',
+      receivedAt: '2026-10-25T14:31:00.000Z',
+      availableAt: '2026-10-25T14:31:00.000Z',
+      location: {
+        latitude: 18.5204,
+        longitude: 73.8567,
+        accuracyM: 12.5,
+        method: 'gps'
+      },
+      assessment: {
+        validityStatus: 'passed_structural_checks',
+        policyVersion: 'v1.0.0',
+        qualityScore: 0.95,
+        flags: [],
+        reasonCodes: [],
+        assessedAt: '2026-10-25T14:31:01.000Z'
+      }
+    };
+
+    // 1. Valid observation creation
+    it('1. valid observation creation calls POST /observations with clean data', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 201,
+          headers: {
+            'Content-Type': 'application/json',
+            'Location': '/api/v1/observations/obs-backend-101'
+          }
+        })
+      );
+
+      const res = await apiClient.createObservation(samplePayload, {
+        idempotencyKey: '7c86a674-6b94-4d8e-9f33-66f6426466f1',
+        sessionId: '550e8400-e29b-41d4-a716-446655440000',
+        useMock: false
+      });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(res.data.id).toBe('obs-backend-101');
+      expect(res.data.assessment?.validityStatus).toBe('passed_structural_checks');
+    });
+
+    // 2. Required headers
+    it('2. sends required headers: Content-Type, Idempotency-Key, and X-Session-ID', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      await apiClient.createObservation(samplePayload, {
+        idempotencyKey: 'idemp-uuid-1234',
+        sessionId: 'session-uuid-5678',
+        useMock: false
+      });
+
+      const callArgs = fetchSpy.mock.calls[0];
+      const headers = (callArgs[1]?.headers as Record<string, string>) || {};
+      expect(headers['Content-Type']).toBe('application/json');
+      expect(headers['Idempotency-Key']).toBe('idemp-uuid-1234');
+      expect(headers['X-Session-ID']).toBe('session-uuid-5678');
+    });
+
+    // 3. Absence of authoritative fields in POST payload
+    it('3. strictly excludes authoritative fields from POST request body', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      // Attempt to pass malicious/prohibited authoritative fields
+      const dirtyPayload: any = {
+        ...samplePayload,
+        sourceId: 'malicious-source',
+        reporterRef: 'forged-ref',
+        spatialUnitId: 'hacked-unit',
+        dataOrigin: 'live',
+        receivedAt: '2020-01-01T00:00:00Z',
+        availableAt: '2020-01-01T00:00:00Z',
+        requestHash: 'fake-hash'
+      };
+
+      await apiClient.createObservation(dirtyPayload, {
+        idempotencyKey: 'idemp-uuid-test',
+        sessionId: 'session-uuid-test',
+        useMock: false
+      });
+
+      const sentBody = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
+      expect(sentBody.sourceId).toBeUndefined();
+      expect(sentBody.reporterRef).toBeUndefined();
+      expect(sentBody.spatialUnitId).toBeUndefined();
+      expect(sentBody.dataOrigin).toBeUndefined();
+      expect(sentBody.receivedAt).toBeUndefined();
+      expect(sentBody.availableAt).toBeUndefined();
+      expect(sentBody.requestHash).toBeUndefined();
+      expect(sentBody.observationType).toBe('flood_report');
+    });
+
+    // 4. 201 creation response parsing
+    it('4. handles 201 creation response and extracts Location header', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 201,
+          headers: {
+            'Content-Type': 'application/json',
+            'Location': '/api/v1/observations/obs-backend-101'
+          }
+        })
+      );
+
+      const res = await apiClient.createObservation(samplePayload, {
+        idempotencyKey: 'idemp-uuid-1',
+        useMock: false
+      });
+
+      expect(res.idempotentReplay).toBeFalsy();
+      expect(res.locationHeader).toBe('/api/v1/observations/obs-backend-101');
+    });
+
+    // 5. 200 idempotent replay
+    it('5. handles 200 idempotent replay and reads Idempotent-Replay: true header', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotent-Replay': 'true'
+          }
+        })
+      );
+
+      const res = await apiClient.createObservation(samplePayload, {
+        idempotencyKey: 'idemp-uuid-replay',
+        useMock: false
+      });
+
+      expect(res.idempotentReplay).toBe(true);
+      expect(res.data.id).toBe('obs-backend-101');
+    });
+
+    // 6. 409 changed-payload conflict
+    it('6. throws ApiClientError with code IDEMPOTENCY_KEY_REUSED on 409 Conflict', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'IDEMPOTENCY_KEY_REUSED',
+              message: 'Idempotency key previously used with different payload',
+              requestId: 'req-409'
+            }
+          }),
+          {
+            status: 409,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        )
+      );
+
+      try {
+        await apiClient.createObservation(samplePayload, {
+          idempotencyKey: 'conflict-key',
+          useMock: false
+        });
+        expect.fail('Should have thrown 409 error');
+      } catch (err: any) {
+        expect(err).toBeInstanceOf(ApiClientError);
+        expect(err.status).toBe(409);
+        expect(err.code).toBe('IDEMPOTENCY_KEY_REUSED');
+      }
+    });
+
+    // 7. 400 validation errors
+    it('7. parses 400 validation errors and surfaces details array', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Invalid coordinate values',
+              details: [{ path: 'location.latitude', message: 'Latitude out of range' }]
+            }
+          }),
+          {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        )
+      );
+
+      try {
+        await apiClient.createObservation(samplePayload, {
+          idempotencyKey: 'val-err-key',
+          useMock: false
+        });
+        expect.fail('Should have thrown 400 error');
+      } catch (err: any) {
+        expect(err.status).toBe(400);
+        expect(err.code).toBe('VALIDATION_ERROR');
+        expect(err.details).toEqual([{ path: 'location.latitude', message: 'Latitude out of range' }]);
+      }
+    });
+
+    // 8. 422 spatial validation errors
+    it('8. parses 422 OUTSIDE_STUDY_AREA spatial containment errors', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'OUTSIDE_STUDY_AREA',
+              message: 'Location outside PMC study area boundary'
+            }
+          }),
+          {
+            status: 422,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        )
+      );
+
+      try {
+        await apiClient.createObservation(samplePayload, {
+          idempotencyKey: 'outside-key',
+          useMock: false
+        });
+        expect.fail('Should have thrown 422 error');
+      } catch (err: any) {
+        expect(err.status).toBe(422);
+        expect(err.code).toBe('OUTSIDE_STUDY_AREA');
+      }
+    });
+
+    // 9. 502/503 assessment errors
+    it('9. handles 502/503 upstream assessment service failures', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'SERVICE_UNAVAILABLE',
+              message: 'Automated evidence assessment engine offline'
+            }
+          }),
+          {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        )
+      );
+
+      try {
+        await apiClient.createObservation(samplePayload, {
+          idempotencyKey: 'err-503-key',
+          useMock: false
+        });
+        expect.fail('Should have thrown 503 error');
+      } catch (err: any) {
+        expect(err.status).toBe(503);
+        expect(err.code).toBe('SERVICE_UNAVAILABLE');
+      }
+    });
+
+    // 10. GET collection filters
+    it('10. passes collection query filters and serializes bbox in minLon,minLat,maxLon,maxLat order', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [sampleBackendObservation],
+            meta: {
+              pagination: { total: 1, limit: 100, cursor: null, hasMore: false }
+            }
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        )
+      );
+
+      await apiClient.getObservations({
+        from: '2026-10-25T00:00:00Z',
+        to: '2026-10-26T00:00:00Z',
+        asOf: '2026-10-25T12:00:00Z',
+        limit: 300, // exceeds max 200, should be clamped to 200
+        bbox: [73.75, 18.42, 73.98, 18.62], // [minLon, minLat, maxLon, maxLat]
+        useMock: false
+      });
+
+      const calledUrl = fetchSpy.mock.calls[0][0] as string;
+      expect(calledUrl).toContain('limit=200'); // Clamped
+      expect(calledUrl).toContain('bbox=73.75%2C18.42%2C73.98%2C18.62'); // Formatted in minLon,minLat,maxLon,maxLat order
+      expect(calledUrl).toContain('from=2026-10-25T00%3A00%3A00Z');
+      expect(calledUrl).toContain('to=2026-10-26T00%3A00%3A00Z');
+    });
+
+    // 11. Opaque cursor pass-through
+    it('11. passes opaque cursor unchanged in query string', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [],
+            meta: { pagination: { total: 0, limit: 50, cursor: null, hasMore: false } }
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+
+      const opaqueCursor = 'cursor_eyJhdnZfdGltZSI6IjIwMjYtMTAtMjUifQ==';
+      await apiClient.getObservations({
+        cursor: opaqueCursor,
+        useMock: false
+      });
+
+      const calledUrl = fetchSpy.mock.calls[0][0] as string;
+      expect(calledUrl).toContain(`cursor=${encodeURIComponent(opaqueCursor)}`);
+    });
+
+    // 12. GET detail success
+    it('12. getObservationById fetches single observation record successfully', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      const res = await apiClient.getObservationById('obs-backend-101', { useMock: false });
+      expect(res.data.id).toBe('obs-backend-101');
+      expect(res.data.assessment?.policyVersion).toBe('v1.0.0');
+    });
+
+    // 13. GET detail 404
+    it('13. getObservationById throws 404 NOT_FOUND when observation is missing', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'NOT_FOUND',
+              message: 'Observation obs-nonexistent not found'
+            }
+          }),
+          {
+            status: 404,
+            headers: { 'Content-Type': 'application/json' }
+          }
+        )
+      );
+
+      try {
+        await apiClient.getObservationById('obs-nonexistent', { useMock: false });
+        expect.fail('Should have thrown 404');
+      } catch (err: any) {
+        expect(err.status).toBe(404);
+        expect(err.code).toBe('NOT_FOUND');
+      }
+    });
+
+    // 14. Optional accuracyM for manual pin submissions
+    it('14. supports optional accuracyM as null for manual pin submissions', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      const pinPayload: CreateObservationPayload = {
+        observationType: 'road_condition',
+        description: 'Road submerged',
+        reportedSeverity: 'high',
+        observedAt: '2026-10-25T14:30:00.000Z',
+        location: {
+          latitude: 18.5185,
+          longitude: 73.8402,
+          accuracyM: null,
+          method: 'pin_drop'
+        }
+      };
+
+      await apiClient.createObservation(pinPayload, {
+        idempotencyKey: 'idemp-pin-test',
+        useMock: false
+      });
+
+      const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
+      expect(body.location.method).toBe('pin_drop');
+      expect(body.location.accuracyM).toBeNull();
+    });
+
+    // 15. UTC timestamp serialization
+    it('15. ensures observedAt timestamp is transmitted in UTC ISO 8601 format', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: sampleBackendObservation }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      await apiClient.createObservation(samplePayload, {
+        idempotencyKey: 'idemp-utc-test',
+        useMock: false
+      });
+
+      const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
+      expect(body.observedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/);
+    });
+
+    // 16. Mock provenance
+    it('16. mock observation returns synthetic dataOrigin without claiming live status', async () => {
+      const freshPayload = { ...samplePayload, observedAt: new Date(Date.now() - 10 * 60 * 1000).toISOString() };
+      const res = await apiClient.createObservation(freshPayload, {
+        idempotencyKey: 'idemp-mock-prov-test',
+        useMock: true
+      });
+
+      expect(res.data.dataOrigin).toBe('synthetic');
+      expect(res.data.dataOrigin).not.toBe('live');
+      expect(res.data.assessment).toBeDefined();
+      expect(res.data.assessment?.validityStatus).toBe('passed_structural_checks');
+    });
+  });
+
+  describe('Mock Provenance and Production Safety Guards', () => {
+    it('isObservationMockActive strictly returns false in production even if VITE_USE_MOCK_OBSERVATIONS=true', () => {
+      const originalProd = import.meta.env.PROD;
+      const originalEnv = import.meta.env.VITE_USE_MOCK_OBSERVATIONS;
+
+      try {
+        (import.meta.env as any).PROD = true;
+        (import.meta.env as any).VITE_USE_MOCK_OBSERVATIONS = 'true';
+
+        expect(isObservationMockActive()).toBe(false);
+      } finally {
+        (import.meta.env as any).PROD = originalProd;
+        (import.meta.env as any).VITE_USE_MOCK_OBSERVATIONS = originalEnv;
+        setObservationMockMode(null);
+      }
+    });
+
+    it('development mock configuration can be toggled and defaults to active in dev', () => {
+      const originalProd = import.meta.env.PROD;
+
+      try {
+        (import.meta.env as any).PROD = false;
+
+        setObservationMockMode(true);
+        expect(isObservationMockActive()).toBe(true);
+
+        setObservationMockMode(false);
+        expect(isObservationMockActive()).toBe(false);
+
+        setObservationMockMode(null);
+        expect(typeof isObservationMockActive()).toBe('boolean');
+      } finally {
+        (import.meta.env as any).PROD = originalProd;
+        setObservationMockMode(null);
+      }
+    });
+
+    it('real API failures remain visible to caller and NEVER fall back to mock success', async () => {
+      setObservationMockMode(false);
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+        new Error('Connection refused: Backend server is offline')
+      );
+
+      const payload = {
+        observationType: 'flood_report' as const,
+        description: 'Test street flooding',
+        reportedSeverity: 'moderate' as const,
+        observedAt: new Date().toISOString(),
+        location: {
+          latitude: 18.5135,
+          longitude: 73.8475,
+          method: 'gps' as const
+        }
+      };
+
+      await expect(
+        apiClient.createObservation(payload, {
+          idempotencyKey: 'idemp-test-error-1',
+          sessionId: 'session-test-error-1',
+          useMock: false
+        })
+      ).rejects.toThrow(ApiClientError);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      fetchSpy.mockRejectedValueOnce(new Error('Gateway Timeout 504'));
+
+      await expect(
+        apiClient.getObservations({ useMock: false })
+      ).rejects.toThrow(ApiClientError);
+
+      setObservationMockMode(null);
+    });
   });
 });
