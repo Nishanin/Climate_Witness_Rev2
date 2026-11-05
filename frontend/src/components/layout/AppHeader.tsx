@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RefreshCw, Activity, X } from 'lucide-react';
+import { RefreshCw, Activity, X, Megaphone } from 'lucide-react';
 import { StatusBadge } from '../common/StatusBadge';
 import { ServiceStatusDeck } from '../dashboard/ServiceStatusDeck';
 import type { HealthResponse, ReadinessResponse } from '../../api/types';
@@ -9,13 +9,15 @@ interface AppHeaderProps {
   readiness: ReadinessResponse | null;
   loading: boolean;
   onRefresh: () => void;
+  onOpenReportModal?: () => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
   health,
   readiness,
   loading,
-  onRefresh
+  onRefresh,
+  onOpenReportModal
 }) => {
   const [showTelemetry, setShowTelemetry] = useState(false);
 
@@ -62,6 +64,28 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <StatusBadge variant="unhealthy" label="DB Degraded" />
             ) : (
               <StatusBadge variant="uncertain" label="DB Pending" />
+            )}
+
+            {onOpenReportModal && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{
+                  backgroundColor: 'var(--color-emerald)',
+                  color: '#ffffff',
+                  borderColor: '#0d9488',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.375rem'
+                }}
+                onClick={onOpenReportModal}
+                aria-label="Report citizen ground observation"
+                title="Submit localized flood observation"
+              >
+                <Megaphone size={13} aria-hidden="true" />
+                <span>+ Report Flood</span>
+              </button>
             )}
 
             <button

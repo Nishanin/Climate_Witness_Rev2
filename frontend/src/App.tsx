@@ -6,6 +6,7 @@ import { OverviewPage } from './pages/OverviewPage';
 import { MapPage } from './pages/MapPage';
 import { RainfallPage } from './pages/RainfallPage';
 import { LimitationsPage } from './pages/LimitationsPage';
+import { ReportModal } from './components/reporting/ReportModal';
 import { useDashboardData } from './hooks/useDashboardData';
 
 export const AppContent: React.FC = () => {
@@ -13,12 +14,13 @@ export const AppContent: React.FC = () => {
 
   return (
     <div className="app-container">
-      {/* 1. Header with Global Status Pill and Refresh */}
+      {/* 1. Header with Global Status Pill, Refresh, and Citizen Report CTA */}
       <AppHeader
         health={dashboardData.health}
         readiness={dashboardData.readiness}
         loading={dashboardData.loading}
         onRefresh={dashboardData.refresh}
+        onOpenReportModal={dashboardData.openReportModal}
       />
 
       {/* 2. Primary Navigation */}
@@ -34,6 +36,17 @@ export const AppContent: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+
+      {/* 4. Citizen Observation Reporting Modal (Milestone 3A) */}
+      <ReportModal
+        isOpen={dashboardData.isReportModalOpen}
+        boundaryGeoJson={dashboardData.boundaryGeoJson}
+        onClose={dashboardData.closeReportModal}
+        onObservationSubmitted={(obs) => {
+          dashboardData.addObservation(obs);
+          dashboardData.closeReportModal();
+        }}
+      />
 
       {/* 4. Footer */}
       <footer

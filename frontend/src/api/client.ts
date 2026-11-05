@@ -3,6 +3,7 @@
  *
  * Configurable via VITE_API_BASE_URL (defaults to '/api/v1').
  * Propagates X-Request-Id and transforms server error envelopes into ApiClientError.
+ * Milestone 3A: Strictly adheres to observation API contracts, idempotency headers, and cursor pagination.
  */
 
 import type {
@@ -15,8 +16,40 @@ import type {
   SpatialUnitsGeoJsonResponse,
   RainfallResponse,
   RainfallGeoJsonResponse,
-  ApiErrorBody
+  ApiErrorBody,
+  CreateObservationPayload,
+  CreateObservationResponse,
+  ObservationListResponse,
+  ObservationDetailResponse,
+  ObservationGeoJsonResponse,
+  GetObservationsOptions
 } from './types';
+import {
+  mockCreateObservation,
+  mockGetObservations,
+  mockGetObservationById
+} from './mockObservationAdapter';
+import { getReporterSessionId } from '../utils/session';
+import { formatBBox } from '../utils/geo';
+
+// State flag for isolated observation mock during development
+let mockObservationOverride: boolean | null = null;
+
+export function setObservationMockMode(enabled: boolean | null): void {
+  mockObservationOverride = enabled;
+}
+
+export function isObservationMockActive(): boolean {
+  // In production builds, mock mode is strictly prohibited under all circumstances
+  if (import.meta.env.PROD) {
+    return false;
+  }
+  if (mockObservationOverride !== null) {
+    return mockObservationOverride;
+  }
+  // In development, default to true until backend endpoints are mounted
+  return import.meta.env.VITE_USE_MOCK_OBSERVATIONS !== 'false';
+}
 
 export class ApiClientError extends Error {
   public status: number;
@@ -41,15 +74,16 @@ export class ApiClientError extends Error {
  */
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
 
-interface RequestOptions extends RequestInit {
+export interface RequestOptions extends RequestInit {
   timeoutMs?: number;
+  onResponse?: (res: Response) => void;
 }
 
 /**
  * Robust fetch wrapper handling timeouts, headers, and structured error envelopes.
  */
 export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { timeoutMs = 15000, ...fetchOptions } = options;
+  const { timeoutMs = 15000, onResponse, ...fetchOptions } = options;
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
   const controller = new AbortController();
@@ -65,7 +99,15 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
       }
     });
 
+    if (onResponse) {
+      onResponse(res);
+    }
+
     const requestIdHeader = res.headers.get('x-request-id') || undefined;
+    const isReplayHeader =
+      res.headers.get('idempotent-replay') === 'true' ||
+      res.headers.get('Idempotent-Replay') === 'true';
+    const locationHeader = res.headers.get('location') || res.headers.get('Location') || undefined;
 
     let body: any = null;
     const contentType = res.headers.get('content-type');
@@ -95,12 +137,21 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
 
     if (!res.ok) {
       const errorPayload: ApiErrorBody['error'] | undefined = body?.error;
-      const code = errorPayload?.code || `HTTP_${res.status}`;
+      const code = errorPayload?.code || (res.status === 409 ? 'IDEMPOTENCY_KEY_REUSED' : `HTTP_${res.status}`);
       const message = errorPayload?.message || res.statusText || 'An unexpected API error occurred';
       const requestId = errorPayload?.requestId || requestIdHeader;
       const details = errorPayload?.details;
 
       throw new ApiClientError(res.status, code, message, requestId, details);
+    }
+
+    if (typeof body === 'object' && body !== null) {
+      if (isReplayHeader) {
+        body.idempotentReplay = true;
+      }
+      if (locationHeader && !body.locationHeader) {
+        body.locationHeader = locationHeader;
+      }
     }
 
     return body as T;
@@ -244,5 +295,126 @@ export const apiClient = {
     if (options.limit !== undefined) params.append('limit', String(options.limit));
     if (options.offset !== undefined) params.append('offset', String(options.offset));
     return apiFetch<RainfallGeoJsonResponse>(`/rainfall?${params.toString()}`);
+  },
+
+  /**
+   * Citizen Observation Ingestion: POST /api/v1/observations
+   * Submits a new citizen ground observation adhering strictly to the contract:
+   * - Mandatory 'Idempotency-Key' and 'X-Session-ID' headers
+   * - Sends ONLY citizen-authorized fields (never sourceId, reporterRef, spatialUnitId, dataOrigin, etc.)
+   * - Handles 201 (creation), 200 (idempotent replay via Idempotent-Replay header), 409 (IDEMPOTENCY_KEY_REUSED)
+   */
+  async createObservation(
+    payload: CreateObservationPayload,
+    options: {
+      idempotencyKey: string;
+      sessionId?: string;
+      useMock?: boolean;
+    }
+  ): Promise<CreateObservationResponse> {
+    const { idempotencyKey, sessionId = getReporterSessionId(), useMock } = options;
+    const shouldMock = import.meta.env.PROD ? false : (useMock ?? isObservationMockActive());
+
+    // Defensive sanitation: Strictly ensure only citizen-authorized fields are sent
+    const sanitizedPayload: CreateObservationPayload = {
+      observationType: payload.observationType,
+      description: payload.description !== undefined ? payload.description : null,
+      reportedSeverity: payload.reportedSeverity,
+      observedAt: payload.observedAt,
+      location: {
+        latitude: payload.location.latitude,
+        longitude: payload.location.longitude,
+        accuracyM: payload.location.accuracyM ?? null,
+        method: payload.location.method
+      }
+    };
+
+    if (shouldMock) {
+      return mockCreateObservation(sanitizedPayload, { idempotencyKey, sessionId });
+    }
+
+    let isReplay = false;
+    let locationHdr: string | undefined;
+
+    const result = await apiFetch<CreateObservationResponse>('/observations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+        'X-Session-ID': sessionId
+      },
+      body: JSON.stringify(sanitizedPayload),
+      onResponse: (res) => {
+        isReplay =
+          res.headers.get('idempotent-replay') === 'true' ||
+          res.headers.get('Idempotent-Replay') === 'true';
+        locationHdr = res.headers.get('location') || res.headers.get('Location') || undefined;
+      }
+    });
+
+    if (isReplay) {
+      result.idempotentReplay = true;
+    }
+    if (locationHdr && !result.locationHeader) {
+      result.locationHeader = locationHdr;
+    }
+
+    return result;
+  },
+
+  /**
+   * Citizen Observations Listing: GET /api/v1/observations
+   * Supports: limit (max 200), cursor (opaque pass-through), asOf, from, to, bbox (minLon,minLat,maxLon,maxLat)
+   */
+  async getObservations(
+    options: GetObservationsOptions & { offset?: number } = {}
+  ): Promise<ObservationListResponse | ObservationGeoJsonResponse> {
+    const shouldMock = import.meta.env.PROD ? false : (options.useMock ?? isObservationMockActive());
+
+    if (shouldMock) {
+      return mockGetObservations(options);
+    }
+
+    const params = new URLSearchParams();
+    if (options.limit !== undefined) {
+      const clamped = Math.min(Math.max(1, options.limit), 200);
+      params.append('limit', String(clamped));
+    }
+    if (options.cursor) params.append('cursor', options.cursor);
+    if (options.offset !== undefined) params.append('offset', String(options.offset));
+    if (options.from) params.append('from', options.from);
+    if (options.to) params.append('to', options.to);
+    if (options.asOf) params.append('asOf', options.asOf);
+    if (options.bbox) params.append('bbox', formatBBox(options.bbox));
+    if (options.format) params.append('format', options.format);
+
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return apiFetch<ObservationListResponse | ObservationGeoJsonResponse>(`/observations${query}`);
+  },
+
+  /**
+   * Citizen Observation Detail: GET /api/v1/observations/:observationId
+   */
+  async getObservationById(
+    observationId: string,
+    options: { useMock?: boolean } = {}
+  ): Promise<ObservationDetailResponse> {
+    const shouldMock = import.meta.env.PROD ? false : (options.useMock ?? isObservationMockActive());
+
+    if (shouldMock) {
+      return mockGetObservationById(observationId);
+    }
+
+    return apiFetch<ObservationDetailResponse>(`/observations/${encodeURIComponent(observationId)}`);
+  },
+
+  /**
+   * Single Observation Detail Alias
+   */
+  async getObservation(
+    observationId: string,
+    options: { useMock?: boolean } = {}
+  ): Promise<ObservationDetailResponse> {
+    return this.getObservationById(observationId, options);
   }
 };

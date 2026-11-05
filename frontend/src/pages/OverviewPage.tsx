@@ -31,7 +31,10 @@ export const OverviewPage: React.FC<DashboardDataState> = ({
   setSelectedSlotIndex,
   nextSlot,
   prevSlot,
-  togglePlay
+  togglePlay,
+  observations,
+  focusedLocation,
+  openReportModal
 }) => {
   const spatialUnitsCount =
     spatialUnitsGeoJson?.meta?.pagination?.total ?? (spatialUnitsGeoJson?.features?.length || null);
@@ -70,12 +73,15 @@ export const OverviewPage: React.FC<DashboardDataState> = ({
         boundaryGeoJson={boundaryGeoJson}
         spatialUnitsGeoJson={spatialUnitsGeoJson}
         rainfallGeoJson={rainfallGeoJson}
+        observations={observations}
+        focusedLocation={focusedLocation}
         loading={loading}
         error={null}
         selectedOrigin={selectedOrigin}
         selectedDate={selectedDate}
         selectedIntervalLabelUtc={selectedIntervalLabelUtc}
         onRetry={refresh}
+        onOpenReport={openReportModal}
       />
 
       {/* 4. Multi-Source Evidence & Provenance Panel */}

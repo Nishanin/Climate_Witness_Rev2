@@ -8,7 +8,8 @@ import type {
   SpatialUnitsGeoJsonResponse,
   RainfallRecord,
   RainfallMeta,
-  RainfallGeoJsonResponse
+  RainfallGeoJsonResponse,
+  ObservationRecord
 } from '../api/types';
 
 export interface IntervalBounds {
@@ -62,6 +63,17 @@ export interface DashboardDataState {
   rainfallError: string | null;
   refresh: () => Promise<void>;
 
+  // Citizen Ground Observations (Milestone 3A)
+  observations: ObservationRecord[];
+  observationsLoading: boolean;
+  observationsError: string | null;
+  addObservation: (newObs: ObservationRecord) => void;
+  focusedLocation: [number, number] | null;
+  setFocusedLocation: (loc: [number, number] | null) => void;
+  isReportModalOpen: boolean;
+  openReportModal: () => void;
+  closeReportModal: () => void;
+
   // Time & Origin Navigation Controls
   selectedOrigin: 'historical' | 'synthetic';
   selectedDate: string;
@@ -88,6 +100,13 @@ export function useDashboardData(): DashboardDataState {
   const [rainfallRecords, setRainfallRecords] = useState<RainfallRecord[]>([]);
   const [rainfallMeta, setRainfallMeta] = useState<RainfallMeta | null>(null);
   const [rainfallGeoJson, setRainfallGeoJson] = useState<RainfallGeoJsonResponse | null>(null);
+
+  // Citizen observations state
+  const [observations, setObservations] = useState<ObservationRecord[]>([]);
+  const [observationsLoading, setObservationsLoading] = useState<boolean>(false);
+  const [observationsError, setObservationsError] = useState<string | null>(null);
+  const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
+  const [focusedLocation, setFocusedLocation] = useState<[number, number] | null>(null);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [rainfallLoading, setRainfallLoading] = useState<boolean>(false);
@@ -212,6 +231,23 @@ export function useDashboardData(): DashboardDataState {
     }
   }, [selectedOrigin, selectedDate, selectedSlotIndex]);
 
+  // 3. Fetch Citizen Ground Observations (Milestone 3A)
+  const fetchObservations = useCallback(async () => {
+    setObservationsLoading(true);
+    try {
+      const res = await apiClient.getObservations({ limit: 50 });
+      if ('data' in res && Array.isArray(res.data)) {
+        setObservations(res.data);
+      }
+      setObservationsError(null);
+    } catch (err: any) {
+      console.warn('Could not fetch observations:', err);
+      setObservationsError(err.message || 'Failed to fetch observations');
+    } finally {
+      setObservationsLoading(false);
+    }
+  }, []);
+
   // Initial load
   useEffect(() => {
     let isMounted = true;
@@ -219,13 +255,16 @@ export function useDashboardData(): DashboardDataState {
       setLoading(true);
       await fetchCoreMetadata();
       if (isMounted) {
-        await fetchRainfallData(true);
+        await Promise.all([
+          fetchRainfallData(true),
+          fetchObservations()
+        ]);
       }
     })();
     return () => {
       isMounted = false;
     };
-  }, [fetchCoreMetadata, fetchRainfallData]);
+  }, [fetchCoreMetadata, fetchRainfallData, fetchObservations]);
 
   // Re-fetch rainfall when origin, date, or slot index changes
   useEffect(() => {
@@ -265,12 +304,34 @@ export function useDashboardData(): DashboardDataState {
     setIsPlaying((prev) => !prev);
   }, []);
 
+  // Append a newly submitted observation immediately to local state and center map on it
+  const addObservation = useCallback((newObs: ObservationRecord) => {
+    setObservations((prev) => {
+      // Avoid duplicate if already present
+      if (prev.some((o) => o.id === newObs.id)) return prev;
+      return [newObs, ...prev];
+    });
+    setFocusedLocation([newObs.location.latitude, newObs.location.longitude]);
+  }, []);
+
+  const openReportModal = useCallback(() => {
+    setIsReportModalOpen(true);
+  }, []);
+
+  const closeReportModal = useCallback(() => {
+    setIsReportModalOpen(false);
+  }, []);
+
+
   const refresh = useCallback(async () => {
     setLoading(true);
-    await fetchCoreMetadata();
-    await fetchRainfallData(false);
+    await Promise.all([
+      fetchCoreMetadata(),
+      fetchRainfallData(false),
+      fetchObservations()
+    ]);
     setLoading(false);
-  }, [fetchCoreMetadata, fetchRainfallData]);
+  }, [fetchCoreMetadata, fetchRainfallData, fetchObservations]);
 
   return {
     health,
@@ -289,6 +350,17 @@ export function useDashboardData(): DashboardDataState {
     rainfallError,
     refresh,
 
+    // Citizen Ground Observations (Milestone 3A)
+    observations,
+    observationsLoading,
+    observationsError,
+    addObservation,
+    focusedLocation,
+    setFocusedLocation,
+    isReportModalOpen,
+    openReportModal,
+    closeReportModal,
+
     selectedOrigin,
     selectedDate,
     selectedSlotIndex,
@@ -305,3 +377,4 @@ export function useDashboardData(): DashboardDataState {
     togglePlay
   };
 }
+

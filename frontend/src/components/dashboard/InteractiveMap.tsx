@@ -1,21 +1,25 @@
 import React, { useState, useMemo } from 'react';
-import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, GeoJSON, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { Layers, AlertTriangle, Info, ShieldCheck, Database } from 'lucide-react';
+import { Layers, AlertTriangle, Info, ShieldCheck, Database, Megaphone } from 'lucide-react';
 import { Card } from '../common/Card';
 import { LoadingSpinner, ErrorState } from '../common/FeedbackStates';
 import { getRainfallColor } from '../../utils/rainfallColors';
+import type { ObservationRecord } from '../../api/types';
 
 interface InteractiveMapProps {
   boundaryGeoJson: any | null;
   spatialUnitsGeoJson: any | null;
   rainfallGeoJson: any | null;
+  observations?: ObservationRecord[];
+  focusedLocation?: [number, number] | null;
   loading: boolean;
   error: string | null;
   selectedOrigin?: 'historical' | 'synthetic';
   selectedDate?: string;
   selectedIntervalLabelUtc?: string;
   onRetry?: () => void;
+  onOpenReport?: () => void;
 }
 
 // Center of Pune Municipal Corporation (lat, lon)
@@ -41,24 +45,80 @@ const FitBoundsToGeoJson: React.FC<{ data: any }> = ({ data }) => {
   return null;
 };
 
+// Helper component to smoothly center on newly created or focused observation
+const FlyToFocusedLocation: React.FC<{ coords?: [number, number] | null }> = ({ coords }) => {
+  const map = useMap();
+  React.useEffect(() => {
+    if (coords && coords[0] && coords[1]) {
+      map.flyTo(coords, 14, { duration: 1.2 });
+    }
+  }, [coords, map]);
+  return null;
+};
 
+// Custom Marker icon generator for citizen observations
+const getObservationIcon = (severity: string) => {
+  const colorMap: Record<string, string> = {
+    critical: '#DC2626',
+    high: '#EA580C',
+    moderate: '#D97706',
+    low: '#0F766E',
+    unknown: '#475569'
+  };
+  const color = colorMap[severity] || '#D97706';
+
+  return L.divIcon({
+    className: 'climora-observation-marker',
+    html: `
+      <div style="
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        background-color: ${color};
+        color: white;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        border: 2px solid white;
+        cursor: pointer;
+      ">
+        <div style="
+          width: 8px;
+          height: 8px;
+          background-color: white;
+          border-radius: 50%;
+          transform: rotate(45deg);
+        "></div>
+      </div>
+    `,
+    iconSize: [28, 28],
+    iconAnchor: [14, 28],
+    popupAnchor: [0, -28]
+  });
+};
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   boundaryGeoJson,
   spatialUnitsGeoJson,
   rainfallGeoJson,
+  observations = [],
+  focusedLocation,
   loading,
   error,
   selectedOrigin = 'historical',
   selectedDate,
   selectedIntervalLabelUtc,
-  onRetry
+  onRetry,
+  onOpenReport
 }) => {
   const [showBoundary, setShowBoundary] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
   const [showRainfall, setShowRainfall] = useState(true);
   const [showIncidents, setShowIncidents] = useState(false);
-  const [showCitizenReports, setShowCitizenReports] = useState(false);
+  const [showCitizenReports, setShowCitizenReports] = useState(true);
 
   // Styling for provisional PMC core boundary
   const boundaryStyle = useMemo(
@@ -241,16 +301,38 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <span style={{ fontSize: '0.68rem', backgroundColor: '#e2e8f0', color: '#475569', padding: '1px 5px', borderRadius: '4px' }}>M3 Planned</span>
           </label>
 
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', cursor: 'pointer', opacity: 0.85 }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={showCitizenReports}
               onChange={(e) => setShowCitizenReports(e.target.checked)}
               aria-label="Toggle citizen witness reports layer"
             />
-            <span style={{ color: 'var(--color-text-secondary)' }}>Citizen Reports</span>
-            <span style={{ fontSize: '0.68rem', backgroundColor: '#e2e8f0', color: '#475569', padding: '1px 5px', borderRadius: '4px' }}>M3 Planned</span>
+            <span style={{ fontWeight: 600 }}>Citizen Reports ({observations.length})</span>
+            <span style={{ fontSize: '0.68rem', backgroundColor: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '1px 5px', borderRadius: '4px' }}>
+              Active Evidence
+            </span>
           </label>
+
+          {onOpenReport && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onOpenReport}
+              style={{
+                marginLeft: 'auto',
+                padding: '4px 10px',
+                fontSize: '0.75rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.375rem'
+              }}
+              aria-label="Report citizen flood observation"
+            >
+              <Megaphone size={12} aria-hidden="true" />
+              <span>+ Report Observation</span>
+            </button>
+          )}
         </div>
 
         {/* Rain Rate Choropleth Legend */}
@@ -292,15 +374,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
       )}
 
-      {showCitizenReports && (
-        <div className="alert alert-warning" style={{ marginBottom: '0.75rem', padding: '0.625rem 0.875rem' }}>
-          <AlertTriangle size={16} aria-hidden="true" />
-          <span style={{ fontSize: '0.8125rem' }}>
-            <strong>Planned Citizen Reports (Milestone 3):</strong> Ground witness observations are unverified evidence signals.
-            They will require multi-witness spatio-temporal clustering and independent sensor corroboration before being treated as flood ground truth.
-          </span>
-        </div>
-      )}
 
       {/* Dominant Map Container */}
       {loading && !hasData ? (
@@ -358,6 +431,142 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   onEachFeature={onEachRainfallFeature}
                 />
               )}
+
+              {/* Fly to focused observation coords if set */}
+              <FlyToFocusedLocation coords={focusedLocation} />
+
+              {/* 4. Citizen Ground Observations Markers (Milestone 3A) */}
+              {showCitizenReports && observations.map((obs) => {
+                const lat = obs.location?.latitude;
+                const lon = obs.location?.longitude;
+                if (typeof lat !== 'number' || typeof lon !== 'number') return null;
+
+                const sev = obs.reportedSeverity || 'unknown';
+                const typeLabel = obs.observationType.replace('_', ' ');
+                const icon = getObservationIcon(sev);
+
+                return (
+                  <Marker
+                    key={obs.id}
+                    position={[lat, lon]}
+                    icon={icon}
+                  >
+                    <Popup>
+                      <div style={{ fontFamily: 'var(--font-sans)', fontSize: '12px', lineHeight: 1.45, minWidth: '220px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              textTransform: 'uppercase',
+                              backgroundColor:
+                                sev === 'critical'
+                                  ? '#fee2e2'
+                                  : sev === 'high'
+                                  ? '#ffedd5'
+                                  : sev === 'moderate'
+                                  ? '#fef3c7'
+                                  : '#f0fdfa',
+                              color:
+                                sev === 'critical'
+                                  ? '#991b1b'
+                                  : sev === 'high'
+                                  ? '#9a3412'
+                                  : sev === 'moderate'
+                                  ? '#92400e'
+                                  : '#0f766e'
+                            }}
+                          >
+                            {sev} Severity
+                          </span>
+                          <span style={{ fontSize: '10px', color: '#64748b' }}>
+                            {obs.location.method === 'gps' ? `GPS (±${obs.location.accuracyM ?? 0}m)` : 'Map Pin'}
+                          </span>
+                        </div>
+
+                        <strong
+                          style={{
+                            display: 'block',
+                            color: '#102a43',
+                            fontSize: '13px',
+                            textTransform: 'capitalize',
+                            marginBottom: '4px'
+                          }}
+                        >
+                          {typeLabel}
+                        </strong>
+
+                        {obs.description && (
+                          <p style={{ margin: '4px 0 6px', color: '#334155', fontSize: '11px', fontStyle: 'italic', backgroundColor: '#f8fafc', padding: '4px 6px', borderRadius: '4px' }}>
+                            "{obs.description}"
+                          </p>
+                        )}
+
+                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
+                          <div><strong>Observed:</strong> {new Date(obs.observedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} (IST)</div>
+                          <div><strong>Coordinates:</strong> {lat.toFixed(4)}, {lon.toFixed(4)}</div>
+                          <div><strong>Record ID:</strong> <code>{obs.id}</code></div>
+                        </div>
+
+                        {obs.assessment && (
+                          <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid #e2e8f0', fontSize: '11px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                              <span style={{ color: '#475569', fontWeight: 600 }}>Structural Quality:</span>
+                              <span
+                                style={{
+                                  fontWeight: 700,
+                                  fontSize: '10px',
+                                  padding: '1px 5px',
+                                  borderRadius: '3px',
+                                  textTransform: 'uppercase',
+                                  backgroundColor:
+                                    obs.assessment.validityStatus === 'passed_structural_checks'
+                                      ? '#dcfce7'
+                                      : obs.assessment.validityStatus === 'needs_review'
+                                      ? '#fef3c7'
+                                      : '#fee2e2',
+                                  color:
+                                    obs.assessment.validityStatus === 'passed_structural_checks'
+                                      ? '#166534'
+                                      : obs.assessment.validityStatus === 'needs_review'
+                                      ? '#92400e'
+                                      : '#991b1b'
+                                }}
+                              >
+                                {obs.assessment.validityStatus === 'passed_structural_checks'
+                                  ? 'Passed Structural Checks'
+                                  : obs.assessment.validityStatus === 'needs_review'
+                                  ? 'Needs Review'
+                                  : 'Rejected'}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '10px', color: '#64748b' }}>
+                              Structural Data-Quality Score: <strong>{Math.round(obs.assessment.qualityScore * 100)}%</strong>
+                              <span style={{ display: 'block', fontStyle: 'italic', color: '#94a3b8', marginTop: '1px' }}>
+                                (Data integrity & format metric; not flood probability or hazard severity)
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        <div
+                          style={{
+                            marginTop: '8px',
+                            paddingTop: '6px',
+                            borderTop: '1px solid #e2e8f0',
+                            fontSize: '10px',
+                            color: '#0f766e',
+                            lineHeight: 1.35
+                          }}
+                        >
+                          <strong>Citizen Ground Evidence:</strong> Unverified signal. Requires spatial clustering and sensor corroboration before treating as flood truth.
+                        </div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                );
+              })}
             </MapContainer>
           </div>
 
