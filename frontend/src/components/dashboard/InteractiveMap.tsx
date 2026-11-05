@@ -11,6 +11,7 @@ interface InteractiveMapProps {
   boundaryGeoJson: any | null;
   spatialUnitsGeoJson: any | null;
   rainfallGeoJson: any | null;
+  hazardAssessmentsGeoJson?: any | null;
   observations?: (ObservationItem | ObservationRecord)[];
   focusedLocation?: [number, number] | null;
   loading: boolean;
@@ -122,6 +123,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   boundaryGeoJson,
   spatialUnitsGeoJson,
   rainfallGeoJson,
+  hazardAssessmentsGeoJson,
   observations = [],
   focusedLocation,
   loading,
@@ -135,6 +137,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 }) => {
   const [showBoundary, setShowBoundary] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
+  const [showHazardAssessments, setShowHazardAssessments] = useState(true);
   const [showRainfall, setShowRainfall] = useState(true);
   const [showCitizenReports, setShowCitizenReports] = useState(true);
   const [_tileError, setTileError] = useState(false);
@@ -234,6 +237,97 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
   };
 
+  // Styling for 500m unsafe-area assessment choropleth units (Milestone 4)
+  const getHazardStyle = (feature: any) => {
+    const category = feature?.properties?.assessmentCategory || 'insufficient_evidence';
+    switch (category) {
+      case 'urgent_review':
+        return {
+          color: '#DC2626',
+          weight: 2,
+          opacity: 0.95,
+          fillColor: '#DC2626',
+          fillOpacity: 0.70
+        };
+      case 'high_concern':
+        return {
+          color: '#EA580C',
+          weight: 1.8,
+          opacity: 0.90,
+          fillColor: '#EA580C',
+          fillOpacity: 0.55
+        };
+      case 'moderate_concern':
+        return {
+          color: '#F59E0B',
+          weight: 1.5,
+          opacity: 0.85,
+          fillColor: '#F59E0B',
+          fillOpacity: 0.40
+        };
+      case 'low_concern':
+        return {
+          color: '#10B981',
+          weight: 1.2,
+          opacity: 0.80,
+          fillColor: '#10B981',
+          fillOpacity: 0.25
+        };
+      case 'insufficient_evidence':
+      default:
+        return {
+          color: '#94A3B8',
+          weight: 1,
+          opacity: 0.40,
+          fillColor: 'transparent',
+          fillOpacity: 0,
+          dashArray: '3, 3'
+        };
+    }
+  };
+
+  const onEachHazardFeature = (feature: any, layer: L.Layer) => {
+    if (feature.properties) {
+      const p = feature.properties;
+      const categoryLabels: Record<string, { label: string; color: string }> = {
+        urgent_review: { label: 'Urgent Review', color: '#DC2626' },
+        high_concern: { label: 'High Concern', color: '#EA580C' },
+        moderate_concern: { label: 'Moderate Concern', color: '#F59E0B' },
+        low_concern: { label: 'Low Concern', color: '#10B981' },
+        insufficient_evidence: { label: 'Insufficient Evidence', color: '#64748B' }
+      };
+
+      const cat = categoryLabels[p.assessmentCategory] || { label: p.assessmentCategory || 'Unknown', color: '#64748B' };
+      const scoreDisplay = p.evidenceSupportScore !== null && p.evidenceSupportScore !== undefined
+        ? `${(Number(p.evidenceSupportScore) * 100).toFixed(0)}% (${p.evidenceSupportScore})`
+        : 'None (Zero Signal)';
+
+      layer.bindPopup(`
+        <div style="font-family: inherit; font-size: 12px; line-height: 1.45; color: #0F172A; min-width: 230px; max-width: 290px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <strong>500m Hazard Cell: ${p.cellKey || p.spatialUnitId}</strong>
+          </div>
+          <div style="display: inline-block; padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 11px; color: #FFFFFF; background-color: ${cat.color}; margin-bottom: 6px;">
+            ${cat.label}
+          </div>
+          <div style="margin-bottom: 4px;">
+            Support Score: <strong>${scoreDisplay}</strong> <span style="font-size: 10px; color: #64748B;">(${p.scoreKind || 'uncalibrated'})</span>
+          </div>
+          <div style="font-size: 11px; color: #334155; margin-bottom: 6px;">
+            ${p.explanation || 'Deterministic assessment based on multi-source evidence fusion.'}
+          </div>
+          <div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 4px; padding: 4px 6px; font-size: 11px; margin-bottom: 6px;">
+            <div>Witnesses: <strong>${p.uniqueWitnesses || 0}</strong> &bull; QC Passed: <strong>${p.passedQcCount || 0}</strong></div>
+            <div>Flood Images: <strong>${p.floodImageCount || 0}</strong></div>
+          </div>
+          <div style="font-size: 10px; color: #64748B; font-style: italic; border-top: 1px solid #E2E8F0; padding-top: 4px;">
+            ${(p.limitations && p.limitations[0]) || 'Uncalibrated heuristic score. Zero reports do not guarantee safety.'}
+          </div>
+        </div>
+      `);
+    }
+  };
+
   return (
     <Card
       title="Pune Municipal Corporation Geospatial Map"
@@ -256,6 +350,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               className="map-layer-checkbox"
             />
             <span>Study Area (PMC Boundary)</span>
+          </label>
+
+          <label className="map-layer-label">
+            <input
+              type="checkbox"
+              checked={showHazardAssessments}
+              onChange={(e) => setShowHazardAssessments(e.target.checked)}
+              aria-label="Toggle unsafe assessment areas layer"
+              className="map-layer-checkbox"
+            />
+            <span>Unsafe Assessment Areas (500m)</span>
           </label>
 
           <label className="map-layer-label">
@@ -327,6 +432,32 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 }}
               ></span>
               <span>Community Report</span>
+            </span>
+          </div>
+
+          <div style={{ width: '100%', height: '1px', backgroundColor: 'rgba(0, 0, 0, 0.08)', margin: '0.25rem 0' }}></div>
+
+          <span className="map-legend-title" style={{ marginTop: '0.15rem' }}>Unsafe Area Assessment (500m):</span>
+          <div className="map-legend-swatches">
+            <span className="legend-swatch-item">
+              <span className="legend-color-box" style={{ backgroundColor: 'transparent', border: '1.5px dashed #94a3b8' }}></span>
+              <span>Insufficient Evidence</span>
+            </span>
+            <span className="legend-swatch-item">
+              <span className="legend-color-box" style={{ backgroundColor: '#10b981' }}></span>
+              <span>Low</span>
+            </span>
+            <span className="legend-swatch-item">
+              <span className="legend-color-box" style={{ backgroundColor: '#f59e0b' }}></span>
+              <span>Moderate</span>
+            </span>
+            <span className="legend-swatch-item">
+              <span className="legend-color-box" style={{ backgroundColor: '#ea580c' }}></span>
+              <span>High</span>
+            </span>
+            <span className="legend-swatch-item">
+              <span className="legend-color-box" style={{ backgroundColor: '#dc2626' }}></span>
+              <span>Urgent Review</span>
             </span>
           </div>
 
@@ -479,7 +610,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 />
               )}
 
-              {/* 4. Verified Citizen Ground Observation Pins (SVG CircleMarkers) */}
+              {/* 4. Milestone 4: Unsafe Assessment Areas (500m Choropleth Grid) */}
+              {showHazardAssessments && hazardAssessmentsGeoJson && (
+                <GeoJSON
+                  key={`hazards-${hazardAssessmentsGeoJson?.features?.length || 0}`}
+                  data={hazardAssessmentsGeoJson}
+                  style={getHazardStyle}
+                  onEachFeature={onEachHazardFeature}
+                />
+              )}
+
+              {/* 5. Verified Citizen Ground Observation Pins (SVG CircleMarkers) */}
               {showCitizenReports &&
                 observations &&
                 observations.map((obs) => {

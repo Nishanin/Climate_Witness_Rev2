@@ -28,7 +28,10 @@ import type {
   WeatherForecastResponse,
   ObservationResponse,
   UploadImageResponse,
-  ObservationImageListResponse
+  ObservationImageListResponse,
+  HazardAssessmentsResponse,
+  HazardAssessmentGeoJsonResponse,
+  GetHazardAssessmentsOptions
 } from './types';
 import {
   mockCreateObservation,
@@ -234,6 +237,8 @@ export interface ApiClient {
   listObservationImages(observationId: string): Promise<ObservationImageListResponse>;
   getSanitizedImageUrl(imagePath?: string | null): string;
   getSessionId(): string;
+  getHazardAssessments(studyAreaId?: string, options?: GetHazardAssessmentsOptions): Promise<HazardAssessmentsResponse>;
+  getHazardAssessmentsGeoJson(studyAreaId?: string, options?: GetHazardAssessmentsOptions): Promise<HazardAssessmentGeoJsonResponse>;
 }
 
 /**
@@ -493,6 +498,34 @@ export const apiClient: ApiClient = {
 
   getSessionId(): string {
     return getReporterSessionId();
+  },
+
+  async getHazardAssessments(
+    studyAreaId = '1',
+    options: GetHazardAssessmentsOptions = {}
+  ): Promise<HazardAssessmentsResponse> {
+    const params = new URLSearchParams({ studyAreaId, format: 'json' });
+    if (options.limit !== undefined) params.append('limit', String(options.limit));
+    if (options.offset !== undefined) params.append('offset', String(options.offset));
+    if (options.bbox) params.append('bbox', options.bbox);
+    if (options.asOf) params.append('asOf', options.asOf);
+    if (options.activeOnly !== undefined) params.append('activeOnly', String(options.activeOnly));
+
+    return apiFetch<HazardAssessmentsResponse>(`/hazards/assessments?${params.toString()}`);
+  },
+
+  async getHazardAssessmentsGeoJson(
+    studyAreaId = '1',
+    options: GetHazardAssessmentsOptions = {}
+  ): Promise<HazardAssessmentGeoJsonResponse> {
+    const params = new URLSearchParams({ studyAreaId, format: 'geojson' });
+    if (options.limit !== undefined) params.append('limit', String(options.limit));
+    if (options.offset !== undefined) params.append('offset', String(options.offset));
+    if (options.bbox) params.append('bbox', options.bbox);
+    if (options.asOf) params.append('asOf', options.asOf);
+    if (options.activeOnly !== undefined) params.append('activeOnly', String(options.activeOnly));
+
+    return apiFetch<HazardAssessmentGeoJsonResponse>(`/hazards/assessments?${params.toString()}`);
   }
 };
 

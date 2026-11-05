@@ -9,7 +9,8 @@ import type {
   RainfallRecord,
   RainfallMeta,
   RainfallGeoJsonResponse,
-  ObservationRecord
+  ObservationRecord,
+  HazardAssessmentGeoJsonResponse
 } from '../api/types';
 
 export interface IntervalBounds {
@@ -74,6 +75,12 @@ export interface DashboardDataState {
   openReportModal: () => void;
   closeReportModal: () => void;
 
+  // Unsafe-Area Assessments (Milestone 4)
+  hazardAssessmentsGeoJson: HazardAssessmentGeoJsonResponse | null;
+  hazardLoading: boolean;
+  hazardError: string | null;
+  fetchHazardAssessments: () => Promise<void>;
+
   // Time & Origin Navigation Controls
   selectedOrigin: 'historical' | 'synthetic';
   selectedDate: string;
@@ -107,6 +114,11 @@ export function useDashboardData(): DashboardDataState {
   const [observationsError, setObservationsError] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
   const [focusedLocation, setFocusedLocation] = useState<[number, number] | null>(null);
+
+  // Milestone 4: Unsafe Area Assessments state
+  const [hazardAssessmentsGeoJson, setHazardAssessmentsGeoJson] = useState<HazardAssessmentGeoJsonResponse | null>(null);
+  const [hazardLoading, setHazardLoading] = useState<boolean>(false);
+  const [hazardError, setHazardError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [rainfallLoading, setRainfallLoading] = useState<boolean>(false);
@@ -254,6 +266,21 @@ export function useDashboardData(): DashboardDataState {
     }
   }, []);
 
+  // 4. Fetch Unsafe-Area Assessments (Milestone 4)
+  const fetchHazardAssessments = useCallback(async () => {
+    setHazardLoading(true);
+    try {
+      const res = await apiClient.getHazardAssessmentsGeoJson('1');
+      setHazardAssessmentsGeoJson(res);
+      setHazardError(null);
+    } catch (err: any) {
+      console.warn('Could not fetch hazard assessments:', err);
+      setHazardError(err.message || 'Failed to load unsafe area assessments');
+    } finally {
+      setHazardLoading(false);
+    }
+  }, []);
+
   // Initial load
   useEffect(() => {
     let isMounted = true;
@@ -263,14 +290,15 @@ export function useDashboardData(): DashboardDataState {
       if (isMounted) {
         await Promise.all([
           fetchRainfallData(true),
-          fetchObservations()
+          fetchObservations(),
+          fetchHazardAssessments()
         ]);
       }
     })();
     return () => {
       isMounted = false;
     };
-  }, [fetchCoreMetadata, fetchRainfallData, fetchObservations]);
+  }, [fetchCoreMetadata, fetchRainfallData, fetchObservations, fetchHazardAssessments]);
 
   // Re-fetch rainfall when origin, date, or slot index changes
   useEffect(() => {
@@ -328,16 +356,16 @@ export function useDashboardData(): DashboardDataState {
     setIsReportModalOpen(false);
   }, []);
 
-
   const refresh = useCallback(async () => {
     setLoading(true);
     await Promise.all([
       fetchCoreMetadata(),
       fetchRainfallData(false),
-      fetchObservations()
+      fetchObservations(),
+      fetchHazardAssessments()
     ]);
     setLoading(false);
-  }, [fetchCoreMetadata, fetchRainfallData, fetchObservations]);
+  }, [fetchCoreMetadata, fetchRainfallData, fetchObservations, fetchHazardAssessments]);
 
   return {
     health,
@@ -367,6 +395,12 @@ export function useDashboardData(): DashboardDataState {
     openReportModal,
     closeReportModal,
 
+    // Unsafe-Area Assessments (Milestone 4)
+    hazardAssessmentsGeoJson,
+    hazardLoading,
+    hazardError,
+    fetchHazardAssessments,
+
     selectedOrigin,
     selectedDate,
     selectedSlotIndex,
@@ -383,4 +417,3 @@ export function useDashboardData(): DashboardDataState {
     togglePlay
   };
 }
-

@@ -29,6 +29,7 @@ export const MapPage: React.FC<DashboardDataState> = ({
   prevSlot,
   togglePlay,
   observations: propObservations,
+  hazardAssessmentsGeoJson,
   focusedLocation,
   openReportModal
 }) => {
@@ -94,6 +95,7 @@ export const MapPage: React.FC<DashboardDataState> = ({
           boundaryGeoJson={boundaryGeoJson}
           spatialUnitsGeoJson={spatialUnitsGeoJson}
           rainfallGeoJson={rainfallGeoJson}
+          hazardAssessmentsGeoJson={hazardAssessmentsGeoJson}
           observations={activeObservations}
           focusedLocation={focusedLocation}
           loading={loading}

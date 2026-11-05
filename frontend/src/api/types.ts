@@ -467,3 +467,140 @@ export interface ObservationImageListResponse {
     count: number;
   };
 }
+
+// ============================================================================
+// Milestone 4: Unsafe-Area Assessment & Hazard Choropleth Contracts
+// ============================================================================
+
+export type HazardState =
+  | 'insufficient_evidence'
+  | 'no_evidence_of_hazard'
+  | 'weak_support'
+  | 'corroborated';
+
+export type HazardAssessmentCategory =
+  | 'insufficient_evidence'
+  | 'low_concern'
+  | 'moderate_concern'
+  | 'high_concern'
+  | 'urgent_review';
+
+export type HazardScoreKind = 'none' | 'uncalibrated_heuristic' | 'calibrated_probability';
+
+export interface HazardEvidenceLink {
+  evidenceId: string;
+  sourceType: 'citizen_observation' | 'live_weather' | 'historical_rainfall';
+  observationId?: string | null;
+  evidenceAssessmentId?: string | null;
+  measurementId?: string | null;
+  role: 'supporting' | 'contradicting' | 'contextual' | 'excluded';
+  reasonCode: string;
+  independenceGroup?: string | null;
+  contribution: number;
+}
+
+export interface HazardAssessment {
+  studyAreaId: string;
+  spatialUnitId: string;
+  cellKey: string;
+  geometry?: any;
+  hazardType: 'urban_flooding';
+  validAt: string;
+  windowStart: string;
+  evidenceCutoffAt: string;
+  computedAt: string;
+  method: string;
+  methodVersion: string;
+  configHash: string;
+  state: HazardState;
+  assessmentCategory: HazardAssessmentCategory;
+  evidenceSupportScore: number | null;
+  scoreKind: HazardScoreKind;
+  explanation: string;
+  evidenceSummary: {
+    totalEvidenceItems: number;
+    excludedEvidenceItems: number;
+    uniqueWitnesses: number;
+    passedQcCount: number;
+    floodImageCount: number;
+    hasLiveWeather: boolean;
+    hasHistoricalRain: boolean;
+  };
+  evidenceLinks?: HazardEvidenceLink[];
+  inputManifest?: any;
+  limitations: string[];
+}
+
+export interface HazardAssessmentsResponse {
+  data: HazardAssessment[];
+  meta: {
+    studyAreaId: string;
+    algorithmVersion: string;
+    method: string;
+    referenceTime: string;
+    pagination: {
+      total: number;
+      limit: number;
+      offset: number;
+      returned: number;
+    };
+    scientificDisclaimers: string[];
+  };
+}
+
+export interface HazardAssessmentFeatureProperties {
+  spatialUnitId: string;
+  cellKey: string;
+  studyAreaId: string;
+  state: HazardState;
+  assessmentCategory: HazardAssessmentCategory;
+  evidenceSupportScore: number | null;
+  scoreKind: HazardScoreKind;
+  explanation: string;
+  uniqueWitnesses: number;
+  passedQcCount: number;
+  floodImageCount: number;
+  hasLiveWeather: boolean;
+  hasHistoricalRain: boolean;
+  validAt: string;
+  computedAt: string;
+  method: string;
+  methodVersion: string;
+  configHash: string;
+  limitations: string[];
+}
+
+export interface HazardAssessmentGeoJsonResponse {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    id: string;
+    geometry: {
+      type: 'Polygon' | 'MultiPolygon';
+      coordinates: any;
+    };
+    properties: HazardAssessmentFeatureProperties;
+  }>;
+  meta: {
+    studyAreaId: string;
+    algorithmVersion: string;
+    method: string;
+    referenceTime: string;
+    pagination: {
+      total: number;
+      limit: number;
+      offset: number;
+      returned: number;
+    };
+    scientificDisclaimers: string[];
+  };
+}
+
+export interface GetHazardAssessmentsOptions {
+  limit?: number;
+  offset?: number;
+  bbox?: string;
+  asOf?: string;
+  format?: 'json' | 'geojson';
+  activeOnly?: boolean;
+}

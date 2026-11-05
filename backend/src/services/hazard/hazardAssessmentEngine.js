@@ -1,0 +1,273 @@
+/**
+ * CLIMORA — Milestone 4: Deterministic Hazard Assessment Engine
+ *
+ * Implements deterministic evidence fusion across:
+ *   1. Citizen flood observations
+ *   2. Structural QC validation (Pratik's engine)
+ *   3. Temporal decay (3h half-life, 24h stale cutoff)
+ *   4. Image classification (Model V2 ML inference)
+ *   5. Live atmospheric weather (Open-Meteo)
+ *   6. Historical satellite precipitation footprints (NASA GPM IMERG V07B)
+ *
+ * Guarantees scientific integrity:
+ *   - Strictly outputs uncalibrated heuristic scores, NEVER calibrated flood probabilities
+ *   - Explicitly adheres to database check constraints in database/001_core_revised.sql
+ *   - Zero reports NEVER equals absolute safety (categorized as insufficient_evidence)
+ */
+
+import crypto from 'node:crypto';
+
+export const METHOD_B2_QC_FUSION = 'B2_qc_fusion';
+export const ALGORITHM_VERSION = '1.0.0';
+
+/**
+ * Computes a frozen SHA-256 configuration hash of the evaluation thresholds.
+ */
+export function computeConfigHash(config = {}) {
+  const canonical = JSON.stringify({
+    method: METHOD_B2_QC_FUSION,
+    version: ALGORITHM_VERSION,
+    halfLifeHours: config.halfLifeHours ?? 3.0,
+    maxActiveAgeHours: config.maxActiveAgeHours ?? 24.0,
+    rainThresholds: { light: 2.5, heavy: 7.5, torrential: 15.0 },
+    witnessThresholds: { single: 1, corroborated: 2 }
+  });
+  return crypto.createHash('sha256').update(canonical).digest('hex').slice(0, 16);
+}
+
+/**
+ * Evaluates a single spatial unit's aggregated evidence deterministically.
+ *
+ * @param {object} unitData Aggregated unit evidence from spatialAggregator
+ * @param {object} context Evaluation context
+ * @param {string | number} context.studyAreaId
+ * @param {Date | string} [context.validAt]
+ * @param {Date | string} [context.windowStart]
+ * @param {Date | string} [context.evidenceCutoffAt]
+ * @returns {object} Deterministic assessment record adhering to hazard_assessments and hazard_evidence_links
+ */
+export function evaluateUnitHazard(unitData, context = {}) {
+  const {
+    spatialUnitId,
+    cellKey,
+    geometry,
+    evidenceItems = [],
+    excludedItems = [],
+    uniqueWitnesses,
+    passedQcCount,
+    floodImageCount,
+    hasContradictingImage,
+    maxHistoricalRainMmHr,
+    ambientLiveRainMmHr
+  } = unitData;
+
+  const validAt = context.validAt ? new Date(context.validAt).toISOString() : new Date().toISOString();
+  const evidenceCutoffAt = context.evidenceCutoffAt ? new Date(context.evidenceCutoffAt).toISOString() : validAt;
+  const windowStart = context.windowStart
+    ? new Date(context.windowStart).toISOString()
+    : new Date(new Date(validAt).getTime() - 24 * 60 * 60 * 1000).toISOString();
+
+  const studyAreaId = context.studyAreaId ? String(context.studyAreaId) : '1';
+  const configHash = computeConfigHash();
+
+  const numWitnesses = uniqueWitnesses ? uniqueWitnesses.size : 0;
+  const activeObservations = evidenceItems.filter((e) => e.sourceType === 'citizen_observation');
+  const hasLiveWeather = evidenceItems.some((e) => e.sourceType === 'live_weather');
+  const hasHistoricalRain = evidenceItems.some((e) => e.sourceType === 'historical_rainfall');
+
+  let state = 'insufficient_evidence';
+  let assessmentCategory = 'insufficient_evidence';
+  let evidenceSupportScore = null;
+  let scoreKind = 'none';
+  const appliedRules = [];
+  let primaryExplanation = '';
+
+  // -------------------------------------------------------------------------
+  // RULE 1: INSUFFICIENT EVIDENCE
+  // Triggered when zero valid reports exist AND no environmental or sensor evidence
+  // -------------------------------------------------------------------------
+  if (activeObservations.length === 0 && !hasLiveWeather && !hasHistoricalRain) {
+    state = 'insufficient_evidence';
+    assessmentCategory = 'insufficient_evidence';
+    scoreKind = 'none';
+    evidenceSupportScore = null;
+    appliedRules.push('RULE_ZERO_REPORTS_NO_ATMOSPHERIC_PRECIPITATION');
+    primaryExplanation =
+      'Insufficient ground or environmental evidence available for this 500m cell. ' +
+      'Absence of citizen reports does NOT prove the absence of localized street flooding or drainage hazards.';
+  }
+  // -------------------------------------------------------------------------
+  // RULE 2: NO EVIDENCE OF HAZARD (Low Concern)
+  // Ambient weather/satellite data present and light/dry, zero citizen flood reports
+  // -------------------------------------------------------------------------
+  else if (activeObservations.length === 0 && ambientLiveRainMmHr < 2.5 && maxHistoricalRainMmHr < 5.0) {
+    state = 'no_evidence_of_hazard';
+    assessmentCategory = 'low_concern';
+    scoreKind = 'uncalibrated_heuristic';
+    evidenceSupportScore = 0.10;
+    appliedRules.push('RULE_LIGHT_AMBIENT_RAIN_NO_GROUND_REPORTS');
+    primaryExplanation =
+      `Light ambient precipitation recorded (${ambientLiveRainMmHr > 0 ? `${ambientLiveRainMmHr} mm/hr live` : `${maxHistoricalRainMmHr} mm/hr historical`}) ` +
+      'without any citizen ground reports. Low probability of significant roadway flooding.';
+  }
+  // -------------------------------------------------------------------------
+  // RULE 3: CORROBORATED EVIDENCE (High Concern or Urgent Review)
+  // Multi-source convergence: 2+ independent witnesses, OR report + heavy rain, OR report + ML flood image
+  // -------------------------------------------------------------------------
+  else if (
+    (numWitnesses >= 2 && passedQcCount >= 1) ||
+    (activeObservations.length >= 1 && passedQcCount >= 1 && (ambientLiveRainMmHr >= 5.0 || maxHistoricalRainMmHr >= 15.0)) ||
+    (activeObservations.length >= 1 && floodImageCount >= 1 && !hasContradictingImage)
+  ) {
+    state = 'corroborated';
+    scoreKind = 'uncalibrated_heuristic';
+
+    // Check for critical escalation (urgent review)
+    const hasCriticalSeverity = activeObservations.some((o) => o.reportedSeverity === 'critical' || o.reportedSeverity === 'high');
+    const isTorrential = ambientLiveRainMmHr >= 15.0 || floodImageCount >= 2;
+
+    if (hasCriticalSeverity && (floodImageCount >= 1 || numWitnesses >= 2 || isTorrential)) {
+      assessmentCategory = 'urgent_review';
+      evidenceSupportScore = 0.90;
+      appliedRules.push('RULE_MULTI_SOURCE_CONVERGENCE_URGENT_REVIEW');
+      primaryExplanation =
+        `Urgent Review: Multi-source evidence convergence in 500m unit. ` +
+        `${numWitnesses} independent witness(es) reported severe flooding` +
+        `${floodImageCount > 0 ? `, verified by ${floodImageCount} positive flood image classification(s)` : ''}` +
+        `${ambientLiveRainMmHr >= 5.0 ? `, with ${ambientLiveRainMmHr} mm/hr concurrent rainfall` : ''}.`;
+    } else {
+      assessmentCategory = 'high_concern';
+      evidenceSupportScore = 0.75;
+      appliedRules.push('RULE_MULTI_WITNESS_CORROBORATION');
+      primaryExplanation =
+        `High Concern: Corroborated hazard indications. ` +
+        `${numWitnesses} independent citizen report(s) passed structural QC` +
+        `${floodImageCount > 0 ? ` with ${floodImageCount} visual flood detection(s)` : ''}` +
+        `${ambientLiveRainMmHr > 0 ? ` and ${ambientLiveRainMmHr} mm/hr live precipitation` : ''}.`;
+    }
+  }
+  // -------------------------------------------------------------------------
+  // RULE 4: WEAK SUPPORT (Moderate Concern)
+  // Single uncorroborated report, or reports needing review, or heavy rain alone
+  // -------------------------------------------------------------------------
+  else {
+    state = 'weak_support';
+    assessmentCategory = 'moderate_concern';
+    scoreKind = 'uncalibrated_heuristic';
+
+    if (activeObservations.length >= 1) {
+      evidenceSupportScore = passedQcCount >= 1 ? 0.45 : 0.30;
+      appliedRules.push(passedQcCount >= 1 ? 'RULE_SINGLE_UNCORROBORATED_REPORT' : 'RULE_REPORT_NEEDS_QC_REVIEW');
+      primaryExplanation =
+        passedQcCount >= 1
+          ? 'Moderate Concern: Single ground observation passed format validation. Awaiting secondary independent witness or sensor corroboration.'
+          : 'Moderate Concern: Ground observation flagged as needing manual review by structural validation engine. Uncorroborated signal.';
+    } else {
+      evidenceSupportScore = 0.35;
+      appliedRules.push('RULE_HEAVY_RAIN_WITHOUT_GROUND_EVIDENCE');
+      primaryExplanation =
+        `Moderate Concern: Significant regional atmospheric precipitation (${ambientLiveRainMmHr || maxHistoricalRainMmHr} mm/hr) ` +
+        'indicates regional runoff potential, but no ground reports have confirmed street-level flooding.';
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Assemble Traceable Evidence Links (hazard_evidence_links contract)
+  // -------------------------------------------------------------------------
+  const evidenceLinks = [];
+
+  for (const item of evidenceItems) {
+    evidenceLinks.push({
+      evidenceId: item.evidenceId,
+      sourceType: item.sourceType,
+      observationId: item.observationId || null,
+      evidenceAssessmentId: item.evidenceAssessmentId || null,
+      measurementId: item.measurementId || null,
+      role: item.role,
+      reasonCode: item.reasonCode,
+      independenceGroup: item.independenceGroup || null,
+      contribution: item.contribution || 0
+    });
+  }
+
+  for (const item of excludedItems) {
+    evidenceLinks.push({
+      evidenceId: item.evidenceId,
+      sourceType: item.sourceType,
+      observationId: item.observationId || null,
+      evidenceAssessmentId: item.evidenceAssessmentId || null,
+      measurementId: item.measurementId || null,
+      role: 'excluded',
+      reasonCode: item.reasonCode,
+      independenceGroup: item.independenceGroup || null,
+      contribution: 0
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Assemble Input Manifest & Metadata
+  // -------------------------------------------------------------------------
+  const inputManifest = {
+    studyAreaId,
+    spatialUnitId,
+    cellKey,
+    evidenceCutoffAt,
+    evaluationWindow: { windowStart, validAt },
+    method: METHOD_B2_QC_FUSION,
+    methodVersion: ALGORITHM_VERSION,
+    configHash,
+    evidenceCounts: {
+      totalSupporting: evidenceItems.filter((e) => e.role === 'supporting').length,
+      totalContextual: evidenceItems.filter((e) => e.role === 'contextual').length,
+      totalContradicting: evidenceItems.filter((e) => e.role === 'contradicting').length,
+      totalExcluded: excludedItems.length,
+      uniqueWitnesses: numWitnesses,
+      passedQcCount,
+      floodImageCount
+    },
+    environmentalContext: {
+      liveRainMmHr: ambientLiveRainMmHr,
+      maxHistoricalRainMmHr
+    },
+    rulesApplied: appliedRules
+  };
+
+  const limitations = [
+    'Assessment scores are uncalibrated deterministic heuristics, NOT scientifically validated flood probabilities.',
+    'Atmospheric rainfall reflects coarse regional satellite/station telemetry and does NOT measure localized street gutter depths.',
+    'Citizen reports are witness evidence and do not constitute independent ground truth until sensor- or multi-witness-corroborated.',
+    'Absence of citizen observations must never be interpreted as certified safety from flood hazard.'
+  ];
+
+  return {
+    studyAreaId,
+    spatialUnitId,
+    cellKey,
+    geometry,
+    hazardType: 'urban_flooding',
+    validAt,
+    windowStart,
+    evidenceCutoffAt,
+    computedAt: context.computedAt ? new Date(context.computedAt).toISOString() : new Date().toISOString(),
+    method: METHOD_B2_QC_FUSION,
+    methodVersion: ALGORITHM_VERSION,
+    configHash,
+    state,
+    assessmentCategory,
+    evidenceSupportScore,
+    scoreKind,
+    explanation: primaryExplanation,
+    evidenceSummary: {
+      totalEvidenceItems: evidenceItems.length,
+      excludedEvidenceItems: excludedItems.length,
+      uniqueWitnesses: numWitnesses,
+      passedQcCount,
+      floodImageCount,
+      hasLiveWeather,
+      hasHistoricalRain
+    },
+    evidenceLinks,
+    inputManifest,
+    limitations
+  };
+}
