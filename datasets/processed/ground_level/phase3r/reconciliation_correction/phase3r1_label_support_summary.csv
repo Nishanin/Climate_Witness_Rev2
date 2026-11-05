@@ -1,0 +1,13 @@
+summary_dimension,category_name,count,percentage
+ai_vs_human_label_pair,AI not_applicable -> Human flood,21,63.64%
+ai_vs_human_label_pair,AI not_applicable -> Human water_accumulation,12,36.36%
+visual_verification_outcome,human_label_supported,23,69.70%
+visual_verification_outcome,human_label_questionable,9,27.27%
+visual_verification_outcome,human_label_not_supported,1,3.03%
+phase3p_heuristic_stratum,graphics_screenshots_news_collages,9,27.27%
+phase3p_heuristic_stratum,natural_rivers_and_lakes,8,24.24%
+phase3p_heuristic_stratum,dams_reservoirs_and_water_bodies,7,21.21%
+phase3p_heuristic_stratum,irrelevant_or_uncertain_images,4,12.12%
+phase3p_heuristic_stratum,ground_level_localized_street_inundation,2,6.06%
+phase3p_heuristic_stratum,aerial_or_satellite_imagery,2,6.06%
+phase3p_heuristic_stratum,indoor_scenes,1,3.03%

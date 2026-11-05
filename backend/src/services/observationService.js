@@ -58,7 +58,7 @@ export function deriveReporterRef(sessionId, hmacSecret = env.HMAC_SECRET) {
  * @returns {object}
  */
 export function sanitizeObservation(obs) {
-  const { requestHash, idempotencyKey, ...sanitized } = obs;
+  const { requestHash, idempotencyKey, reporterRef, ...sanitized } = obs;
   return sanitized;
 }
 

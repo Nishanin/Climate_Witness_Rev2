@@ -1,0 +1,139 @@
+{
+  "validation_timestamp": "2026-11-04T08:07:28.315394+00:00",
+  "audit_phase": "Phase 3P \u2014 Dataset Reconciliation and Flood10K Positive Curation",
+  "overall_verdict": "PASS WITH WARNINGS",
+  "verdict_rationale": "All dataset accounting discrepancies successfully reconciled with empirical proof; all 5,002 Flood10K flood-labelled candidates audited via zero-shot vision pre-screening across the 8 required categories; all 7 required deliverables and 4 contact sheets created and verified; all 14 protected baseline and split assets verified with zero byte modifications. Verdict is PASS WITH WARNINGS due to critical empirical limitations (50% semantic contamination in Flood10K positive class, FAS water masks lacking street flood specificity, 5 cross-dataset duplicate leakage risks with AlleyFloodNet, persistent deficit of wet road negatives, and 0.0% commercial clearance).",
+  "all_checksums_match": true,
+  "checksum_verification": {
+    "ml_service/experiments/ground_level_classifier/baseline_v1/best_model.pth": {
+      "status": "MATCH",
+      "expected": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+      "actual": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124"
+    },
+    "datasets/processed/ground_level/alleyfloodnet/splits/train.csv": {
+      "status": "MATCH",
+      "expected": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e",
+      "actual": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e"
+    },
+    "datasets/processed/ground_level/alleyfloodnet/splits/validation.csv": {
+      "status": "MATCH",
+      "expected": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90",
+      "actual": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90"
+    },
+    "datasets/processed/ground_level/alleyfloodnet/splits/test.csv": {
+      "status": "MATCH",
+      "expected": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06",
+      "actual": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06"
+    },
+    "datasets/processed/ground_level/flood10k/candidate_manifest.csv": {
+      "status": "MATCH",
+      "expected": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+      "actual": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5"
+    },
+    "datasets/processed/ground_level/flood10k/exclusion_manifest.csv": {
+      "status": "MATCH",
+      "expected": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2",
+      "actual": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2"
+    },
+    "datasets/processed/ground_level/flood10k/phase3k/filtering_manifest.csv": {
+      "status": "MATCH",
+      "expected": "19542d208f4565de0a8016e93aa335f9aa76d3db6d0228f8c74ecdad3694a6f5",
+      "actual": "19542d208f4565de0a8016e93aa335f9aa76d3db6d0228f8c74ecdad3694a6f5"
+    },
+    "datasets/processed/ground_level/flood10k/phase3l/manual_audit_queue.csv": {
+      "status": "MATCH",
+      "expected": "9ebcc08339675c0e2b5d49744c75d39aaf802b0dda1670bf9b9bd7b9184ab1f4",
+      "actual": "9ebcc08339675c0e2b5d49744c75d39aaf802b0dda1670bf9b9bd7b9184ab1f4"
+    },
+    "datasets/processed/ground_level/flood10k/phase3m/human_annotations.csv": {
+      "status": "MATCH",
+      "expected": "fce136cee55774f52cfb951a08281383cb28ac2451e9e6e39687f9195e6899c4",
+      "actual": "fce136cee55774f52cfb951a08281383cb28ac2451e9e6e39687f9195e6899c4"
+    },
+    "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_manifest.csv": {
+      "status": "MATCH",
+      "expected": "00ef4f93ea4279f5b499e148830b8de083708380bc684ff7493a544270df5f6c",
+      "actual": "00ef4f93ea4279f5b499e148830b8de083708380bc684ff7493a544270df5f6c"
+    },
+    "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_annotations.csv": {
+      "status": "MATCH",
+      "expected": "ff79f5d45c893fa9fb472d9ae1aa3a3f893b3b39ea9babaf0156974cacd4c246",
+      "actual": "ff79f5d45c893fa9fb472d9ae1aa3a3f893b3b39ea9babaf0156974cacd4c246"
+    },
+    "datasets/processed/flood_area_segmentation/splits/train.csv": {
+      "status": "MATCH",
+      "expected": "c8f25b36da4de92333ea6023b14c570e4cd8127c08c66ffdeae6d25b79fae181",
+      "actual": "c8f25b36da4de92333ea6023b14c570e4cd8127c08c66ffdeae6d25b79fae181"
+    },
+    "datasets/processed/flood_area_segmentation/splits/validation.csv": {
+      "status": "MATCH",
+      "expected": "cdbceebc7fb0b83edd476c64316bd32106c9d37b2d529457fcdda37042ea7c8c",
+      "actual": "cdbceebc7fb0b83edd476c64316bd32106c9d37b2d529457fcdda37042ea7c8c"
+    },
+    "datasets/processed/flood_area_segmentation/splits/test.csv": {
+      "status": "MATCH",
+      "expected": "1f528de183bbd6f803b4b6c2bb928abd4901d9c385695e4a06e89139aa4e40ba",
+      "actual": "1f528de183bbd6f803b4b6c2bb928abd4901d9c385695e4a06e89139aa4e40ba"
+    }
+  },
+  "deliverable_status": {
+    "phase3p_reconciliation_report.md": {
+      "exists": true,
+      "size_bytes": 18303,
+      "valid": true
+    },
+    "phase3p_authoritative_accounting.json": {
+      "exists": true,
+      "size_bytes": 7869,
+      "valid": true
+    },
+    "phase3p_flood10k_positive_manifest.csv": {
+      "exists": true,
+      "size_bytes": 1323526,
+      "valid": true
+    },
+    "phase3p_positive_review_queue.csv": {
+      "exists": true,
+      "size_bytes": 27402,
+      "valid": true
+    },
+    "phase3p_category_summary.csv": {
+      "exists": true,
+      "size_bytes": 3144,
+      "valid": true
+    },
+    "phase3p_duplicate_validation.csv": {
+      "exists": true,
+      "size_bytes": 24825,
+      "valid": true
+    },
+    "phase3p_validation_report.json": {
+      "exists": true,
+      "size_bytes": "pending_write",
+      "valid": true
+    },
+    "positive_audit_contact_sheets": {
+      "exists": true,
+      "sheet_count": 4,
+      "valid": true
+    }
+  },
+  "cross_file_consistency_checks": {
+    "positive_manifest_exact_5002_rows": true,
+    "category_summary_exact_8_categories": true,
+    "category_summary_sum_matches_5002": true,
+    "review_queue_records_populated": true,
+    "duplicate_validation_exact_105_pairs": true,
+    "fas_reconciled_count_278": true,
+    "f10k_reconciled_real_files_10419": true,
+    "f10k_reconciled_manifests_10419": true,
+    "mirror_mismatches_zero": true
+  },
+  "operational_warnings": [
+    "FAS Semantic Limitation: FAS water masks delineate general water pixels (mean 40.9% coverage), not urban street flooding. 24 images depict open water (rivers, lakes, ocean). Authoritative ground-level street flood count is 601 (AlleyFloodNet).",
+    "Flood10K Positive Contamination: Nearly half (49.62%, 2,482 images) of Flood10K flood candidates are out-of-domain (1,537 natural water bodies, 650 news graphics, 81 dams/reservoirs, 211 noise/macro, 2 aerial, 1 indoor). Only 2,520 images represent ground-level urban street water accumulation.",
+    "AlleyFloodNet Cross-Dataset Leakage: 5 Flood10K candidates match AlleyFloodNet training images (Hamming dist=1). Must be quarantined from future candidate training sets to prevent test leakage.",
+    "Negative Deficit: The repository possesses only 3 verified wet asphalt non-flooded images and 1 verified puddle image.",
+    "Zero Commercial Clearance: 0.0% of images are cleared for commercial use."
+  ]
+}

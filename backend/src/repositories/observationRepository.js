@@ -575,6 +575,7 @@ export class ObservationRepository extends BaseRepository {
           }
         : null,
       // Metadata fields for internal checks
+      reporterRef: row.reporter_ref,
       requestHash: row.request_hash,
       idempotencyKey: row.idempotency_key
     };

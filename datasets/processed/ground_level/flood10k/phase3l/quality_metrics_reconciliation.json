@@ -1,0 +1,226 @@
+{
+  "reconciliation_timestamp": "2026-11-04T10:41:11Z",
+  "reconciliation_summary": {
+    "actual_csv_row_count": 4394,
+    "stage_a_valid_images_count": 4141,
+    "stage_a_rejected_images_count": 253,
+    "rejected_images_representation": "present_with_computed_metrics",
+    "explanation": "The 253 Stage A rejected records were successfully decoded by Pillow and thus have full computed numerical metrics in quality_metrics.csv, but they failed the Stage A thresholds for minimum resolution (total pixels < 20,000) or file size (< 2,048 bytes). Phase 3K's candidate_summary.json computed stats over all 4,394 rows using the filter `width > 0` (which is true for all 4,394 rows), but the markdown report table caption incorrectly claimed N = 4,141. Below are both independent reproductions."
+  },
+  "reproduced_statistics_all_candidates_n4394": {
+    "laplacian_variance": {
+      "count": 4394,
+      "mean": 3511.68,
+      "std": 3312.07,
+      "min": 0.0,
+      "p25": 1184.7,
+      "median": 2650.18,
+      "p75": 4920.33,
+      "max": 61764.74
+    },
+    "brightness_mean": {
+      "count": 4394,
+      "mean": 145.85,
+      "std": 54.36,
+      "min": 0.59,
+      "p25": 105.17,
+      "median": 141.54,
+      "p75": 189.78,
+      "max": 255.0
+    },
+    "contrast_std": {
+      "count": 4394,
+      "mean": 60.33,
+      "std": 18.01,
+      "min": 0.0,
+      "p25": 48.38,
+      "median": 60.0,
+      "p75": 72.13,
+      "max": 122.87
+    },
+    "color_entropy": {
+      "count": 4394,
+      "mean": 5.09,
+      "std": 1.99,
+      "min": -0.0,
+      "p25": 3.59,
+      "median": 5.47,
+      "p75": 6.61,
+      "max": 11.33
+    },
+    "top3_color_prop": {
+      "count": 4394,
+      "mean": 0.43,
+      "std": 0.27,
+      "min": 0.0,
+      "p25": 0.2,
+      "median": 0.36,
+      "p75": 0.65,
+      "max": 1.0
+    },
+    "white_prop": {
+      "count": 4394,
+      "mean": 0.2,
+      "std": 0.27,
+      "min": 0.0,
+      "p25": 0.0,
+      "median": 0.05,
+      "p75": 0.34,
+      "max": 1.0
+    },
+    "unique_colors_thumb": {
+      "count": 4394,
+      "mean": 2427.08,
+      "std": 1167.51,
+      "min": 1.0,
+      "p25": 1481.0,
+      "median": 2652.5,
+      "p75": 3482.75,
+      "max": 4086.0
+    }
+  },
+  "corrected_statistics_strictly_valid_n4141": {
+    "laplacian_variance": {
+      "count": 4141,
+      "mean": 3449.43,
+      "std": 3278.71,
+      "min": 0.0,
+      "p25": 1160.05,
+      "median": 2593.62,
+      "p75": 4806.78,
+      "max": 61764.74
+    },
+    "brightness_mean": {
+      "count": 4141,
+      "mean": 146.26,
+      "std": 54.02,
+      "min": 0.59,
+      "p25": 105.6,
+      "median": 142.1,
+      "p75": 189.88,
+      "max": 255.0
+    },
+    "contrast_std": {
+      "count": 4141,
+      "mean": 60.44,
+      "std": 17.92,
+      "min": 0.0,
+      "p25": 48.49,
+      "median": 60.06,
+      "p75": 72.15,
+      "max": 122.87
+    },
+    "color_entropy": {
+      "count": 4141,
+      "mean": 5.1,
+      "std": 1.96,
+      "min": -0.0,
+      "p25": 3.63,
+      "median": 5.47,
+      "p75": 6.6,
+      "max": 11.33
+    },
+    "top3_color_prop": {
+      "count": 4141,
+      "mean": 0.43,
+      "std": 0.26,
+      "min": 0.0,
+      "p25": 0.2,
+      "median": 0.36,
+      "p75": 0.65,
+      "max": 1.0
+    },
+    "white_prop": {
+      "count": 4141,
+      "mean": 0.2,
+      "std": 0.27,
+      "min": 0.0,
+      "p25": 0.0,
+      "median": 0.05,
+      "p75": 0.35,
+      "max": 1.0
+    },
+    "unique_colors_thumb": {
+      "count": 4141,
+      "mean": 2431.7,
+      "std": 1153.23,
+      "min": 1.0,
+      "p25": 1499.0,
+      "median": 2649.0,
+      "p75": 3475.0,
+      "max": 4086.0
+    }
+  },
+  "statistics_rejected_subset_n253": {
+    "laplacian_variance": {
+      "count": 253,
+      "mean": 4530.73,
+      "std": 3669.65,
+      "min": 0.0,
+      "p25": 1986.24,
+      "median": 3572.88,
+      "p75": 6026.37,
+      "max": 21105.19
+    },
+    "brightness_mean": {
+      "count": 253,
+      "mean": 139.28,
+      "std": 59.19,
+      "min": 32.04,
+      "p25": 90.38,
+      "median": 131.39,
+      "p75": 186.85,
+      "max": 255.0
+    },
+    "contrast_std": {
+      "count": 253,
+      "mean": 58.62,
+      "std": 19.34,
+      "min": 0.0,
+      "p25": 47.54,
+      "median": 59.17,
+      "p75": 71.97,
+      "max": 106.74
+    },
+    "color_entropy": {
+      "count": 253,
+      "mean": 4.96,
+      "std": 2.39,
+      "min": -0.0,
+      "p25": 2.95,
+      "median": 5.57,
+      "p75": 6.91,
+      "max": 9.27
+    },
+    "top3_color_prop": {
+      "count": 253,
+      "mean": 0.44,
+      "std": 0.3,
+      "min": 0.04,
+      "p25": 0.17,
+      "median": 0.35,
+      "p75": 0.72,
+      "max": 1.0
+    },
+    "white_prop": {
+      "count": 253,
+      "mean": 0.19,
+      "std": 0.28,
+      "min": 0.0,
+      "p25": 0.0,
+      "median": 0.04,
+      "p75": 0.27,
+      "max": 1.0
+    },
+    "unique_colors_thumb": {
+      "count": 253,
+      "mean": 2351.53,
+      "std": 1378.18,
+      "min": 1.0,
+      "p25": 977.0,
+      "median": 2746.0,
+      "p75": 3616.0,
+      "max": 4074.0
+    }
+  }
+}

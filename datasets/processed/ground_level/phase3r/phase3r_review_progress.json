@@ -1,0 +1,85 @@
+{
+  "last_updated": "2026-11-04T09:49:30.043903+00:00",
+  "initial_queue_size": 83,
+  "reviewed_count": 83,
+  "pending_count": 0,
+  "agreed_count": 35,
+  "disagreed_count": 48,
+  "progress_percentage": 100.0,
+  "agreement_percentage_of_reviewed": 42.17,
+  "human_label_distribution": {
+    "flood": 42,
+    "no_flood": 2,
+    "water_accumulation": 23,
+    "not_applicable": 15,
+    "uncertain": 1
+  },
+  "ai_provisional_label_distribution": {
+    "flood": 20,
+    "water_accumulation": 12,
+    "uncertain": 3,
+    "not_applicable": 46,
+    "no_flood": 2
+  },
+  "human_confidence_distribution": {
+    "high": 83
+  },
+  "stratum_progress": {
+    "ground_level_urban_street_flooding": {
+      "total": 20,
+      "reviewed": 20,
+      "pending": 0,
+      "agreed": 15,
+      "disagreed": 5
+    },
+    "ground_level_localized_street_inundation": {
+      "total": 15,
+      "reviewed": 15,
+      "pending": 0,
+      "agreed": 5,
+      "disagreed": 10
+    },
+    "natural_rivers_and_lakes": {
+      "total": 15,
+      "reviewed": 15,
+      "pending": 0,
+      "agreed": 7,
+      "disagreed": 8
+    },
+    "dams_reservoirs_and_water_bodies": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0,
+      "agreed": 3,
+      "disagreed": 7
+    },
+    "aerial_or_satellite_imagery": {
+      "total": 2,
+      "reviewed": 2,
+      "pending": 0,
+      "agreed": 0,
+      "disagreed": 2
+    },
+    "indoor_scenes": {
+      "total": 1,
+      "reviewed": 1,
+      "pending": 0,
+      "agreed": 0,
+      "disagreed": 1
+    },
+    "graphics_screenshots_news_collages": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0,
+      "agreed": 1,
+      "disagreed": 9
+    },
+    "irrelevant_or_uncertain_images": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0,
+      "agreed": 4,
+      "disagreed": 6
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "experiment_name": "experiment_v2_augmented",
+  "random_seed": 42,
+  "pytorch_version": "2.6.0+cu124",
+  "cuda_available": true,
+  "cuda_device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "cuda_runtime": "12.4",
+  "cudnn_deterministic": true,
+  "mixed_precision_amp": true,
+  "model_name": "mobilenet_v3_large",
+  "pretrained_source": "MobileNet_V3_Large_Weights.DEFAULT",
+  "train_samples": 890,
+  "val_samples": 196,
+  "timestamp": "2026-11-05T07:06:55Z"
+}

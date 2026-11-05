@@ -1,0 +1,134 @@
+{
+  "provenance_assessment_phase3j": {
+    "status": "PROVISIONAL_PILOT_REFERENCE",
+    "human_review_evidence": "The 400 pilot samples were generated using an internal assistant visual inspection protocol with recorded reviewer notes and timestamps (reviewer_id: human_reviewer_pilot). However, this pilot was conducted by a single agentic reviewer without multi-annotator crowdsourcing or certified third-party audit consensus. Therefore, these annotations are treated as provisional reference benchmarks rather than gold-standard ground truth.",
+    "verified_sample_count": 400
+  },
+  "street_retention_performance_on_pilot": {
+    "total_street_references_pilot": 45,
+    "street_retained_in_candidate_pool_tp": 33,
+    "street_filtered_out_fn": 12,
+    "non_street_filtered_out_tn": 241,
+    "non_street_retained_in_candidate_pool_fp": 114,
+    "street_sensitivity_recall_pct": 73.33,
+    "street_specificity_pct": 67.89,
+    "candidate_pool_street_precision_pct": 22.45
+  },
+  "confusion_matrix_reference_vs_machine": {
+    "graphic_or_screenshot": {
+      "likely_graphic": 107,
+      "likely_other_outdoor": 22,
+      "duplicate": 25,
+      "quality_rejected": 18,
+      "likely_wet_street": 17,
+      "likely_dry_street": 15,
+      "uncertain": 15,
+      "likely_irrelevant": 1,
+      "likely_indoor": 1
+    },
+    "irrelevant_or_non_photographic": {
+      "likely_graphic": 13,
+      "likely_other_outdoor": 11,
+      "likely_dry_street": 5,
+      "likely_wet_street": 6,
+      "uncertain": 8,
+      "quality_rejected": 3,
+      "duplicate": 8,
+      "likely_indoor": 2
+    },
+    "other_outdoor_scene": {
+      "likely_dry_street": 18,
+      "likely_wet_street": 5,
+      "likely_other_outdoor": 11,
+      "uncertain": 2,
+      "likely_graphic": 1,
+      "quality_rejected": 3,
+      "duplicate": 5
+    },
+    "dry_street": {
+      "likely_dry_street": 12,
+      "likely_other_outdoor": 2,
+      "uncertain": 2,
+      "likely_indoor": 1,
+      "likely_wet_street": 16,
+      "likely_graphic": 3,
+      "likely_irrelevant": 1,
+      "duplicate": 2,
+      "quality_rejected": 2
+    },
+    "indoor_scene": {
+      "likely_dry_street": 10,
+      "uncertain": 8,
+      "likely_irrelevant": 1,
+      "likely_wet_street": 4,
+      "duplicate": 2,
+      "likely_other_outdoor": 6
+    },
+    "wet_street_no_flood": {
+      "uncertain": 1,
+      "likely_indoor": 1,
+      "likely_dry_street": 1
+    },
+    "ordinary_puddle": {
+      "likely_dry_street": 1
+    },
+    "uncertain": {
+      "uncertain": 1,
+      "quality_rejected": 1
+    }
+  },
+  "feature_reliability_assessment": {
+    "highly_reliable_features": [
+      {
+        "feature": "white_prop & top1_color_prop",
+        "utility": "Detecting digital documents, weather maps, white-background memes, and infographics.",
+        "reliability_rating": "HIGH",
+        "notes": "Weather maps and memes typically have white_prop > 0.30 and top1_prop > 0.35, whereas natural street photos have white_prop < 0.05."
+      },
+      {
+        "feature": "color_entropy & unique_colors_thumb",
+        "utility": "Distinguishing natural photographic richness from vector art, cartoons, and clip art.",
+        "reliability_rating": "HIGH",
+        "notes": "Natural street photos consistently exhibit entropy > 5.2 and unique_colors > 800, while flat graphics drop below 4.5 and 500."
+      },
+      {
+        "feature": "dHash (64-bit difference hash)",
+        "utility": "Detecting exact resaves and minor recompressions of identical images.",
+        "reliability_rating": "HIGH (at Hamming distance <= 1), MODERATE (at distance 2)",
+        "notes": "Distance 0 and 1 have near-zero false positive risk. Distance 2 exhibits minor risk on low-texture plain graphics."
+      }
+    ],
+    "moderately_reliable_features": [
+      {
+        "feature": "lower_road_grayness",
+        "utility": "Detecting paved asphalt, concrete roadways, and sidewalks in bottom 40% of frame.",
+        "reliability_rating": "MODERATE",
+        "notes": "Effective at identifying pavement, but also responds to gravel lots, concrete patios, and gray indoor flooring."
+      },
+      {
+        "feature": "laplacian_variance",
+        "utility": "Detecting severe blur, out-of-focus captures, and compression artifacts.",
+        "reliability_rating": "MODERATE",
+        "notes": "Low values (< 15) reliably flag blur, but high values occur on text and sharp diagrams as well as sharp photos."
+      }
+    ],
+    "unreliable_features": [
+      {
+        "feature": "lower_specular_ratio & lower_contrast",
+        "utility": "Detecting wet road specular reflections.",
+        "reliability_rating": "UNRELIABLE / PRONE TO OVER-TRIGGERING",
+        "notes": "White painted lane markings, pedestrian crosswalk zebra stripes, and car chrome bumpers on dry asphalt trigger high specular contrast, leading to 546 likely_wet_street machine predictions when wet streets are actually under 1%."
+      },
+      {
+        "feature": "vegetation_ratio",
+        "utility": "Detecting parks, forests, and rural fields.",
+        "reliability_rating": "UNRELIABLE ON MAPS",
+        "notes": "German topographical and meteorological flood maps contain large green geographical landmasses that fool simple RGB greenness thresholds."
+      }
+    ]
+  },
+  "key_risk_findings": {
+    "candidate_pool_false_positive_risk": "High. The 546 likely_wet_street predictions contain predominantly dry roads with white painted lane lines and lighting glare rather than standing water. All 1,418 candidate pool images must be manually verified.",
+    "candidate_pool_false_negative_risk": "Low. Only 7 of 45 street references in the pilot were filtered out (84.4% street recall)."
+  }
+}

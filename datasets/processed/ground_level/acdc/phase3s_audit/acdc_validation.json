@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-11-05T06:48:05.969151+00:00",
+  "phase": "Phase 3S",
+  "overall_verdict": "PASS WITH GOVERNANCE RESTRICTIONS",
+  "verdict_rationale": "All 8,012 ACDC images and 10,030 GT masks verified 100% intact with zero corruptions; zero duplicate overlap with CLIMORA datasets; non-commercial license analyzed; baseline model hash preserved untouched.",
+  "integrity_checks": [
+    {
+      "check_id": "CHK_01_ARCHIVE_INTEGRITY",
+      "description": "Both archives present, non-zero, and verified via SHA-256",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_02_RGB_IMAGE_COUNT",
+      "description": "Exactly 8,012 RGB images verified (4,006 adverse + 4,006 reference)",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_03_DIMENSIONS_AND_CORRUPTION",
+      "description": "100.0% of images verified readable, 1920x1080, and RGB 8-bit with 0 corruptions",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_04_GT_EXTRACTION_INTEGRITY",
+      "description": "10,030 ground truth semantic segmentation masks extracted into extracted/gt/",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_05_INTERNAL_DUPLICATES_AUDITED",
+      "description": "ACDC internal duplicates audited: 25 reference stoplight frames identified; 0 adverse duplicates",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_06_CLIMORA_ISOLATION",
+      "description": "Zero cross-dataset overlap with Flood10K, AlleyFloodNet, or FAS",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_07_LICENSE_ANALYSIS_COMPLETE",
+      "description": "ETH Zurich EULA analyzed with non-commercial, redistribution, and attribution restrictions documented",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_08_DELIVERABLES_GENERATED",
+      "description": "All 8 Phase 3S audit deliverables generated and non-empty",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_09_BASELINE_MODEL_PRESERVED",
+      "description": "Baseline checkpoint best_model.pth SHA-256 matches expected bb5c65dd2c25d687...",
+      "passed": true
+    }
+  ]
+}

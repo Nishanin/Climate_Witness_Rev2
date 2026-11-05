@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLIMORA — Local Human Annotation Interface (Flood Area Segmentation)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header / Navigation Bar -->
+  <header class="top-nav">
+    <div class="nav-brand">
+      <span class="brand-badge">CLIMORA</span>
+      <h1>Flood Area Segmentation Annotation Tool</h1>
+      <span class="phase-tag">Phase 2A (Curated 278 Set)</span>
+    </div>
+
+    <div class="nav-controls">
+      <div class="reviewer-badge">
+        <label for="reviewerIdInput">Reviewer ID:</label>
+        <input type="text" id="reviewerIdInput" value="reviewer_default" title="Configurable reviewer identity">
+      </div>
+
+      <div class="backup-btn-wrap">
+        <button id="backupBtn" class="btn btn-secondary" title="Create an immediate timestamped backup of all annotations">
+          💾 Backup Annotations
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Scientific Quality & Limitations Disclaimer Banner -->
+  <aside class="scientific-disclaimer" role="alert">
+    <div class="disclaimer-icon">⚠️</div>
+    <div class="disclaimer-content">
+      <strong>SCIENTIFIC & DATASET QUALITY GUIDELINES:</strong>
+      Mask pixels denote <em>liquid water surface area</em> only — they do <strong>NOT</strong> establish that an image depicts flooding or hazardous conditions.
+      Camera perspective alone (aerial, elevated, ground) must not determine semantic class. Look for evidence of inundation beyond normal permanent water boundaries.
+      Do not invent water-depth thresholds. If visual evidence is ambiguous (e.g. paddy irrigation vs runoff, river channel boundaries), assign <strong>uncertain</strong> or <strong>requires_second_review</strong> rather than guessing.
+      <em>For internal non-commercial research use only; third-party image copyright remains unverified.</em>
+    </div>
+  </aside>
+
+  <!-- Progress Bar & Filters -->
+  <section class="progress-bar-section">
+    <div class="progress-stats">
+      <div class="stat-pill"><span class="stat-label">Total:</span> <strong id="statTotal">278</strong></div>
+      <div class="stat-pill stat-reviewed"><span class="stat-label">Reviewed:</span> <strong id="statReviewed">0</strong></div>
+      <div class="stat-pill stat-pending"><span class="stat-label">Pending:</span> <strong id="statPending">278</strong></div>
+      <div class="stat-pill stat-second-review"><span class="stat-label">2nd Review:</span> <strong id="statSecondReview">0</strong></div>
+      <div class="stat-pill stat-uncertain"><span class="stat-label">Uncertain:</span> <strong id="statUncertain">0</strong></div>
+      <div class="stat-pill stat-na"><span class="stat-label">N/A (River/Pool):</span> <strong id="statNA">0</strong></div>
+      <div class="stat-pill stat-pct"><span class="stat-label">Progress:</span> <strong id="statPct">0.0%</strong></div>
+    </div>
+
+    <div class="filter-bar">
+      <span class="filter-label">Filter View:</span>
+      <button class="filter-pill active" data-filter-status="all">All (278)</button>
+      <button class="filter-pill" data-filter-status="pending">Pending</button>
+      <button class="filter-pill" data-filter-status="reviewed">Reviewed</button>
+      <button class="filter-pill" data-filter-status="requires_second_review">Requires 2nd Review</button>
+      <button class="filter-pill" data-filter-label="uncertain">Uncertain</button>
+      <button class="filter-pill" data-filter-label="not_applicable">Not Applicable</button>
+    </div>
+  </section>
+
+  <!-- Main Review Workspace: Two Columns -->
+  <main class="workspace-grid">
+    <!-- Left Column: Visual Canvas & Image Viewer -->
+    <section class="viewer-column">
+      <div class="viewer-toolbar">
+        <div class="nav-buttons">
+          <button id="prevBtn" class="btn btn-nav" title="Previous Image [Left Arrow or A]">◀ Previous [A]</button>
+          <span class="index-indicator">
+            <span id="currentSampleIndex">1</span> / <span id="filteredSampleCount">278</span>
+          </span>
+          <button id="nextBtn" class="btn btn-nav" title="Next Image [Right Arrow or D]">Next [D] ▶</button>
+          
+          <div class="jump-select-wrap">
+            <label for="jumpSelect">Jump to:</label>
+            <select id="jumpSelect" title="Select specific sample"></select>
+          </div>
+        </div>
+
+        <div class="view-mode-toggle">
+          <button class="mode-pill active" data-mode="overlay">Overlay View [O]</button>
+          <button class="mode-pill" data-mode="side_by_side">Side-by-Side</button>
+          <button class="mode-pill" data-mode="image_only">Image Only</button>
+          <button class="mode-pill" data-mode="mask_only">Mask Only</button>
+        </div>
+
+        <div class="zoom-controls">
+          <button id="zoomOutBtn" class="btn btn-icon" title="Zoom Out [-]">-</button>
+          <span id="zoomLevelDisplay">100%</span>
+          <button id="zoomInBtn" class="btn btn-icon" title="Zoom In [+]">+</button>
+          <button id="zoomResetBtn" class="btn btn-icon" title="Reset Zoom [R]">Reset</button>
+          <button id="zoomFitBtn" class="btn btn-icon" title="Fit to Screen">Fit</button>
+        </div>
+      </div>
+
+      <!-- Overlay Opacity & Color Bar -->
+      <div class="opacity-bar" id="opacityBar">
+        <label for="maskOpacitySlider">Mask Overlay Opacity:</label>
+        <input type="range" id="maskOpacitySlider" min="0" max="100" value="50">
+        <span id="opacityValue">50%</span>
+        
+        <span class="overlay-color-select">
+          <label for="overlayColorSelect">Color:</label>
+          <select id="overlayColorSelect">
+            <option value="cyan">Cyan (Flood Blue)</option>
+            <option value="red">Red (Hazard)</option>
+            <option value="lime">Lime (Green)</option>
+            <option value="magenta">Magenta</option>
+          </select>
+        </span>
+      </div>
+
+      <!-- Canvas Viewport -->
+      <div class="canvas-viewport" id="canvasViewport">
+        <!-- Overlay View Container -->
+        <div class="viewport-stage" id="viewportStage">
+          <img id="mainImage" class="stage-layer base-image" alt="Curated Flood Area Image">
+          <canvas id="maskCanvas" class="stage-layer mask-canvas"></canvas>
+        </div>
+
+        <!-- Side-by-Side Container (Hidden by default) -->
+        <div class="side-by-side-stage" id="sideBySideStage" style="display: none;">
+          <div class="side-panel">
+            <div class="side-panel-header">RGB Image (Input)</div>
+            <img id="sbsImage" alt="Original Image">
+          </div>
+          <div class="side-panel">
+            <div class="side-panel-header">Binary Water Mask (Ground-Truth 0/255)</div>
+            <img id="sbsMask" alt="Binary Mask">
+          </div>
+        </div>
+
+        <div class="canvas-hint">
+          Scroll wheel to zoom • Click & drag to pan • Press R to reset
+        </div>
+      </div>
+
+      <!-- Image Metadata Footer -->
+      <div class="image-meta-card">
+        <div class="meta-row">
+          <div><span class="meta-lbl">Image ID:</span> <strong id="metaImageId">FAS_0001</strong></div>
+          <div><span class="meta-lbl">File:</span> <span id="metaImageFilename">0.jpg</span></div>
+          <div><span class="meta-lbl">Dimensions:</span> <span id="metaDimensions">893 × 551 px</span></div>
+          <div><span class="meta-lbl">Channels:</span> <span id="metaChannels">3 (RGB)</span></div>
+        </div>
+        <div class="meta-row">
+          <div>
+            <span class="meta-lbl">Water Coverage:</span>
+            <strong id="metaWaterPct" class="meta-highlight">24.95%</strong>
+            <span class="meta-subtext">(descriptive pixel fraction only)</span>
+          </div>
+          <div><span class="meta-lbl">Image SHA-256:</span> <code id="metaImageSha" class="hash-code">...</code></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Semantic Annotation Control Panel -->
+    <section class="annotation-column">
+      <div class="panel-header">
+        <h2>Semantic Labeling Panel</h2>
+        <span id="currentStatusBadge" class="status-badge badge-pending">PENDING</span>
+      </div>
+
+      <form id="annotationForm" class="annotation-form" onsubmit="return false;">
+        <!-- Label Selection Cards -->
+        <div class="form-group">
+          <label class="section-title">Select Defensible Semantic Label: <span class="req">*</span></label>
+          <div class="label-cards-grid">
+            <!-- flood -->
+            <label class="label-card card-flood" for="lbl_flood">
+              <input type="radio" name="semantic_label" id="lbl_flood" value="flood">
+              <div class="card-body">
+                <div class="card-title-row">
+                  <span class="hotkey-pill">[1 / F]</span>
+                  <span class="card-name">flood</span>
+                </div>
+                <p class="card-desc">Active hazardous inundation of ordinarily dry roads, structures, rail/industrial sites, or overbank river flow.</p>
+              </div>
+            </label>
+
+            <!-- water_accumulation -->
+            <label class="label-card card-accumulation" for="lbl_accumulation">
+              <input type="radio" name="semantic_label" id="lbl_accumulation" value="water_accumulation">
+              <div class="card-body">
+                <div class="card-title-row">
+                  <span class="hotkey-pill">[2 / W]</span>
+                  <span class="card-name">water_accumulation</span>
+                </div>
+                <p class="card-desc">Localized standing water, non-hazardous rain puddles, or gutter drainage with no impassable transit or structural threat.</p>
+              </div>
+            </label>
+
+            <!-- no_flood -->
+            <label class="label-card card-noflood" for="lbl_noflood">
+              <input type="radio" name="semantic_label" id="lbl_noflood" value="no_flood">
+              <div class="card-body">
+                <div class="card-title-row">
+                  <span class="hotkey-pill">[3 / N]</span>
+                  <span class="card-name">no_flood</span>
+                </div>
+                <p class="card-desc">Clear scene with dry pavement, lightly damp asphalt with no standing pools, or non-water feature falsely masked.</p>
+              </div>
+            </label>
+
+            <!-- uncertain -->
+            <label class="label-card card-uncertain" for="lbl_uncertain">
+              <input type="radio" name="semantic_label" id="lbl_uncertain" value="uncertain">
+              <div class="card-body">
+                <div class="card-title-row">
+                  <span class="hotkey-pill">[4 / U]</span>
+                  <span class="card-name">uncertain</span>
+                </div>
+                <p class="card-desc">Ambiguous evidence (e.g. paddy irrigation vs runoff, river channel boundaries, haze). Do not guess; request 2nd review if needed.</p>
+              </div>
+            </label>
+
+            <!-- not_applicable -->
+            <label class="label-card card-na" for="lbl_na">
+              <input type="radio" name="semantic_label" id="lbl_na" value="not_applicable">
+              <div class="card-body">
+                <div class="card-title-row">
+                  <span class="hotkey-pill">[5 / X]</span>
+                  <span class="card-name">not_applicable</span>
+                </div>
+                <p class="card-desc">Permanent/intended water body: river within normal banks, ocean, natural lake, swimming pool, ornamental canal.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Confidence & Workflow Status -->
+        <div class="form-row-two-col">
+          <div class="form-group">
+            <label for="confidenceSelect" class="section-title">Reviewer Confidence:</label>
+            <select id="confidenceSelect" class="form-control" required>
+              <option value="" disabled selected>-- Select Confidence Level --</option>
+              <option value="high">High (Clear visual features)</option>
+              <option value="medium">Medium (Likely, but slight ambiguity)</option>
+              <option value="low">Low (Borderline evidence)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="statusSelect" class="section-title">Annotation Status:</label>
+            <select id="statusSelect" class="form-control">
+              <option value="pending">Pending (Unreviewed)</option>
+              <option value="reviewed">Reviewed (Complete)</option>
+              <option value="requires_second_review">Requires Second Review</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Reviewer Notes -->
+        <div class="form-group">
+          <label for="reviewerNotesInput" class="section-title">Reviewer Qualitative Observations / Notes:</label>
+          <textarea id="reviewerNotesInput" rows="3" class="form-control" placeholder="Note observed evidence: submerged infrastructure/vehicles, camera perspective (ground vs aerial), overbank river flow, irrigation context, or specific reason for uncertainty / 2nd review..."></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons-wrap">
+          <button id="saveBtn" class="btn btn-primary" title="Save annotation [Enter or S]">
+            💾 Save Annotation [Enter]
+          </button>
+          <button id="saveNextBtn" class="btn btn-success" title="Save and advance to next sample [Shift+Enter]">
+            Save & Next ▶ [Shift+Enter]
+          </button>
+          <button id="clearBtn" class="btn btn-danger-outline" title="Reset sample back to pending state">
+            Clear Annotation
+          </button>
+        </div>
+
+        <!-- Save confirmation / Notification status -->
+        <div id="saveFeedback" class="save-feedback" style="display: none;"></div>
+      </form>
+
+      <!-- Keyboard Shortcuts Reference Box -->
+      <div class="shortcuts-card">
+        <h3>Keyboard Shortcuts Reference</h3>
+        <ul class="shortcuts-list">
+          <li><kbd>1</kbd> or <kbd>F</kbd> : <code>flood</code></li>
+          <li><kbd>2</kbd> or <kbd>W</kbd> : <code>water_accumulation</code></li>
+          <li><kbd>3</kbd> or <kbd>N</kbd> : <code>no_flood</code></li>
+          <li><kbd>4</kbd> or <kbd>U</kbd> : <code>uncertain</code></li>
+          <li><kbd>5</kbd> or <kbd>X</kbd> : <code>not_applicable</code></li>
+          <li><kbd>←</kbd> or <kbd>A</kbd> : Previous sample</li>
+          <li><kbd>→</kbd> or <kbd>D</kbd> : Next sample</li>
+          <li><kbd>Enter</kbd> or <kbd>S</kbd> : Save annotation</li>
+          <li><kbd>Shift</kbd>+<kbd>Enter</kbd> : Save & Next</li>
+          <li><kbd>O</kbd> : Cycle View Modes (Overlay / Side-by-Side)</li>
+          <li><kbd>R</kbd> : Reset Zoom & Pan</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- External Script -->
+  <script src="app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,4 @@
+audit_type,total_evaluated,duplicates_found,details
+acdc_internal_exact_sha256,8012,25,"25 duplicate reference frames (12 duplicate pairs + 1 triplet) detected exclusively in normal-condition '*_ref' splits due to stationary dashcam vehicle at intersections/stoplights or shared reference recording routes. Exactly 0 duplicates exist among the 4,006 adverse-condition driving splits."
+internal_perceptual_dhash_temporal_sequence,77,58,Consecutive dashcam video frames exhibit high perceptual similarity (Hamming distance <= 4); mandates group-aware sequence splitting for all downstream experiments.
+climora_cross_dataset_overlap,8012,0,"Zero SHA-256 or perceptual overlap against Flood10K, AlleyFloodNet, Flood Area Segmentation, or FloodDET. Complete provenance and geographic isolation."

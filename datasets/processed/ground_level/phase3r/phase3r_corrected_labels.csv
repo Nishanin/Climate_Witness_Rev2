@@ -1,0 +1,49 @@
+queue_id,sample_id,source_relative_path,ai_provisional_label,human_verified_label,human_confidence,human_reviewer_id,human_reviewer_notes,ai_provisional_category,ai_notes
+P3P_QUEUE_0005,F10K_POS_02018,Flood10k/flooded/Flooding2005.jpg,flood,no_flood,high,human_01,,ground_level_urban_street_flooding,Urban roadway with heavy equipment in deep standing floodwater.
+P3P_QUEUE_0008,F10K_POS_04536,Flood10k/flooded/images292.jpg,flood,water_accumulation,high,human_01,,ground_level_urban_street_flooding,Residential street inundated with standing water.
+P3P_QUEUE_0012,F10K_POS_00199,Flood10k/flooded/DFt6suhXcAAW0Dl.jpg,flood,not_applicable,high,human_01,,ground_level_urban_street_flooding,Paved road inundated with floodwater across traffic lanes.
+P3P_QUEUE_0013,F10K_POS_00184,Flood10k/flooded/DFrSHqaXcAABXyB.jpg,flood,water_accumulation,high,human_01,,ground_level_urban_street_flooding,Traffic lights visible over deep standing water on roadway.
+P3P_QUEUE_0016,F10K_POS_02091,Flood10k/flooded/Flooding2071.jpg,flood,not_applicable,high,human_01,,ground_level_urban_street_flooding,Urban street corridor filled with brown floodwater.
+P3P_QUEUE_0021,F10K_POS_01590,Flood10k/flooded/Flooding162.jpg,water_accumulation,flood,high,human_01,,ground_level_localized_street_inundation,Localized street water accumulation along curb and gutter.
+P3P_QUEUE_0022,F10K_POS_04341,Flood10k/flooded/images116.jpg,uncertain,flood,high,human_01,,ground_level_localized_street_inundation,Extremely low resolution thumbnail (100x100); unidentifiable scene.
+P3P_QUEUE_0025,F10K_POS_03561,Flood10k/flooded/Flooding755.jpg,water_accumulation,flood,high,human_01,,ground_level_localized_street_inundation,Localized standing water accumulation on paved surface.
+P3P_QUEUE_0027,F10K_POS_02342,Flood10k/flooded/Flooding2298.jpg,water_accumulation,flood,high,human_01,,ground_level_localized_street_inundation,Shallow water pooling along paved road boundary.
+P3P_QUEUE_0028,F10K_POS_00052,Flood10k/flooded/DEJxGGNUAAEq3T3.jpg,not_applicable,flood,high,human_01,,ground_level_localized_street_inundation,Interior plumbing / tub structure; out-of-domain.
+P3P_QUEUE_0029,F10K_POS_01270,Flood10k/flooded/Flooding1328.jpg,water_accumulation,flood,high,human_01,,ground_level_localized_street_inundation,Localized shallow water accumulation on road surface.
+P3P_QUEUE_0030,F10K_POS_03423,Flood10k/flooded/Flooding626.jpg,no_flood,water_accumulation,high,human_01,,ground_level_localized_street_inundation,Rainy street with wet asphalt sheen and pedestrians; no standing flood water.
+P3P_QUEUE_0032,F10K_POS_01255,Flood10k/flooded/Flooding1314.jpg,water_accumulation,flood,high,human_01,,ground_level_localized_street_inundation,Shallow water accumulation in paved corridor.
+P3P_QUEUE_0033,F10K_POS_01742,Flood10k/flooded/Flooding1758.jpg,not_applicable,flood,high,human_01,,ground_level_localized_street_inundation,Natural rural pond / water body without street infrastructure.
+P3P_QUEUE_0035,F10K_POS_01000,Flood10k/flooded/Flooding1072.jpg,water_accumulation,no_flood,high,human_01,,ground_level_localized_street_inundation,Paved patio with localized shallow puddle accumulation.
+P3P_QUEUE_0036,F10K_POS_00558,Flood10k/flooded/DSwmAe7XUAAQPB2.jpg,not_applicable,water_accumulation,high,human_01,,natural_rivers_and_lakes,Natural open water body (lake/river); excluded under review rules.
+P3P_QUEUE_0037,F10K_POS_02416,Flood10k/flooded/Flooding2365.jpg,not_applicable,flood,high,human_01,,natural_rivers_and_lakes,Natural riverbank overflow in rural setting; no street infrastructure.
+P3P_QUEUE_0038,F10K_POS_00578,Flood10k/flooded/DSxXF82WsAAVh4P.jpg,not_applicable,water_accumulation,high,human_01,,natural_rivers_and_lakes,Natural river overflow; no urban street.
+P3P_QUEUE_0039,F10K_POS_02276,Flood10k/flooded/Flooding2238.jpg,not_applicable,flood,high,human_01,,natural_rivers_and_lakes,Coastal marine environment; excluded under review rules.
+P3P_QUEUE_0042,F10K_POS_01656,Flood10k/flooded/Flooding1680.jpg,not_applicable,flood,high,human_01,,natural_rivers_and_lakes,Natural wetland / river water body.
+P3P_QUEUE_0045,F10K_POS_02867,Flood10k/flooded/Flooding2770.jpg,not_applicable,flood,high,human_01,,natural_rivers_and_lakes,Natural lake water body.
+P3P_QUEUE_0046,F10K_POS_03313,Flood10k/flooded/Flooding524.jpg,not_applicable,flood,high,human_01,,natural_rivers_and_lakes,Natural river course.
+P3P_QUEUE_0050,F10K_POS_03438,Flood10k/flooded/Flooding64.jpg,not_applicable,flood,high,human_01,,natural_rivers_and_lakes,Coastal water surge; excluded under review rules.
+P3P_QUEUE_0051,F10K_POS_00902,Flood10k/flooded/DUvBSY9X0AEItNy.jpg,not_applicable,water_accumulation,high,human_01,,dams_reservoirs_and_water_bodies,Marine harbor pier; hydraulic civil infrastructure.
+P3P_QUEUE_0052,F10K_POS_03938,Flood10k/flooded/image_15.jpg,not_applicable,flood,high,human_01,,dams_reservoirs_and_water_bodies,Hydroelectric / civil dam structure.
+P3P_QUEUE_0054,F10K_POS_03691,Flood10k/flooded/Flooding885.jpg,not_applicable,flood,high,human_01,,dams_reservoirs_and_water_bodies,Port dock infrastructure.
+P3P_QUEUE_0055,F10K_POS_00678,Flood10k/flooded/DTBO3ogXUAEwxZW.jpg,not_applicable,water_accumulation,high,human_01,,dams_reservoirs_and_water_bodies,Marine jetty and breakwater.
+P3P_QUEUE_0056,F10K_POS_00317,Flood10k/flooded/DS3UPuLWAAE7963.jpg,not_applicable,flood,high,human_01,,dams_reservoirs_and_water_bodies,Marina boat dock.
+P3P_QUEUE_0058,F10K_POS_00741,Flood10k/flooded/DTHl6J2WkAIb4ct.jpg,not_applicable,flood,high,human_01,,dams_reservoirs_and_water_bodies,Harbor pilings and dock.
+P3P_QUEUE_0059,F10K_POS_04221,Flood10k/flooded/image_405.jpg,not_applicable,flood,high,human_01,,dams_reservoirs_and_water_bodies,Civil reservoir gate.
+P3P_QUEUE_0061,F10K_POS_02355,Flood10k/flooded/Flooding231.jpg,not_applicable,flood,high,human_01,,aerial_or_satellite_imagery,Overhead aerial perspective; lacks eye-level horizon.
+P3P_QUEUE_0062,F10K_POS_02437,Flood10k/flooded/Flooding2384.jpg,not_applicable,flood,high,human_01,,aerial_or_satellite_imagery,Aerial flight view; excluded under review rules.
+P3P_QUEUE_0063,F10K_POS_01343,Flood10k/flooded/Flooding1397.jpg,not_applicable,flood,high,human_01,,indoor_scenes,Interior building flood (desk/office); excluded under review rules.
+P3P_QUEUE_0064,F10K_POS_02151,Flood10k/flooded/Flooding2125.jpg,not_applicable,water_accumulation,high,human_01,,graphics_screenshots_news_collages,Broadcast news graphic overlay with text banners.
+P3P_QUEUE_0065,F10K_POS_03693,Flood10k/flooded/Flooding894.jpg,not_applicable,water_accumulation,high,human_01,,graphics_screenshots_news_collages,Weather warning map with graphic symbols.
+P3P_QUEUE_0066,F10K_POS_03079,Flood10k/flooded/Flooding302.jpg,not_applicable,water_accumulation,high,human_01,,graphics_screenshots_news_collages,Television broadcast screen capture.
+P3P_QUEUE_0067,F10K_POS_01161,Flood10k/flooded/Flooding123.jpg,not_applicable,flood,high,human_01,,graphics_screenshots_news_collages,News graphic with headline banner.
+P3P_QUEUE_0069,F10K_POS_02962,Flood10k/flooded/Flooding2856.jpg,not_applicable,water_accumulation,high,human_01,,graphics_screenshots_news_collages,Online news article screenshot with text.
+P3P_QUEUE_0070,F10K_POS_01552,Flood10k/flooded/Flooding1586.jpg,not_applicable,water_accumulation,high,human_01,,graphics_screenshots_news_collages,Television news split-screen capture.
+P3P_QUEUE_0071,F10K_POS_02039,Flood10k/flooded/Flooding2024.jpg,not_applicable,flood,high,human_01,,graphics_screenshots_news_collages,Graphic poster with digital typography.
+P3P_QUEUE_0072,F10K_POS_00617,Flood10k/flooded/DSyjMEpX0AIuaJc.jpg,not_applicable,water_accumulation,high,human_01,,graphics_screenshots_news_collages,Television news screenshot with chyron.
+P3P_QUEUE_0073,F10K_POS_04858,Flood10k/flooded/images585.jpg,not_applicable,flood,high,human_01,,graphics_screenshots_news_collages,Social media screenshot with interface borders.
+P3P_QUEUE_0074,F10K_POS_04451,Flood10k/flooded/images215.jpg,not_applicable,flood,high,human_01,,irrelevant_or_uncertain_images,Macro close-up of water sports paddle; irrelevant.
+P3P_QUEUE_0076,F10K_POS_03551,Flood10k/flooded/Flooding741.jpg,no_flood,water_accumulation,high,human_01,,irrelevant_or_uncertain_images,Traffic light in heavy rainfall; zero street flood inundation visible.
+P3P_QUEUE_0077,F10K_POS_04718,Flood10k/flooded/images457.jpg,uncertain,water_accumulation,high,human_01,,irrelevant_or_uncertain_images,Heavily blurred scene; unidentifiable water boundaries.
+P3P_QUEUE_0080,F10K_POS_03228,Flood10k/flooded/Flooding445.jpg,not_applicable,water_accumulation,high,human_01,,irrelevant_or_uncertain_images,Irrelevant sports equipment on water.
+P3P_QUEUE_0082,F10K_POS_01319,Flood10k/flooded/Flooding1372.jpg,not_applicable,water_accumulation,high,human_01,,irrelevant_or_uncertain_images,Monument in ornamental pond; irrelevant.
+P3P_QUEUE_0083,F10K_POS_04458,Flood10k/flooded/images221.jpg,not_applicable,flood,high,human_01,,irrelevant_or_uncertain_images,Macro animal photography in water; irrelevant.

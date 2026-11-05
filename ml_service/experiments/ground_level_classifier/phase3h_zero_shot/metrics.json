@@ -1,0 +1,81 @@
+{
+  "experiment_name": "phase3h_frozen_model_zero_shot_flood10k",
+  "checkpoint_sha256": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+  "dataset_evaluated": "Flood10K Clean Training Candidates",
+  "candidate_manifest_path": "D:\\Climate_Witness_Rev2\\datasets\\processed\\ground_level\\flood10k\\candidate_manifest.csv",
+  "total_evaluated_samples": 9396,
+  "execution_timestamp": "2026-11-04 01:32:41",
+  "total_inference_time_seconds": 50.43,
+  "overall_metrics": {
+    "total_samples": 9396,
+    "accuracy": 0.6141975308641975,
+    "macro_precision": 0.6861005919871355,
+    "macro_recall": 0.59146150370075,
+    "macro_f1": 0.545143722658194,
+    "roc_auc": 0.8028441786689967,
+    "confusion_matrix": {
+      "class_order": [
+        "normal (0)",
+        "flooded (1)"
+      ],
+      "matrix": [
+        [
+          1055,
+          3339
+        ],
+        [
+          286,
+          4716
+        ]
+      ],
+      "true_negatives": 1055,
+      "false_positives": 3339,
+      "false_negatives": 286,
+      "true_positives": 4716
+    },
+    "class_metrics": {
+      "normal": {
+        "class_id": 0,
+        "support": 4394,
+        "precision": 0.7867263236390754,
+        "recall": 0.2401001365498407,
+        "f1": 0.36791630340017434
+      },
+      "flooded": {
+        "class_id": 1,
+        "support": 5002,
+        "precision": 0.5854748603351956,
+        "recall": 0.9428228708516594,
+        "f1": 0.7223711419162137
+      }
+    }
+  },
+  "prediction_distribution": {
+    "predicted_flooded": 8055,
+    "predicted_flooded_pct": 85.73,
+    "predicted_normal": 1341,
+    "predicted_normal_pct": 14.27
+  },
+  "score_distribution": {
+    "mean": 0.8460218700044659,
+    "min": 7.152557373046875e-07,
+    "max": 1.0,
+    "p10": 0.27099609375,
+    "p25": 0.884765625,
+    "p50_median": 0.9990234375,
+    "p75": 1.0,
+    "p90": 1.0,
+    "histogram_10_bins": {
+      "0.0-0.1": 579,
+      "0.1-0.2": 233,
+      "0.2-0.3": 176,
+      "0.3-0.4": 173,
+      "0.4-0.5": 178,
+      "0.5-0.6": 188,
+      "0.6-0.7": 218,
+      "0.7-0.8": 263,
+      "0.8-0.9": 415,
+      "0.9-1.0": 6973
+    }
+  }
+}

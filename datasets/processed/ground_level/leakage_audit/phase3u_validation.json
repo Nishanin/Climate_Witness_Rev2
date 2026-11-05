@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-11-05T06:53:45.586410+00:00",
+  "phase": "Phase 3U",
+  "overall_verdict": "PASS \u2014 ZERO LEAKAGE VERIFIED",
+  "verdict_rationale": "Group-aware splitting verified across all partitions; zero cross-dataset or temporal sequence leakage detected; baseline test set and baseline model checkpoint preserved untouched.",
+  "integrity_checks": [
+    {
+      "check_id": "CHK_01_ZERO_TRAIN_TEST_GROUP_LEAKAGE",
+      "description": "Zero group IDs shared between train_v2 and test splits",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_02_ZERO_CROSS_DATASET_OVERLAP",
+      "description": "Zero SHA-256 overlap between AlleyFloodNet, Flood10K, and ACDC",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_03_BASELINE_TEST_PRESERVED",
+      "description": "AlleyFloodNet official test split sample count matches exactly 167",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_04_BASELINE_MODEL_UNTOUCHED",
+      "description": "Baseline checkpoint best_model.pth SHA-256 matches bb5c65dd2c25d687...",
+      "passed": true
+    }
+  ]
+}

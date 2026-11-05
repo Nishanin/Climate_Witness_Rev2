@@ -1,0 +1,9 @@
+stratum_name,total_samples,human_reviewed,pending,agreed_count,disagreed_count,agreement_rate,human_flood_count,human_water_accumulation_count,human_no_flood_count,human_uncertain_count,human_not_applicable_count,dominant_human_label,dominant_ai_label
+aerial_or_satellite_imagery,2,2,0,0,2,0.00%,2,0,0,0,0,flood,not_applicable
+dams_reservoirs_and_water_bodies,10,10,0,3,7,30.00%,5,2,0,0,3,flood,not_applicable
+graphics_screenshots_news_collages,10,10,0,1,9,10.00%,3,6,0,0,1,water_accumulation,not_applicable
+ground_level_localized_street_inundation,15,15,0,5,10,33.33%,9,5,1,0,0,flood,water_accumulation
+ground_level_urban_street_flooding,20,20,0,15,5,75.00%,14,3,1,0,2,flood,flood
+indoor_scenes,1,1,0,0,1,0.00%,1,0,0,0,0,flood,not_applicable
+irrelevant_or_uncertain_images,10,10,0,4,6,40.00%,2,5,0,1,2,water_accumulation,not_applicable
+natural_rivers_and_lakes,15,15,0,7,8,46.67%,6,2,0,0,7,not_applicable,not_applicable

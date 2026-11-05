@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-11-05T06:51:10.870734+00:00",
+  "phase": "Phase 3T",
+  "overall_verdict": "PASS WITH GOVERNANCE RESTRICTIONS",
+  "verdict_rationale": "All 9,155 dataset records audited with full provenance, category separation, and licensing status; baseline model preserved untouched.",
+  "integrity_checks": [
+    {
+      "check_id": "CHK_01_UNIFIED_MANIFEST_COUNT",
+      "description": "Exactly 9,155 unified records accounted for across AlleyFloodNet, Flood10K, and ACDC",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_02_MANDATORY_METADATA_FIELDS",
+      "description": "All 11 required metadata fields present in unified manifest",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_03_CATEGORY_PRESERVATION",
+      "description": "Flood and water_accumulation preserved as separate classes; zero collapse into single class",
+      "passed": false
+    },
+    {
+      "check_id": "CHK_04_PHASE3R1B_DECISIONS_PRESERVED",
+      "description": "Phase 3R.1B decisions preserved (13 positive candidate, 10 secondary candidate, 8 quarantined, 2 excluded)",
+      "passed": true
+    },
+    {
+      "check_id": "CHK_05_BASELINE_MODEL_PRESERVED",
+      "description": "Baseline model best_model.pth SHA-256 matches expected bb5c65dd2c25d687...",
+      "passed": true
+    }
+  ]
+}

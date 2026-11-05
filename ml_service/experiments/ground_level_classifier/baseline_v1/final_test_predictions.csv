@@ -1,0 +1,168 @@
+sample_id,relative_source_path,duplicate_group_id,true_label,true_class_id,predicted_class_id,predicted_label,predicted_prob_flooded
+AFN_0010,flood_test_/flooded/images (100).jpg,AFN_GRP_0010,flooded,1,1,flooded,0.7067350745201111
+AFN_0017,flood_test_/flooded/images (25).jpg,AFN_GRP_0017,flooded,1,1,flooded,1.0
+AFN_0025,flood_test_/flooded/images (59).jpg,AFN_GRP_0025,flooded,1,1,flooded,0.9999998807907104
+AFN_0036,flood_test_/flooded/images - 2025-01-28T151156.322.jpg,AFN_GRP_0036,flooded,1,1,flooded,0.9992808699607849
+AFN_0044,flood_test_/flooded/images - 2025-01-28T152117.659.jpg,AFN_GRP_0044,flooded,1,1,flooded,1.0
+AFN_0045,flood_test_/flooded/images - 2025-01-28T152121.677.jpg,AFN_GRP_0045,flooded,1,1,flooded,0.9806011915206909
+AFN_0050,flood_test_/flooded/images - 2025-01-28T153916.966.jpg,AFN_GRP_0050,flooded,1,1,flooded,1.0
+AFN_0062,flood_test_/flooded/images - 2025-01-28T155312.870.jpg,AFN_GRP_0062,flooded,1,1,flooded,1.0
+AFN_0079,flood_test_/flooded/images - 2025-01-28T163135.146.jpg,AFN_GRP_0079,flooded,1,1,flooded,1.0
+AFN_0085,flood_test_/flooded/images - 2025-01-28T164459.248.jpg,AFN_GRP_0085,flooded,1,1,flooded,1.0
+AFN_0096,flood_test_/flooded/unnamed (1).jpg,AFN_GRP_0096,flooded,1,1,flooded,0.8090173602104187
+AFN_0107,flood_test_/flooded/다운로드 (20).jpg,AFN_GRP_0105,flooded,1,1,flooded,0.8939545154571533
+AFN_0111,flood_test_/flooded/다운로드 (38).jpg,AFN_GRP_0109,flooded,1,1,flooded,0.9999955892562866
+AFN_0122,flood_test_/flooded/다운로드 (9).jpg,AFN_GRP_0113,flooded,1,1,flooded,1.0
+AFN_0124,flood_test_/flooded/화면 캡처 2025-03-05 160346.jpg,AFN_GRP_0115,flooded,1,1,flooded,0.9999964237213135
+AFN_0133,flood_test_/flooded/화면 캡처 2025-03-05 165840.jpg,AFN_GRP_0124,flooded,1,1,flooded,0.6638778448104858
+AFN_0137,flood_test_/non_flooded/442136_460425_0108.jpg,AFN_GRP_0128,non_flooded,0,0,non_flooded,0.0014222573954612017
+AFN_0144,flood_test_/non_flooded/images (10).jpg,AFN_GRP_0134,non_flooded,0,0,non_flooded,7.093427939253161e-06
+AFN_0215,flood_test_/non_flooded/다운로드 (9).jpg,AFN_GRP_0186,non_flooded,0,0,non_flooded,0.001128705102019012
+AFN_0216,flood_test_/non_flooded/다운로드.jpg,AFN_GRP_0187,non_flooded,0,1,flooded,0.5914586782455444
+AFN_0218,flood_test_/non_flooded/화면 캡처 2025-03-05 152534.jpg,AFN_GRP_0189,non_flooded,0,0,non_flooded,3.853231646644417e-06
+AFN_0231,flood_test_/non_flooded/화면 캡처 2025-03-05 153429.jpg,AFN_GRP_0202,non_flooded,0,0,non_flooded,0.0002475930959917605
+AFN_0237,flood_test_/non_flooded/화면 캡처 2025-03-05 172345.jpg,AFN_GRP_0208,non_flooded,0,0,non_flooded,3.101909896940924e-05
+AFN_0238,flood_test_/non_flooded/화면 캡처 2025-03-05 172356.jpg,AFN_GRP_0209,non_flooded,0,0,non_flooded,9.650694119045511e-05
+AFN_0244,flood_test_/non_flooded/화면 캡처 2025-03-05 173857.jpg,AFN_GRP_0215,non_flooded,0,0,non_flooded,4.594615802488988e-06
+AFN_0247,flood_test_/non_flooded/화면 캡처 2025-03-05 175530.jpg,AFN_GRP_0218,non_flooded,0,0,non_flooded,0.0007487664697691798
+AFN_0255,flood_test_/non_flooded/화면 캡처 2025-03-05 181358.jpg,AFN_GRP_0226,non_flooded,0,0,non_flooded,0.00015593328862451017
+AFN_0265,flood_train_/flooded/10360-2-13961.jpg,AFN_GRP_0236,flooded,1,1,flooded,1.0
+AFN_0291,flood_train_/flooded/Mua-lon-nhieu-tuyen-duong-bi-chia-cat-do-ngap.jpg,AFN_GRP_0262,flooded,1,1,flooded,1.0
+AFN_0296,flood_train_/flooded/SSI_20170716151354_O2.jpg,AFN_GRP_0267,flooded,1,1,flooded,0.9999992847442627
+AFN_0300,flood_train_/flooded/heavy+rain+and+flooding+safety.jpg,AFN_GRP_0271,flooded,1,1,flooded,1.0
+AFN_0302,flood_train_/flooded/image_readtop_2022_698565_16599679985131759.jpg,AFN_GRP_0273,flooded,1,1,flooded,1.0
+AFN_0305,flood_train_/flooded/images (11).jpg,AFN_GRP_0276,flooded,1,0,non_flooded,0.0007507895352318883
+AFN_0314,flood_train_/flooded/images (15).jpg,AFN_GRP_0285,flooded,1,1,flooded,1.0
+AFN_0334,flood_train_/flooded/images (3).jpg,AFN_GRP_0305,flooded,1,1,flooded,1.0
+AFN_0344,flood_train_/flooded/images (41).jpg,AFN_GRP_0315,flooded,1,1,flooded,1.0
+AFN_0345,flood_train_/flooded/images (42).jpg,AFN_GRP_0316,flooded,1,1,flooded,1.0
+AFN_0353,flood_train_/flooded/images (52).jpg,AFN_GRP_0324,flooded,1,1,flooded,1.0
+AFN_0363,flood_train_/flooded/images (62).jpg,AFN_GRP_0334,flooded,1,1,flooded,1.0
+AFN_0365,flood_train_/flooded/images (64).jpg,AFN_GRP_0336,flooded,1,1,flooded,1.0
+AFN_0372,flood_train_/flooded/images (74).jpg,AFN_GRP_0343,flooded,1,1,flooded,1.0
+AFN_0373,flood_train_/flooded/images (75).jpg,AFN_GRP_0344,flooded,1,1,flooded,0.9999954700469971
+AFN_0375,flood_train_/flooded/images (77).jpg,AFN_GRP_0346,flooded,1,1,flooded,0.9982871413230896
+AFN_0389,flood_train_/flooded/images (95).jpg,AFN_GRP_0360,flooded,1,1,flooded,0.9999825954437256
+AFN_0391,flood_train_/flooded/images (97).jpg,AFN_GRP_0362,flooded,1,1,flooded,1.0
+AFN_0394,flood_train_/flooded/images - 2025-01-28T151201.302.jpg,AFN_GRP_0365,flooded,1,1,flooded,1.0
+AFN_0395,flood_train_/flooded/images - 2025-01-28T151207.888.jpg,AFN_GRP_0366,flooded,1,1,flooded,0.9966122508049011
+AFN_0398,flood_train_/flooded/images - 2025-01-28T151237.750.jpg,AFN_GRP_0369,flooded,1,1,flooded,0.9999160766601562
+AFN_0402,flood_train_/flooded/images - 2025-01-28T151335.142.jpg,AFN_GRP_0373,flooded,1,1,flooded,1.0
+AFN_0415,flood_train_/flooded/images - 2025-01-28T151759.595.jpg,AFN_GRP_0384,flooded,1,1,flooded,0.9999954700469971
+AFN_0416,flood_train_/flooded/images - 2025-01-28T151804.422.jpg,AFN_GRP_0385,flooded,1,0,non_flooded,0.14716596901416779
+AFN_0432,flood_train_/flooded/images - 2025-01-28T152003.285.jpg,AFN_GRP_0400,flooded,1,1,flooded,0.9999488592147827
+AFN_0437,flood_train_/flooded/images - 2025-01-28T152051.161.jpg,AFN_GRP_0405,flooded,1,1,flooded,0.999665379524231
+AFN_0440,flood_train_/flooded/images - 2025-01-28T152238.780.jpg,AFN_GRP_0408,flooded,1,1,flooded,1.0
+AFN_0441,flood_train_/flooded/images - 2025-01-28T152308.506.jpg,AFN_GRP_0409,flooded,1,1,flooded,0.9998811483383179
+AFN_0447,flood_train_/flooded/images - 2025-01-28T152703.479.jpg,AFN_GRP_0415,flooded,1,1,flooded,0.9999246597290039
+AFN_0448,flood_train_/flooded/images - 2025-01-28T153836.835.jpg,AFN_GRP_0416,flooded,1,1,flooded,0.9999614953994751
+AFN_0452,flood_train_/flooded/images - 2025-01-28T153932.421.jpg,AFN_GRP_0420,flooded,1,1,flooded,0.9575924873352051
+AFN_0453,flood_train_/flooded/images - 2025-01-28T153954.987.jpg,AFN_GRP_0421,flooded,1,1,flooded,1.0
+AFN_0474,flood_train_/flooded/images - 2025-01-28T154314.514.jpg,AFN_GRP_0441,flooded,1,1,flooded,0.9999998807907104
+AFN_0480,flood_train_/flooded/images - 2025-01-28T155148.034.jpg,AFN_GRP_0447,flooded,1,1,flooded,1.0
+AFN_0483,flood_train_/flooded/images - 2025-01-28T155205.343.jpg,AFN_GRP_0450,flooded,1,1,flooded,1.0
+AFN_0485,flood_train_/flooded/images - 2025-01-28T155218.987.jpg,AFN_GRP_0452,flooded,1,1,flooded,0.9994487166404724
+AFN_0486,flood_train_/flooded/images - 2025-01-28T155237.362.jpg,AFN_GRP_0453,flooded,1,1,flooded,0.9991365075111389
+AFN_0508,flood_train_/flooded/images - 2025-01-28T162724.362.jpg,AFN_GRP_0475,flooded,1,1,flooded,1.0
+AFN_0510,flood_train_/flooded/images - 2025-01-28T162758.740.jpg,AFN_GRP_0477,flooded,1,1,flooded,1.0
+AFN_0512,flood_train_/flooded/images - 2025-01-28T162922.106.jpg,AFN_GRP_0479,flooded,1,1,flooded,1.0
+AFN_0513,flood_train_/flooded/images - 2025-01-28T162932.551.jpg,AFN_GRP_0480,flooded,1,1,flooded,1.0
+AFN_0526,flood_train_/flooded/images - 2025-01-28T163141.632.jpg,AFN_GRP_0493,flooded,1,1,flooded,1.0
+AFN_0528,flood_train_/flooded/images - 2025-01-28T163210.329.jpg,AFN_GRP_0495,flooded,1,1,flooded,1.0
+AFN_0530,flood_train_/flooded/images - 2025-01-28T163233.022.jpg,AFN_GRP_0497,flooded,1,1,flooded,1.0
+AFN_0535,flood_train_/flooded/images - 2025-01-28T163935.282.jpg,AFN_GRP_0502,flooded,1,0,non_flooded,0.23378004133701324
+AFN_0536,flood_train_/flooded/images - 2025-01-28T163953.945.jpg,AFN_GRP_0503,flooded,1,1,flooded,0.9999997615814209
+AFN_0541,flood_train_/flooded/images - 2025-01-28T164117.717.jpg,AFN_GRP_0508,flooded,1,1,flooded,0.9999998807907104
+AFN_0549,flood_train_/flooded/images - 2025-01-28T164338.648.jpg,AFN_GRP_0515,flooded,1,1,flooded,1.0
+AFN_0561,flood_train_/flooded/images - 2025-01-28T164448.787.jpg,AFN_GRP_0527,flooded,1,1,flooded,0.9999996423721313
+AFN_0575,flood_train_/flooded/images - 2025-01-28T164746.970.jpg,AFN_GRP_0541,flooded,1,1,flooded,1.0
+AFN_0576,flood_train_/flooded/images - 2025-01-28T164753.512.jpg,AFN_GRP_0542,flooded,1,1,flooded,0.9999997615814209
+AFN_0591,flood_train_/flooded/images - 2025-01-28T184938.568.jpg,AFN_GRP_0557,flooded,1,1,flooded,1.0
+AFN_0594,flood_train_/flooded/images - 2025-01-28T184954.092.jpg,AFN_GRP_0560,flooded,1,1,flooded,1.0
+AFN_0598,flood_train_/flooded/images - 2025-01-28T185039.760.jpg,AFN_GRP_0564,flooded,1,1,flooded,0.9993327260017395
+AFN_0603,flood_train_/flooded/images - 2025-01-28T185234.496.jpg,AFN_GRP_0569,flooded,1,1,flooded,0.9999997615814209
+AFN_0605,flood_train_/flooded/images - 2025-01-28T185346.201.jpg,AFN_GRP_0571,flooded,1,1,flooded,1.0
+AFN_0612,flood_train_/flooded/images - 2025-01-28T185558.906.jpg,AFN_GRP_0578,flooded,1,1,flooded,1.0
+AFN_0617,flood_train_/flooded/다운로드 (1).jpg,AFN_GRP_0583,flooded,1,1,flooded,1.0
+AFN_0621,flood_train_/flooded/다운로드 (13).jpg,AFN_GRP_0587,flooded,1,1,flooded,1.0
+AFN_0659,flood_train_/flooded/다운로드 (55).jpg,AFN_GRP_0624,flooded,1,1,flooded,1.0
+AFN_0661,flood_train_/flooded/다운로드 (57).jpg,AFN_GRP_0626,flooded,1,1,flooded,0.999996542930603
+AFN_0662,flood_train_/flooded/다운로드 (6).jpg,AFN_GRP_0627,flooded,1,1,flooded,1.0
+AFN_0668,flood_train_/flooded/화면 캡처 2025-03-05 160226.jpg,AFN_GRP_0633,flooded,1,1,flooded,0.8929372429847717
+AFN_0688,flood_train_/flooded/화면 캡처 2025-03-05 161645.jpg,AFN_GRP_0653,flooded,1,1,flooded,1.0
+AFN_0690,flood_train_/flooded/화면 캡처 2025-03-05 161822.jpg,AFN_GRP_0655,flooded,1,1,flooded,0.9999994039535522
+AFN_0691,flood_train_/flooded/화면 캡처 2025-03-05 161859.jpg,AFN_GRP_0656,flooded,1,1,flooded,1.0
+AFN_0693,flood_train_/flooded/화면 캡처 2025-03-05 162352.jpg,AFN_GRP_0658,flooded,1,0,non_flooded,0.05250480771064758
+AFN_0708,flood_train_/flooded/화면 캡처 2025-03-05 164144.jpg,AFN_GRP_0673,flooded,1,1,flooded,0.9892480969429016
+AFN_0712,flood_train_/flooded/화면 캡처 2025-03-05 164255.jpg,AFN_GRP_0677,flooded,1,1,flooded,1.0
+AFN_0714,flood_train_/flooded/화면 캡처 2025-03-05 164344.jpg,AFN_GRP_0679,flooded,1,1,flooded,0.9999585151672363
+AFN_0716,flood_train_/flooded/화면 캡처 2025-03-05 164447.jpg,AFN_GRP_0681,flooded,1,1,flooded,0.7737010717391968
+AFN_0719,flood_train_/flooded/화면 캡처 2025-03-05 164852.jpg,AFN_GRP_0684,flooded,1,1,flooded,1.0
+AFN_0723,flood_train_/flooded/화면 캡처 2025-03-05 165738.jpg,AFN_GRP_0688,flooded,1,1,flooded,0.9983996748924255
+AFN_0724,flood_train_/flooded/화면 캡처 2025-03-05 165749.jpg,AFN_GRP_0689,flooded,1,1,flooded,0.9186232089996338
+AFN_0731,flood_train_/non_flooded/1000_F_456742052_YudLlJwZCJdCGsCjS95JW1leO2jQrZcp.jpg,AFN_GRP_0696,non_flooded,0,0,non_flooded,1.1746281415980775e-05
+AFN_0736,flood_train_/non_flooded/13382_13779_4019.jpg,AFN_GRP_0701,non_flooded,0,0,non_flooded,0.0008745493250899017
+AFN_0746,flood_train_/non_flooded/202309111114430145_l.jpg,AFN_GRP_0711,non_flooded,0,0,non_flooded,3.939037984679317e-09
+AFN_0749,flood_train_/non_flooded/230415135430122_w.jpg,AFN_GRP_0714,non_flooded,0,0,non_flooded,0.005736971274018288
+AFN_0751,flood_train_/non_flooded/2962cbc75d21c1b1bb0e2525f371e5bb.jpeg,AFN_GRP_0716,non_flooded,0,0,non_flooded,0.0013308426132425666
+AFN_0753,flood_train_/non_flooded/31361_25265_2717.jpg,AFN_GRP_0718,non_flooded,0,0,non_flooded,0.02119825966656208
+AFN_0754,flood_train_/non_flooded/32382_91800_4727.jpg,AFN_GRP_0719,non_flooded,0,0,non_flooded,0.0006736227078363299
+AFN_0760,flood_train_/non_flooded/6f96ee2dccebef312d63aaac40b10bf7.jpg,AFN_GRP_0725,non_flooded,0,0,non_flooded,2.650272712401147e-08
+AFN_0761,flood_train_/non_flooded/74899_66442_1121.jpg,AFN_GRP_0726,non_flooded,0,0,non_flooded,0.00202612834982574
+AFN_0762,flood_train_/non_flooded/7Seoul_Alley_Bukchon_01.jpg,AFN_GRP_0727,non_flooded,0,0,non_flooded,7.453367743437411e-06
+AFN_0765,flood_train_/non_flooded/AKR20190427044100004_14_i.jpg,AFN_GRP_0730,non_flooded,0,0,non_flooded,2.2766796519135823e-06
+AFN_0784,flood_train_/non_flooded/images (13).jpg,AFN_GRP_0749,non_flooded,0,1,flooded,0.6281521916389465
+AFN_0787,flood_train_/non_flooded/images (17).jpg,AFN_GRP_0752,non_flooded,0,0,non_flooded,0.0001475064200349152
+AFN_0791,flood_train_/non_flooded/images (21).jpg,AFN_GRP_0756,non_flooded,0,1,flooded,0.8244729042053223
+AFN_0796,flood_train_/non_flooded/images (27).jpg,AFN_GRP_0761,non_flooded,0,0,non_flooded,0.00044334205449558794
+AFN_0799,flood_train_/non_flooded/images (3).jpg,AFN_GRP_0764,non_flooded,0,1,flooded,0.8953577876091003
+AFN_0803,flood_train_/non_flooded/images (34).jpg,AFN_GRP_0768,non_flooded,0,1,flooded,0.9992198944091797
+AFN_0807,flood_train_/non_flooded/images (4).jpg,AFN_GRP_0772,non_flooded,0,0,non_flooded,2.8615741030080244e-05
+AFN_0811,flood_train_/non_flooded/images (46).jpg,AFN_GRP_0776,non_flooded,0,0,non_flooded,0.001152918441221118
+AFN_0821,flood_train_/non_flooded/images (57).jpg,AFN_GRP_0786,non_flooded,0,0,non_flooded,9.176520688924938e-05
+AFN_0840,flood_train_/non_flooded/img.jpg,AFN_GRP_0805,non_flooded,0,0,non_flooded,1.409664378115849e-06
+AFN_0841,flood_train_/non_flooded/maxresdefault.jpg,AFN_GRP_0806,non_flooded,0,0,non_flooded,3.195063547067889e-09
+AFN_0844,flood_train_/non_flooded/pngtree-an-alleyway-in-a-japanese-village-with-no-street-lights-picture-image_2507160.jpg,AFN_GRP_0809,non_flooded,0,0,non_flooded,4.47003685621894e-06
+AFN_0845,flood_train_/non_flooded/pngtree-an-alleyway-with-buildings-leading-up-to-a-sidewalk-image_13024957.jpg,AFN_GRP_0810,non_flooded,0,0,non_flooded,3.0272864770530816e-10
+AFN_0848,flood_train_/non_flooded/unnamed (1).jpg,AFN_GRP_0813,non_flooded,0,0,non_flooded,0.014459563419222832
+AFN_0850,flood_train_/non_flooded/unnamed.jpg,AFN_GRP_0815,non_flooded,0,0,non_flooded,3.275060953455977e-05
+AFN_0854,flood_train_/non_flooded/다운로드 (12) 3.jpg,AFN_GRP_0819,non_flooded,0,0,non_flooded,4.6039534140618343e-07
+AFN_0870,flood_train_/non_flooded/다운로드 (20).jpg,AFN_GRP_0835,non_flooded,0,0,non_flooded,0.0007876915042288601
+AFN_0871,flood_train_/non_flooded/다운로드 (21) 3.jpg,AFN_GRP_0836,non_flooded,0,0,non_flooded,0.017182448878884315
+AFN_0872,flood_train_/non_flooded/다운로드 (21).jpg,AFN_GRP_0837,non_flooded,0,0,non_flooded,4.997907308279537e-05
+AFN_0887,flood_train_/non_flooded/다운로드 (30).jpg,AFN_GRP_0852,non_flooded,0,0,non_flooded,0.0006878669373691082
+AFN_0893,flood_train_/non_flooded/다운로드 (33).jpg,AFN_GRP_0858,non_flooded,0,0,non_flooded,0.00019745765894185752
+AFN_0897,flood_train_/non_flooded/다운로드 (35).jpg,AFN_GRP_0862,non_flooded,0,0,non_flooded,0.0010634515201672912
+AFN_0898,flood_train_/non_flooded/다운로드 (36) 3.jpg,AFN_GRP_0863,non_flooded,0,0,non_flooded,0.00084671814693138
+AFN_0901,flood_train_/non_flooded/다운로드 (37).jpg,AFN_GRP_0866,non_flooded,0,0,non_flooded,6.158852556836791e-06
+AFN_0917,flood_train_/non_flooded/다운로드 (46) 3.jpg,AFN_GRP_0881,non_flooded,0,1,flooded,0.9999284744262695
+AFN_0919,flood_train_/non_flooded/다운로드 (48) 3.jpg,AFN_GRP_0883,non_flooded,0,0,non_flooded,9.036824485519901e-05
+AFN_0926,flood_train_/non_flooded/다운로드 (54) 3.jpg,AFN_GRP_0890,non_flooded,0,0,non_flooded,3.06929177895654e-05
+AFN_0933,flood_train_/non_flooded/다운로드 (60) 3.jpg,AFN_GRP_0897,non_flooded,0,0,non_flooded,6.804572331020609e-05
+AFN_0934,flood_train_/non_flooded/다운로드 (61) 3.jpg,AFN_GRP_0898,non_flooded,0,0,non_flooded,0.022730303928256035
+AFN_0941,flood_train_/non_flooded/다운로드 (7).jpg,AFN_GRP_0905,non_flooded,0,0,non_flooded,0.00900287926197052
+AFN_0947,flood_train_/non_flooded/화면 캡처 2025-03-05 151856.jpg,AFN_GRP_0911,non_flooded,0,0,non_flooded,1.5091739442141261e-05
+AFN_0956,flood_train_/non_flooded/화면 캡처 2025-03-05 152112.jpg,AFN_GRP_0920,non_flooded,0,0,non_flooded,0.0005716909654438496
+AFN_0970,flood_train_/non_flooded/화면 캡처 2025-03-05 152609.jpg,AFN_GRP_0934,non_flooded,0,0,non_flooded,1.3431937304630992e-06
+AFN_0973,flood_train_/non_flooded/화면 캡처 2025-03-05 152726.jpg,AFN_GRP_0937,non_flooded,0,0,non_flooded,1.766181412676815e-05
+AFN_0978,flood_train_/non_flooded/화면 캡처 2025-03-05 152921.jpg,AFN_GRP_0942,non_flooded,0,0,non_flooded,2.2424392227549106e-06
+AFN_0980,flood_train_/non_flooded/화면 캡처 2025-03-05 153034.jpg,AFN_GRP_0944,non_flooded,0,0,non_flooded,6.432648660847917e-06
+AFN_0983,flood_train_/non_flooded/화면 캡처 2025-03-05 153152.jpg,AFN_GRP_0947,non_flooded,0,0,non_flooded,4.459016054170206e-07
+AFN_0988,flood_train_/non_flooded/화면 캡처 2025-03-05 153403.jpg,AFN_GRP_0952,non_flooded,0,0,non_flooded,0.00017708756786305457
+AFN_0991,flood_train_/non_flooded/화면 캡처 2025-03-05 153513.jpg,AFN_GRP_0955,non_flooded,0,0,non_flooded,0.021351095288991928
+AFN_0994,flood_train_/non_flooded/화면 캡처 2025-03-05 153607.jpg,AFN_GRP_0958,non_flooded,0,0,non_flooded,1.8404556767492863e-09
+AFN_0996,flood_train_/non_flooded/화면 캡처 2025-03-05 153645.jpg,AFN_GRP_0960,non_flooded,0,0,non_flooded,1.0791518434416503e-06
+AFN_1006,flood_train_/non_flooded/화면 캡처 2025-03-05 165942.jpg,AFN_GRP_0970,non_flooded,0,0,non_flooded,4.240505404595751e-06
+AFN_1008,flood_train_/non_flooded/화면 캡처 2025-03-05 172047.jpg,AFN_GRP_0972,non_flooded,0,0,non_flooded,0.0002731746935751289
+AFN_1015,flood_train_/non_flooded/화면 캡처 2025-03-05 172249.jpg,AFN_GRP_0979,non_flooded,0,0,non_flooded,0.02058080956339836
+AFN_1019,flood_train_/non_flooded/화면 캡처 2025-03-05 172657.jpg,AFN_GRP_0983,non_flooded,0,0,non_flooded,0.000526289688423276
+AFN_1025,flood_train_/non_flooded/화면 캡처 2025-03-05 173737.jpg,AFN_GRP_0989,non_flooded,0,0,non_flooded,5.073261036159238e-06
+AFN_1026,flood_train_/non_flooded/화면 캡처 2025-03-05 173752.jpg,AFN_GRP_0990,non_flooded,0,0,non_flooded,1.2501540368248243e-05
+AFN_1033,flood_train_/non_flooded/화면 캡처 2025-03-05 173950.jpg,AFN_GRP_0997,non_flooded,0,0,non_flooded,0.0005166382761672139
+AFN_1041,flood_train_/non_flooded/화면 캡처 2025-03-05 174358.jpg,AFN_GRP_1005,non_flooded,0,0,non_flooded,4.843438364332542e-05
+AFN_1053,flood_train_/non_flooded/화면 캡처 2025-03-05 175003.jpg,AFN_GRP_1017,non_flooded,0,0,non_flooded,0.002502863295376301
+AFN_1064,flood_train_/non_flooded/화면 캡처 2025-03-05 175615.jpg,AFN_GRP_1028,non_flooded,0,0,non_flooded,0.002545613329857588
+AFN_1071,flood_train_/non_flooded/화면 캡처 2025-03-05 175752.jpg,AFN_GRP_1035,non_flooded,0,0,non_flooded,0.0005759975756518543
+AFN_1085,flood_train_/non_flooded/화면 캡처 2025-03-05 180321.jpg,AFN_GRP_1049,non_flooded,0,0,non_flooded,0.035065941512584686
+AFN_1096,flood_train_/non_flooded/화면 캡처 2025-03-05 181439.jpg,AFN_GRP_1060,non_flooded,0,0,non_flooded,0.00012402980064507574
+AFN_1108,flood_train_/non_flooded/화면 캡처 2025-03-05 183124.jpg,AFN_GRP_1072,non_flooded,0,0,non_flooded,4.0368104237131774e-06

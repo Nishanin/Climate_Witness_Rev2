@@ -1,0 +1,122 @@
+{
+  "timestamp": "2026-11-03T19:22:44Z",
+  "device": "cuda",
+  "pipeline_status": "SMOKE_TEST_ONLY_DO_NOT_USE_FOR_MODEL_PERFORMANCE",
+  "steps": {
+    "environment": {
+      "pytorch_version": "2.6.0+cu124",
+      "cuda_available": true,
+      "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+      "vram_gb": 6.0
+    },
+    "data_loading": {
+      "train_samples": 8,
+      "train_class_counts": {
+        "flooded": 4,
+        "non_flooded": 4
+      },
+      "val_samples": 4,
+      "val_class_counts": {
+        "flooded": 2,
+        "non_flooded": 2
+      },
+      "test_samples": 4,
+      "test_class_counts": {
+        "flooded": 2,
+        "non_flooded": 2
+      },
+      "batch_shape": [
+        8,
+        3,
+        224,
+        224
+      ],
+      "zero_leakage_verified": true
+    },
+    "model_initialization": {
+      "model_name": "mobilenet_v3_large",
+      "pretrained_loaded": true,
+      "weights_source": "MobileNet_V3_Large_Weights.IMAGENET1K_V2",
+      "total_parameters": 4204594,
+      "trainable_parameters": 4204594,
+      "num_classes": 2
+    },
+    "forward_pass": {
+      "logits_shape": [
+        8,
+        2
+      ],
+      "nan_detected": false
+    },
+    "training_step": {
+      "initial_loss": 0.744476318359375,
+      "parameter_delta_norm": 0.05059625208377838,
+      "success": true
+    },
+    "validation_inference": {
+      "metrics": {
+        "total_samples": 4,
+        "threshold": 0.5,
+        "support": {
+          "non_flooded": 2,
+          "flooded": 2
+        },
+        "prediction_counts": {
+          "non_flooded": 3,
+          "flooded": 1
+        },
+        "accuracy": 0.25,
+        "precision": 0.0,
+        "recall": 0.0,
+        "macro_f1": 0.2,
+        "per_class_f1": {
+          "non_flooded": 0.4,
+          "flooded": 0.0
+        },
+        "per_class_precision": {
+          "non_flooded": 0.3333333333333333,
+          "flooded": 0.0
+        },
+        "per_class_recall": {
+          "non_flooded": 0.5,
+          "flooded": 0.0
+        },
+        "confusion_matrix": {
+          "tn": 1,
+          "fp": 1,
+          "fn": 2,
+          "tp": 0,
+          "class_order": [
+            "non_flooded (0)",
+            "flooded (1)"
+          ],
+          "matrix_2x2": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        },
+        "roc_auc": 0.5,
+        "loss": 0.7024959325790405
+      },
+      "predictions_count": 4,
+      "single_class_safety_verified": true
+    },
+    "checkpoint_integrity": {
+      "checkpoint_file": "smoke_test_checkpoint.pth",
+      "file_size_bytes": 50818178,
+      "state_dict_verified": true
+    },
+    "gpu_memory": {
+      "allocated_mb": 149.93,
+      "reserved_mb": 526.0,
+      "peak_allocated_mb": 383.21
+    }
+  },
+  "success": true
+}

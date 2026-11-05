@@ -1,0 +1,35 @@
+{
+  "dataset_name": "AlleyFloodNet",
+  "version": "1.0.0-group-aware",
+  "date_generated": "2026-11-04",
+  "random_seed": 42,
+  "strategy": "Stratified Group-Aware Deterministic Partitioning",
+  "grouping_criteria": "Exact SHA-256 duplicate closure + dHash Hamming distance == 0 connected components",
+  "total_images": 1110,
+  "total_groups": 1074,
+  "multi_node_duplicate_groups": 35,
+  "singletons": 1039,
+  "split_summary": {
+    "train": {
+      "images": 777,
+      "percentage": 70.0,
+      "groups": 741,
+      "flooded": 421,
+      "non_flooded": 356
+    },
+    "validation": {
+      "images": 166,
+      "percentage": 14.95,
+      "groups": 166,
+      "flooded": 90,
+      "non_flooded": 76
+    },
+    "test": {
+      "images": 167,
+      "percentage": 15.05,
+      "groups": 167,
+      "flooded": 90,
+      "non_flooded": 77
+    }
+  }
+}

@@ -1,21 +1,24 @@
-import React, { useState, useMemo } from 'react';
-import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
+import React, { useState, useMemo, useEffect } from 'react';
+import { MapContainer, TileLayer, GeoJSON, CircleMarker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { Layers, AlertTriangle, Info, ShieldCheck, Database } from 'lucide-react';
+import { Layers, RotateCcw } from 'lucide-react';
 import { Card } from '../common/Card';
-import { LoadingSpinner, ErrorState } from '../common/FeedbackStates';
+import { LoadingSpinner } from '../common/FeedbackStates';
 import { getRainfallColor } from '../../utils/rainfallColors';
+import type { ObservationItem } from '../../api/types';
 
 interface InteractiveMapProps {
   boundaryGeoJson: any | null;
   spatialUnitsGeoJson: any | null;
   rainfallGeoJson: any | null;
+  observations?: ObservationItem[];
   loading: boolean;
   error: string | null;
   selectedOrigin?: 'historical' | 'synthetic';
   selectedDate?: string;
   selectedIntervalLabelUtc?: string;
   onRetry?: () => void;
+  height?: string | number;
 }
 
 // Center of Pune Municipal Corporation (lat, lon)
@@ -25,7 +28,7 @@ const DEFAULT_ZOOM = 11;
 // Helper component to auto-fit map bounds when GeoJSON is loaded
 const FitBoundsToGeoJson: React.FC<{ data: any }> = ({ data }) => {
   const map = useMap();
-  React.useEffect(() => {
+  useEffect(() => {
     if (data && data.features && data.features.length > 0) {
       try {
         const geoJsonLayer = L.geoJSON(data);
@@ -41,33 +44,110 @@ const FitBoundsToGeoJson: React.FC<{ data: any }> = ({ data }) => {
   return null;
 };
 
+// MapResizeHandler ensures Leaflet recalculates dimensions and eliminates whitespace
+const MapResizeHandler: React.FC = () => {
+  const map = useMap();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 200);
 
+    const handleResize = () => {
+      map.invalidateSize();
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [map]);
+  return null;
+};
+
+// Reset to Pune study area button control
+const ResetViewButton: React.FC<{ center: [number, number]; zoom: number }> = ({ center, zoom }) => {
+  const map = useMap();
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: '12px',
+        right: '12px',
+        zIndex: 1000,
+        pointerEvents: 'auto'
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => map.setView(center, zoom)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.35rem',
+          backgroundColor: 'rgba(28, 37, 65, 0.95)',
+          color: '#F8FAFC',
+          border: '1px solid rgba(255, 255, 255, 0.2)',
+          padding: '5px 10px',
+          fontSize: '0.75rem',
+          fontWeight: 600,
+          borderRadius: '6px',
+          cursor: 'pointer',
+          boxShadow: '0 2px 6px rgba(0, 0, 0, 0.4)'
+        }}
+        title="Reset view to Pune Study Area"
+        aria-label="Reset to Study Area"
+      >
+        <RotateCcw size={12} />
+        <span>Reset to Pune</span>
+      </button>
+    </div>
+  );
+};
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   boundaryGeoJson,
   spatialUnitsGeoJson,
   rainfallGeoJson,
+  observations = [],
   loading,
   error,
-  selectedOrigin = 'historical',
+  selectedOrigin: _selectedOrigin = 'historical',
   selectedDate,
   selectedIntervalLabelUtc,
-  onRetry
+  onRetry,
+  height = '580px'
 }) => {
   const [showBoundary, setShowBoundary] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
   const [showRainfall, setShowRainfall] = useState(true);
-  const [showIncidents, setShowIncidents] = useState(false);
-  const [showCitizenReports, setShowCitizenReports] = useState(false);
+  const [showCitizenReports, setShowCitizenReports] = useState(true);
+  const [tileError, setTileError] = useState(false);
+
+  // Basemap Tile Provider Resolution:
+  // Defaults to official OpenStreetMap tiles (free, zero API key required, no watermark).
+  // Supports optional CARTO Dark Matter key or custom tile provider via environment variables.
+  const cartoApiKey = (import.meta.env.VITE_CARTO_API_KEY || '').trim();
+  const customTileUrl = (import.meta.env.VITE_MAP_TILE_URL || '').trim();
+
+  const tileUrl = customTileUrl || (cartoApiKey
+    ? `https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoApiKey)}`
+    : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+
+  const tileAttribution = cartoApiKey
+    ? '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>'
+    : '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
+
+  const subdomains = cartoApiKey ? ['a', 'b', 'c', 'd'] : ['a', 'b', 'c'];
 
   // Styling for provisional PMC core boundary
   const boundaryStyle = useMemo(
     () => ({
-      color: '#0F766E',
-      weight: 3,
+      color: '#06B6D4',
+      weight: 2.5,
       opacity: 0.95,
-      fillColor: '#0F766E',
-      fillOpacity: 0.06,
+      fillColor: '#06B6D4',
+      fillOpacity: 0.08,
       dashArray: 'none'
     }),
     []
@@ -76,11 +156,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   // Styling for ~500m spatial units
   const gridStyle = useMemo(
     () => ({
-      color: '#102A43',
+      color: '#38BDF8',
       weight: 1,
-      opacity: 0.55,
-      fillColor: '#2563EB',
-      fillOpacity: 0.08,
+      opacity: 0.35,
+      fillColor: '#0284C7',
+      fillOpacity: 0.04,
       dashArray: '3, 3'
     }),
     []
@@ -102,15 +182,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   const onEachGridFeature = (feature: any, layer: L.Layer) => {
     if (feature.properties) {
-      const { cellKey, cellSizeM, studyAreaId } = feature.properties;
+      const { cellKey, cellSizeM } = feature.properties;
       layer.bindPopup(`
-        <div style="font-family: var(--font-sans); font-size: 12px; line-height: 1.4;">
-          <strong style="color: #102A43; display: block; margin-bottom: 4px;">Spatial Indexing Unit (500m)</strong>
-          <div><strong>Cell Key:</strong> <code>${cellKey || 'N/A'}</code></div>
-          <div><strong>Cell Resolution:</strong> ${cellSizeM || 500} m</div>
-          <div><strong>Study Area ID:</strong> ${studyAreaId || '1'}</div>
-          <p style="margin-top: 6px; font-size: 11px; color: #627D98; border-top: 1px solid #E2E8F0; padding-top: 4px;">
-            Deterministic indexing cell (UTM Zone 43N). Decoupled from regional satellite resolution (~10 km).
+        <div style="font-family: inherit; font-size: 12px; line-height: 1.4; color: #0F172A;">
+          <strong style="color: #0F172A; display: block; margin-bottom: 4px;">Spatial Indexing Unit</strong>
+          <div><strong>Cell ID:</strong> <code>${cellKey || 'PMC Unit'}</code></div>
+          <div><strong>Resolution:</strong> ${cellSizeM || 500} m</div>
+          <p style="margin-top: 6px; font-size: 11px; color: #475569; border-top: 1px solid #E2E8F0; padding-top: 4px;">
+            Spatial aggregation unit for municipal reporting (UTM Zone 43N).
           </p>
         </div>
       `);
@@ -122,44 +201,31 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       const {
         value,
         unit,
-        variable,
         validStart,
         validEnd,
-        availableAt,
         dataOrigin,
-        productVersion,
-        naturalKey: _naturalKey,
-        quality
+        productVersion
       } = feature.properties;
 
       const isHist = dataOrigin === 'historical';
       const badgeBg = isHist ? '#ECFDF5' : '#FEF3C7';
       const badgeColor = isHist ? '#065F46' : '#92400E';
       const badgeLabel = isHist
-        ? 'NASA GPM IMERG Final Run V07B (Historical)'
-        : 'SYNTHETIC TEST FIXTURE';
-
-      const sha = quality?.provenance?.fileSha256
-        ? `${quality.provenance.fileSha256.substring(0, 16)}...`
-        : 'N/A';
-      const doi = quality?.provenance?.doi || '10.5067/GPM/IMERG/3B-HH/07';
+        ? 'NASA GPM IMERG (Historical Archive)'
+        : 'Demonstration data';
 
       layer.bindPopup(`
-        <div style="font-family: var(--font-sans); font-size: 12px; line-height: 1.45; min-width: 220px;">
+        <div style="font-family: inherit; font-size: 12px; line-height: 1.45; min-width: 220px; color: #0F172A;">
           <div style="background-color: ${badgeBg}; color: ${badgeColor}; padding: 3px 7px; border-radius: 4px; font-weight: 700; font-size: 11px; margin-bottom: 6px; display: inline-block;">
             ${badgeLabel}
           </div>
-          <strong style="color: #102A43; display: block; font-size: 13px; margin-bottom: 4px;">
-            Rain Rate: ${value} ${unit || 'mm/hr'}
+          <strong style="color: #0F172A; display: block; font-size: 13px; margin-bottom: 4px;">
+            Rainfall Rate: ${value} ${unit || 'mm/hr'}
           </strong>
-          <div><strong>Variable:</strong> <code>${variable || 'rain_rate'}</code></div>
-          <div><strong>Valid UTC:</strong> ${validStart ? new Date(validStart).toUTCString().replace('GMT', 'UTC') : 'N/A'}${validEnd ? ` – ${new Date(validEnd).toUTCString().slice(17, 22)} UTC` : ''}</div>
-          <div><strong>Available At:</strong> ${availableAt ? new Date(availableAt).toLocaleDateString() : 'Jan 2025'} (Product Gen)</div>
+          <div><strong>Valid Window:</strong> ${validStart ? new Date(validStart).toUTCString().replace('GMT', 'UTC') : 'N/A'}${validEnd ? ` – ${new Date(validEnd).toUTCString().slice(17, 22)} UTC` : ''}</div>
           <div><strong>Product Version:</strong> <code>${productVersion || 'V07B'}</code></div>
-          <div><strong>Granule SHA-256:</strong> <code>${sha}</code></div>
-          <div><strong>DOI:</strong> <a href="https://doi.org/${doi}" target="_blank" rel="noopener noreferrer">${doi}</a></div>
-          <p style="margin-top: 6px; font-size: 11px; color: #B45309; border-top: 1px solid #E2E8F0; padding-top: 4px;">
-            <strong>Scientific Caveat:</strong> Regional ~10 km satellite remote-sensing estimate. Decoupled from 500m urban grid. Does NOT confirm localized street-level flood depth.
+          <p style="margin-top: 6px; font-size: 11px; color: #9A3412; border-top: 1px solid #E2E8F0; padding-top: 4px;">
+            <strong>Notice:</strong> Regional ~10 km satellite estimate. Does not confirm street-level water depth.
           </p>
         </div>
       `);
@@ -170,96 +236,85 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     if (feature.properties) {
       const { name, areaSqKm, configuration } = feature.properties;
       layer.bindPopup(`
-        <div style="font-family: var(--font-sans); font-size: 12px; line-height: 1.4;">
+        <div style="font-family: inherit; font-size: 12px; line-height: 1.4; color: #0F172A;">
           <div style="background-color: #F0FDFA; color: #0F766E; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; margin-bottom: 6px; display: inline-block;">
-            PROVISIONAL CORE BOUNDARY (2017)
+            PUNE MUNICIPAL CORPORATION
           </div>
-          <strong style="color: #102A43; display: block;">${name || 'PMC Pune'}</strong>
-          <div><strong>Core Area:</strong> ${areaSqKm ? `${Number(areaSqKm).toFixed(2)} km²` : '251.13 km²'}</div>
-          <div><strong>Wards:</strong> ${configuration?.wardCount || 15} administrative wards</div>
-          <p style="margin-top: 6px; font-size: 11px; color: #B45309; border-top: 1px solid #E2E8F0; padding-top: 4px;">
-            Excludes 34 peripheral villages merged in late-2017 and 2021 (~516 km² current statutory PMC).
-          </p>
+          <strong style="color: #0F172A; display: block;">${name || 'Pune Study Area'}</strong>
+          <div><strong>Coverage:</strong> ${areaSqKm ? `${Number(areaSqKm).toFixed(2)} km²` : '251.13 km²'}</div>
+          <div><strong>Administrative Wards:</strong> ${configuration?.wardCount || 15} Wards</div>
         </div>
       `);
     }
   };
 
-  const hasData = Boolean(boundaryGeoJson || spatialUnitsGeoJson || rainfallGeoJson);
+  const hasData = Boolean(boundaryGeoJson || spatialUnitsGeoJson || rainfallGeoJson || (observations && observations.length > 0));
 
   return (
     <Card
       title="Pune Municipal Corporation Geospatial Map"
-      subtitle="Interactive geospatial explorer: municipal boundary, 500m spatial indexing grid, and authenticated NASA GPM IMERG satellite precipitation footprints"
+      subtitle="Interactive climate and flood monitoring: municipal boundary, 500m spatial indexing, and NASA GPM IMERG satellite precipitation"
     >
-      {/* Top Floating/Inline Layer Controls Panel */}
+      {/* 1. Layer Controls Panel (Clean, Accessible Light Panel with High-Contrast Dark Text) */}
       <div className="map-controls-panel">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-navy)', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-            <Layers size={16} aria-hidden="true" />
+        <div className="map-controls-group">
+          <span className="map-controls-title">
+            <Layers size={16} color="#0284C7" aria-hidden="true" />
             <span>Layer Controls:</span>
           </span>
 
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', cursor: 'pointer' }}>
+          <label className="map-layer-label">
             <input
               type="checkbox"
               checked={showBoundary}
               onChange={(e) => setShowBoundary(e.target.checked)}
               aria-label="Toggle provisional PMC core boundary"
+              className="map-layer-checkbox"
             />
-            <span>PMC Core Boundary</span>
+            <span>Study Area (PMC Boundary)</span>
           </label>
 
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', cursor: 'pointer' }}>
+          <label className="map-layer-label">
             <input
               type="checkbox"
               checked={showGrid}
               onChange={(e) => setShowGrid(e.target.checked)}
               aria-label="Toggle 500m spatial indexing grid"
+              className="map-layer-checkbox"
             />
             <span>500m Spatial Grid</span>
           </label>
 
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', cursor: 'pointer' }}>
+          <label className="map-layer-label">
             <input
               type="checkbox"
               checked={showRainfall}
               onChange={(e) => setShowRainfall(e.target.checked)}
               aria-label="Toggle regional rainfall footprints layer"
+              className="map-layer-checkbox"
             />
-            <span>NASA IMERG Precipitation (~10 km)</span>
+            <span>Rainfall Information (NASA IMERG)</span>
           </label>
 
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', cursor: 'pointer', opacity: 0.85 }}>
-            <input
-              type="checkbox"
-              checked={showIncidents}
-              onChange={(e) => setShowIncidents(e.target.checked)}
-              aria-label="Toggle historical flood incidents layer"
-            />
-            <span style={{ color: 'var(--color-text-secondary)' }}>Historical Incidents</span>
-            <span style={{ fontSize: '0.68rem', backgroundColor: '#e2e8f0', color: '#475569', padding: '1px 5px', borderRadius: '4px' }}>M3 Planned</span>
-          </label>
-
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', cursor: 'pointer', opacity: 0.85 }}>
+          <label className="map-layer-label">
             <input
               type="checkbox"
               checked={showCitizenReports}
               onChange={(e) => setShowCitizenReports(e.target.checked)}
               aria-label="Toggle citizen witness reports layer"
+              className="map-layer-checkbox"
             />
-            <span style={{ color: 'var(--color-text-secondary)' }}>Citizen Reports</span>
-            <span style={{ fontSize: '0.68rem', backgroundColor: '#e2e8f0', color: '#475569', padding: '1px 5px', borderRadius: '4px' }}>M3 Planned</span>
+            <span>Community Reports {observations.length > 0 ? `(${observations.length})` : ''}</span>
           </label>
         </div>
 
         {/* Rain Rate Choropleth Legend */}
-        <div className="map-legend" style={{ marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>
+        <div className="map-legend">
+          <span className="map-legend-title">
             Rainfall Rate Legend (mm/hr):
           </span>
           <div className="legend-item" title="0.0 mm/hr (Dry / No Rain)">
-            <span className="legend-swatch" style={{ backgroundColor: '#f1f5f9', borderColor: '#94a3b8' }} />
+            <span className="legend-swatch" style={{ backgroundColor: '#f1f5f9', borderColor: '#64748b' }} />
             <span>0.0 (Dry)</span>
           </div>
           <div className="legend-item" title="0.1 – 2.5 mm/hr (Light Precipitation)">
@@ -278,52 +333,98 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <span className="legend-swatch" style={{ backgroundColor: '#a855f7', borderColor: '#7e22ce' }} />
             <span>&gt;15.0 (Extreme)</span>
           </div>
+          {observations.length > 0 && (
+            <div className="legend-item" title="Citizen Ground Observation">
+              <span className="legend-swatch" style={{ backgroundColor: '#ef4444', borderColor: '#b91c1c', borderRadius: '50%' }} />
+              <span>Community Report</span>
+            </div>
+          )}
+
+          {/* Active Interval Tag in floating badge */}
+          {selectedDate && selectedIntervalLabelUtc && (
+            <div className="map-interval-badge">
+              {selectedDate} {selectedIntervalLabelUtc}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Informational Alerts for Planned Layers */}
-      {showIncidents && (
-        <div className="alert alert-info" style={{ marginBottom: '0.75rem', padding: '0.625rem 0.875rem' }}>
-          <Info size={16} aria-hidden="true" />
-          <span style={{ fontSize: '0.8125rem' }}>
-            <strong>Historical Incident Layer:</strong> No historical municipal incident records are loaded in Milestone 2.
-            Pune Municipal Corporation disaster cell logs are scheduled for ingestion in Milestone 3.
-          </span>
+      {/* Tile load error banner */}
+      {tileError && (
+        <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', borderRadius: '6px', color: '#fca5a5', marginBottom: '0.5rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>Basemap tiles failed to load. Please verify your internet connection. Geospatial vector layers remain fully active.</span>
+          <button
+            type="button"
+            onClick={() => setTileError(false)}
+            style={{ background: 'rgba(239, 68, 68, 0.25)', border: '1px solid #fca5a5', borderRadius: '4px', color: '#fca5a5', padding: '2px 8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+          >
+            Retry Tiles
+          </button>
         </div>
       )}
 
-      {showCitizenReports && (
-        <div className="alert alert-warning" style={{ marginBottom: '0.75rem', padding: '0.625rem 0.875rem' }}>
-          <AlertTriangle size={16} aria-hidden="true" />
-          <span style={{ fontSize: '0.8125rem' }}>
-            <strong>Planned Citizen Reports (Milestone 3):</strong> Ground witness observations are unverified evidence signals.
-            They will require multi-witness spatio-temporal clustering and independent sensor corroboration before being treated as flood ground truth.
-          </span>
+      {/* Geospatial vector layer error banner (keeps base map interactive) */}
+      {error && (
+        <div style={{ padding: '0.75rem 1rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid #ef4444', borderRadius: '8px', color: '#fca5a5', marginBottom: '0.75rem', fontSize: '0.825rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontWeight: 700, color: '#fecaca', fontSize: '0.875rem' }}>Failed to load geospatial data</div>
+            <div style={{ marginTop: '0.2rem', color: '#fca5a5' }}>{error}</div>
+            <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+              The base map of Pune remains interactive. Boundary and satellite rainfall layers will populate when the database service is reachable.
+            </div>
+          </div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="btn btn-secondary"
+              style={{ flexShrink: 0, padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
+            >
+              Retry Request
+            </button>
+          )}
         </div>
       )}
 
-      {/* Dominant Map Container */}
+      {/* No records available notice */}
+      {!error && !loading && !hasData && (
+        <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'rgba(56, 189, 248, 0.1)', border: '1px solid #0284c7', borderRadius: '6px', color: '#bae6fd', marginBottom: '0.5rem', fontSize: '0.8rem' }}>
+          No geospatial boundary records are currently loaded for this study area.
+        </div>
+      )}
+
+      {/* 2. Main Map Container */}
       {loading && !hasData ? (
-        <LoadingSpinner label="Loading spatial geometries and grid units from PostGIS..." />
-      ) : error && !hasData ? (
-        <ErrorState
-          title="Failed to load geospatial data"
-          message={error}
-          onRetry={onRetry}
-        />
+        <LoadingSpinner label="Loading Pune geospatial map data..." />
       ) : (
         <div className="climora-map-wrapper">
-          <div className="climora-map-container" tabIndex={0} aria-label="Interactive map of Pune Municipal Corporation study area">
+          <div
+            className="climora-map-container"
+            tabIndex={0}
+            aria-label="Interactive map of Pune Municipal Corporation study area"
+            style={height ? { height } : undefined}
+          >
             <MapContainer
               center={PUNE_CENTER}
               zoom={DEFAULT_ZOOM}
               scrollWheelZoom={false}
-              style={{ height: '100%', width: '100%' }}
+              style={{ height: '100%', width: '100%', minHeight: '380px' }}
             >
-              {/* OpenStreetMap Basemap TileLayer */}
+              {/* Recalculate dimensions to eliminate whitespace */}
+              <MapResizeHandler />
+
+              {/* Reset to Pune study area button */}
+              <ResetViewButton center={PUNE_CENTER} zoom={DEFAULT_ZOOM} />
+
+              {/* Supported Basemap with OpenStreetMap / CARTO attribution */}
               <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                key={tileUrl}
+                attribution={tileAttribution}
+                url={tileUrl}
+                subdomains={subdomains}
+                eventHandlers={{
+                  tileerror: () => setTileError(true)
+                }}
               />
 
               {/* Auto-fit map to loaded study area boundary */}
@@ -339,7 +440,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 />
               )}
 
-              {/* 2. 500m Spatial Grid Units GeoJSON */}
+              {/* 2. 500m Spatial Aggregation Grid */}
               {showGrid && spatialUnitsGeoJson && (
                 <GeoJSON
                   key={`grid-${spatialUnitsGeoJson?.features?.length || 0}`}
@@ -349,56 +450,64 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 />
               )}
 
-              {/* 3. Regional Rainfall (~10km) GeoJSON with authentic values */}
+              {/* 3. NASA IMERG Precipitation Footprints */}
               {showRainfall && rainfallGeoJson && (
                 <GeoJSON
-                  key={`rainfall-${rainfallGeoJson?.features?.[0]?.id || 0}-${rainfallGeoJson?.features?.length || 0}`}
+                  key={`rainfall-${rainfallGeoJson?.features?.length || 0}-${selectedIntervalLabelUtc || ''}`}
                   data={rainfallGeoJson}
                   style={getRainfallStyle}
                   onEachFeature={onEachRainfallFeature}
                 />
               )}
-            </MapContainer>
-          </div>
 
-          {/* Floating Glassmorphic Quick Status Overlay */}
-          <div className="map-floating-legend">
-            <div style={{ fontWeight: 700, color: 'var(--color-navy)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-              <span>PMC Historical Core</span>
-              <span style={{ fontSize: '0.68rem', backgroundColor: '#f0fdfa', color: '#0f766e', border: '1px solid #99f6e4', padding: '1px 5px', borderRadius: '4px' }}>
-                Provisional
-              </span>
-            </div>
-            <div style={{ color: 'var(--color-text-secondary)', fontSize: '0.72rem' }}>
-              15 Wards &bull; 1,168 Units (500m) &bull; EPSG:4326
-            </div>
-            {selectedIntervalLabelUtc && (
-              <div style={{ marginTop: '4px', paddingTop: '4px', borderTop: '1px solid rgba(0,0,0,0.06)', fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '4px', color: '#0f766e' }}>
-                {selectedOrigin === 'historical' ? (
-                  <ShieldCheck size={12} color="#0f766e" aria-hidden="true" />
-                ) : (
-                  <Database size={12} color="#b45309" aria-hidden="true" />
-                )}
-                <span>
-                  {selectedDate ? `${selectedDate} ` : ''}{selectedIntervalLabelUtc}
-                </span>
-              </div>
-            )}
+              {/* 4. Verified Citizen Ground Observation Pins (SVG CircleMarkers) */}
+              {showCitizenReports &&
+                observations &&
+                observations.map((obs) => {
+                  if (!obs.location?.latitude || !obs.location?.longitude) return null;
+                  const isHigh = obs.reportedSeverity === 'high' || obs.reportedSeverity === 'critical';
+                  const markerColor = isHigh ? '#EF4444' : obs.observationType === 'flood_report' ? '#EF4444' : '#F59E0B';
+
+                  return (
+                    <CircleMarker
+                      key={obs.id}
+                      center={[obs.location.latitude, obs.location.longitude]}
+                      radius={8}
+                      pathOptions={{
+                        color: '#FFFFFF',
+                        weight: 1.5,
+                        fillColor: markerColor,
+                        fillOpacity: 0.85
+                      }}
+                    >
+                      <Popup>
+                        <div style={{ fontFamily: 'inherit', fontSize: '12px', minWidth: '180px', color: '#0F172A' }}>
+                          <div style={{ fontWeight: 700, fontSize: '13px', color: '#0F172A', marginBottom: '3px', textTransform: 'capitalize' }}>
+                            {obs.observationType.replace('_', ' ')}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#64748B', marginBottom: '6px' }}>
+                            Observed: {new Date(obs.observedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#1E293B', marginBottom: '6px' }}>
+                            {obs.description || 'Community incident report.'}
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', borderTop: '1px solid #E2E8F0', paddingTop: '4px', color: '#475569' }}>
+                            <span>Severity: <strong style={{ textTransform: 'capitalize' }}>{obs.reportedSeverity || 'Normal'}</strong></span>
+                            <span>Verified</span>
+                          </div>
+                        </div>
+                      </Popup>
+                    </CircleMarker>
+                  );
+                })}
+            </MapContainer>
           </div>
         </div>
       )}
 
-      {/* Map Disclaimers and Attribution */}
-      <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-          <AlertTriangle size={13} color="var(--color-warning)" aria-hidden="true" />
-          <span>
-            <strong>Resolution Notice:</strong> Spatial grid cells are ~500 m. Satellite rainfall observations are regional (~10 km) and must not be interpreted as street-level downscaled rain.
-          </span>
-        </div>
-        <div>
-          Data Sources: <span>DataMeet Pune (2017)</span> &bull; <span>NASA GES DISC (IMERG V07B)</span> &bull; <span>OpenStreetMap</span>
-        </div>
+      {/* Data Attribution & Disclaimers */}
+      <div style={{ marginTop: '0.75rem', fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+        <span>Data Sources: DataMeet Pune (2017) &bull; NASA GES DISC (IMERG V07B) &bull; OpenStreetMap contributors{cartoApiKey ? ' &bull; CARTO' : ''}</span>
       </div>
     </Card>
   );

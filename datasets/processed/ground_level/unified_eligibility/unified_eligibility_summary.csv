@@ -1,0 +1,16 @@
+source_dataset,target_category,eligibility_status,sample_count,percentage_of_dataset,governance_decision
+ACDC,no_flood,adverse_condition_negative_fog,1000,12.48,withheld_from_training
+ACDC,no_flood,adverse_condition_negative_night,1006,12.56,withheld_from_training
+ACDC,no_flood,adverse_condition_negative_snow,1000,12.48,withheld_from_training
+ACDC,no_flood,contextual_negative_reference_normal_weather,4006,50.0,withheld_from_training
+ACDC,no_flood,hard_negative_candidate_rain_wet_road,1000,12.48,eligible_for_training
+AlleyFloodNet,flood,eligible_test,90,8.11,eligible_for_training
+AlleyFloodNet,flood,eligible_training,421,37.93,eligible_for_training
+AlleyFloodNet,flood,eligible_validation,90,8.11,eligible_for_training
+AlleyFloodNet,no_flood,eligible_test,77,6.94,eligible_for_training
+AlleyFloodNet,no_flood,eligible_training,356,32.07,eligible_for_training
+AlleyFloodNet,no_flood,eligible_validation,76,6.85,eligible_for_training
+Flood10K_Phase3R1B,flood,provisional_candidate_positive,13,39.39,withheld_from_training
+Flood10K_Phase3R1B,not_applicable,excluded,2,6.06,withheld_from_training
+Flood10K_Phase3R1B,uncertain,quarantined,8,24.24,withheld_from_training
+Flood10K_Phase3R1B,water_accumulation,provisional_candidate_secondary,10,30.3,withheld_from_training

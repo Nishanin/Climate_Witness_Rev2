@@ -1,0 +1,218 @@
+{
+  "pipeline_name": "CLIMORA Phase 3K Automated Negative Filtering",
+  "version": "v1.0.0-phase3k",
+  "timestamp": "2026-11-04T10:30:07Z",
+  "total_initial_candidates": 4394,
+  "stages": {
+    "stage_a_file_integrity": {
+      "passed_count": 4141,
+      "passed_pct": 94.24,
+      "rejected_count": 253,
+      "rejected_pct": 5.76,
+      "stream_breakdown": {
+        "twitter_hash_id": {
+          "passed": 316,
+          "rejected": 3
+        },
+        "other_normal": {
+          "passed": 345,
+          "rejected": 28
+        },
+        "google_scrape_images": {
+          "passed": 722,
+          "rejected": 94
+        },
+        "google_scrape_lma": {
+          "passed": 2758,
+          "rejected": 128
+        }
+      }
+    },
+    "stage_b_duplicate_detection": {
+      "primary_canonical_count": 3698,
+      "duplicate_instances_count": 443,
+      "duplicate_instances_pct": 10.08,
+      "exact_sha_duplicates": 0,
+      "perceptual_dhash_duplicates": 443,
+      "total_unique_clusters": 420
+    },
+    "stage_c_visual_quality": {
+      "metric_distributions": {
+        "laplacian_variance": {
+          "mean": 3511.68,
+          "std": 3312.07,
+          "min": 0.0,
+          "p25": 1184.7,
+          "median": 2650.18,
+          "p75": 4920.33,
+          "max": 61764.74
+        },
+        "brightness_mean": {
+          "mean": 145.85,
+          "std": 54.36,
+          "min": 0.59,
+          "p25": 105.17,
+          "median": 141.54,
+          "p75": 189.78,
+          "max": 255.0
+        },
+        "contrast_std": {
+          "mean": 60.33,
+          "std": 18.01,
+          "min": 0.0,
+          "p25": 48.38,
+          "median": 60.0,
+          "p75": 72.13,
+          "max": 122.87
+        },
+        "color_entropy": {
+          "mean": 5.09,
+          "std": 1.99,
+          "min": -0.0,
+          "p25": 3.59,
+          "median": 5.47,
+          "p75": 6.61,
+          "max": 11.33
+        },
+        "top3_color_prop": {
+          "mean": 0.43,
+          "std": 0.27,
+          "min": 0.0,
+          "p25": 0.2,
+          "median": 0.36,
+          "p75": 0.65,
+          "max": 1.0
+        },
+        "white_prop": {
+          "mean": 0.2,
+          "std": 0.27,
+          "min": 0.0,
+          "p25": 0.0,
+          "median": 0.05,
+          "p75": 0.34,
+          "max": 1.0
+        },
+        "unique_colors_thumb": {
+          "mean": 2427.08,
+          "std": 1167.51,
+          "min": 1.0,
+          "p25": 1481.0,
+          "median": 2652.5,
+          "p75": 3482.75,
+          "max": 4086.0
+        }
+      }
+    },
+    "stage_d_candidate_groups": {
+      "likely_graphic": {
+        "count": 1568,
+        "percentage": 35.69
+      },
+      "likely_wet_street": {
+        "count": 546,
+        "percentage": 12.43
+      },
+      "likely_dry_street": {
+        "count": 531,
+        "percentage": 12.08
+      },
+      "likely_other_outdoor": {
+        "count": 526,
+        "percentage": 11.97
+      },
+      "duplicate": {
+        "count": 443,
+        "percentage": 10.08
+      },
+      "uncertain": {
+        "count": 341,
+        "percentage": 7.76
+      },
+      "quality_rejected": {
+        "count": 310,
+        "percentage": 7.06
+      },
+      "likely_indoor": {
+        "count": 71,
+        "percentage": 1.62
+      },
+      "likely_irrelevant": {
+        "count": 58,
+        "percentage": 1.32
+      }
+    },
+    "stage_e_source_prioritization": {
+      "twitter_hash_id": {
+        "priority_rank": 1,
+        "total_candidates": 319,
+        "candidate_pool_surviving": 150,
+        "groups": {
+          "likely_dry_street": 87,
+          "likely_graphic": 70,
+          "likely_indoor": 7,
+          "quality_rejected": 11,
+          "likely_wet_street": 40,
+          "likely_other_outdoor": 49,
+          "uncertain": 23,
+          "likely_irrelevant": 5,
+          "duplicate": 27
+        }
+      },
+      "other_normal": {
+        "priority_rank": 2,
+        "total_candidates": 373,
+        "candidate_pool_surviving": 172,
+        "groups": {
+          "likely_other_outdoor": 57,
+          "likely_dry_street": 88,
+          "likely_graphic": 74,
+          "quality_rejected": 33,
+          "uncertain": 25,
+          "likely_wet_street": 59,
+          "likely_indoor": 4,
+          "duplicate": 31,
+          "likely_irrelevant": 2
+        }
+      },
+      "google_scrape_lma": {
+        "priority_rank": 3,
+        "total_candidates": 2886,
+        "candidate_pool_surviving": 919,
+        "groups": {
+          "uncertain": 240,
+          "likely_graphic": 1123,
+          "likely_wet_street": 393,
+          "likely_irrelevant": 37,
+          "likely_other_outdoor": 288,
+          "duplicate": 316,
+          "likely_dry_street": 286,
+          "quality_rejected": 161,
+          "likely_indoor": 42
+        }
+      },
+      "google_scrape_images": {
+        "priority_rank": 4,
+        "total_candidates": 816,
+        "candidate_pool_surviving": 177,
+        "groups": {
+          "likely_other_outdoor": 132,
+          "quality_rejected": 105,
+          "duplicate": 69,
+          "likely_graphic": 301,
+          "uncertain": 53,
+          "likely_dry_street": 70,
+          "likely_wet_street": 54,
+          "likely_irrelevant": 14,
+          "likely_indoor": 18
+        }
+      }
+    }
+  },
+  "overall_funnel_summary": {
+    "initial_input_candidates": 4394,
+    "retained_candidate_pool": 1418,
+    "retained_candidate_pool_pct": 32.27,
+    "filtered_out_count": 2976,
+    "filtered_out_pct": 67.73
+  }
+}

@@ -1,0 +1,13 @@
+session_identifier,partition,total_images,flooded_count,flooded_pct,non_flooded_count,non_flooded_pct,verifiable_source_patterns,cross_partition_status,independence_determination
+2025-01-28,train,191,191,100.00%,0,0.00%,Client-side download batch timestamp (images - 2025-01-28T15..18),CROSSES_PARTITIONS,Scraping-session shared with val and test; event/location unverified due to lack of EXIF.
+2025-01-28,validation,40,40,100.00%,0,0.00%,Client-side download batch timestamp (images - 2025-01-28T15..18),CROSSES_PARTITIONS,Scraping-session shared with train and test; event/location unverified due to lack of EXIF.
+2025-01-28,test,46,46,100.00%,0,0.00%,Client-side download batch timestamp (images - 2025-01-28T15..18),CROSSES_PARTITIONS,Scraping-session shared with train and val; event/location unverified due to lack of EXIF.
+2025-01-28_total,all_partitions,277,277,100.00%,0,0.00%,Monolithic flooded batch from single search session,CROSSES_ALL_SPLITS,Complete lack of negative samples in 2025-01-28 session; session distributed across all splits.
+2025-03-05,train,193,49,25.39%,144,74.61%,Screen capture timestamps (화면 캡처 2025-03-05 15..18),CROSSES_PARTITIONS,Scraping-session shared with val and test; broadcast/video capture artifacts present.
+2025-03-05,validation,49,13,26.53%,36,73.47%,Screen capture timestamps (화면 캡처 2025-03-05 15..18),CROSSES_PARTITIONS,Scraping-session shared with train and test; broadcast/video capture artifacts present.
+2025-03-05,test,46,14,30.43%,32,69.57%,Screen capture timestamps (화면 캡처 2025-03-05 15..18),CROSSES_PARTITIONS,Scraping-session shared with train and val; broadcast/video capture artifacts present.
+2025-03-05_total,all_partitions,288,76,26.39%,212,73.61%,Mixed class screen capture session,CROSSES_ALL_SPLITS,Session distributed across all splits; 73.6% non-flooded representation.
+other_or_undated,train,393,181,46.06%,212,53.94%,"Generic index names (images (X), 다운로드 (X), UUIDs, Getty)",DISTRIBUTED_PARTITION,32 exact duplicate pairs quarantined to train; event independence unverified.
+other_or_undated,validation,77,37,48.05%,40,51.95%,"Generic index names (IE00 news wire, 다운로드, images)",DISTRIBUTED_PARTITION,Singletons only; event independence unverified.
+other_or_undated,test,75,30,40.00%,45,60.00%,"Generic index names (다운로드, images)",DISTRIBUTED_PARTITION,Singletons only; event independence unverified.
+entire_dataset_total,all_partitions,1110,601,54.14%,509,45.86%,AlleyFloodNet full dataset,CONSOLIDATED_DATASET,Perceptual near-duplicate/exact duplicate independence established; event/geographic/photographer independence unverified.

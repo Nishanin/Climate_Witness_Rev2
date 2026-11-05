@@ -1,0 +1,78 @@
+{
+  "timestamp": "2026-11-05T06:48:05.887538+00:00",
+  "phase": "Phase 3S",
+  "dataset": "ACDC (Adverse Conditions Dataset with Correspondences)",
+  "official_url": "https://acdc.vision.ee.ethz.ch/",
+  "archives": [
+    {
+      "filename": "rgb_anon_trainvaltest.zip",
+      "path": "datasets/raw/acdc/archives\\rgb_anon_trainvaltest.zip",
+      "size_bytes": 16742344108,
+      "sha256": "f1765e65f077b5f33f9b58fe05b802bdecf24c798f8f95e7d217c223e5bb56d3",
+      "status": "intact"
+    },
+    {
+      "filename": "gt_trainval.zip",
+      "path": "datasets/raw/acdc/archives\\gt_trainval.zip",
+      "size_bytes": 133426176,
+      "sha256": "e4fd19c5516e80cba18d50038f1b8721608ee762be2eb15f26e016a59bc5bbcf",
+      "status": "intact"
+    }
+  ],
+  "rgb_images": {
+    "total_images": 8012,
+    "total_adverse": 4006,
+    "total_reference_normal": 4006,
+    "resolution": "1920x1080 (100.0%)",
+    "channels": 3,
+    "format": "PNG",
+    "corrupted_images": 0,
+    "by_condition": {
+      "fog": 2000,
+      "night": 2012,
+      "rain": 2000,
+      "snow": 2000
+    },
+    "by_split": {
+      "test": 2000,
+      "test_ref": 2000,
+      "train": 1600,
+      "train_ref": 1600,
+      "val": 406,
+      "val_ref": 406
+    }
+  },
+  "gt_semantic_masks": {
+    "total_extracted_files": 10030,
+    "mask_types": [
+      "labelIds",
+      "labelTrainIds",
+      "labelColor",
+      "invIds",
+      "invGray"
+    ],
+    "splits_available": [
+      "train (8,000 files)",
+      "val (2,030 files)"
+    ],
+    "test_ground_truth": "withheld_by_eth_zurich_for_benchmark"
+  },
+  "duplicate_analysis": {
+    "acdc_internal_exact_sha256": 25,
+    "climora_cross_dataset_overlap": 0,
+    "sequence_temporal_correlation": "high_perceptual_similarity_between_consecutive_frames"
+  },
+  "relevance_and_eligibility": {
+    "camera_viewpoint": "automotive_dashcam_eye_level_windshield",
+    "road_types": "urban_streets_highways_tunnels_switzerland",
+    "flood_suitability": "unsuitable_for_supervised_flood_positive; zero_flood_inundation_present",
+    "hard_negative_value": "high_value_for_rain_wet_road_and_glare_robustness",
+    "governance_mandate": "Do not automatically assign to no_flood; keep ACDC as an independently identifiable source."
+  },
+  "licensing": {
+    "type": "ETH Zurich EULA (Non-commercial research only)",
+    "commercial_clearance": false,
+    "redistribution_allowed": false,
+    "model_weight_distribution_allowed": true
+  }
+}

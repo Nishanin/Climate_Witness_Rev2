@@ -1,0 +1,25 @@
+{
+  "total_samples": 278,
+  "reviewed_count": 278,
+  "pending_count": 0,
+  "requires_second_review_count": 0,
+  "status_distribution": {
+    "requires_second_review": 0,
+    "reviewed": 278,
+    "pending": 0
+  },
+  "label_distribution": {
+    "no_flood": 0,
+    "uncertain": 1,
+    "not_applicable": 24,
+    "water_accumulation": 3,
+    "flood": 250
+  },
+  "confidence_distribution": {
+    "low": 0,
+    "high": 277,
+    "medium": 1
+  },
+  "completion_percentage": 100.0,
+  "last_updated": "2026-11-03T17:53:00.017992+00:00"
+}

@@ -1,0 +1,27 @@
+{
+  "dataset_id": "flood_area_segmentation",
+  "annotation_schema_version": "1.1.0",
+  "script_version": "1.0.0",
+  "random_seed": 42,
+  "target_proportions": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "duplicate_groups": {
+    "dup_group_1": [
+      "FAS_0039",
+      "FAS_0196"
+    ],
+    "dup_group_2": [
+      "FAS_0096",
+      "FAS_0224"
+    ]
+  },
+  "input_manifests": {
+    "annotations_json": "datasets/annotations/flood_area_segmentation/annotations.json",
+    "annotations_csv": "datasets/annotations/flood_area_segmentation/annotations.csv",
+    "curation_manifest_csv": "datasets/processed/flood_area_segmentation/manifests/curation_manifest.csv"
+  },
+  "output_directory": "datasets/processed/flood_area_segmentation/splits"
+}

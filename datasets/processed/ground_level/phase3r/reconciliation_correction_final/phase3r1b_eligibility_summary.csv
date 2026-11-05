@@ -1,0 +1,35 @@
+aggregation_type,group_key,count,percentage,notes
+overall_eligibility,candidate_positive_flood,13,39.39,Mutually exclusive final eligibility category
+overall_eligibility,candidate_secondary_water_accumulation,10,30.3,Mutually exclusive final eligibility category
+overall_eligibility,candidate_negative_no_flood,0,0.0,Mutually exclusive final eligibility category
+overall_eligibility,quarantined_uncertain,8,24.24,Mutually exclusive final eligibility category
+overall_eligibility,excluded_non_urban_or_non_photo,2,6.06,Mutually exclusive final eligibility category
+by_human_label,flood -> candidate_positive_flood,13,39.39,Original human label: flood
+by_human_label,flood -> excluded_non_urban_or_non_photo,1,3.03,Original human label: flood
+by_human_label,flood -> quarantined_uncertain,7,21.21,Original human label: flood
+by_human_label,water_accumulation -> candidate_secondary_water_accumulation,10,30.3,Original human label: water_accumulation
+by_human_label,water_accumulation -> excluded_non_urban_or_non_photo,1,3.03,Original human label: water_accumulation
+by_human_label,water_accumulation -> quarantined_uncertain,1,3.03,Original human label: water_accumulation
+by_visual_audit_outcome,human_label_not_supported -> excluded_non_urban_or_non_photo,1,3.03,Visual verification outcome: human_label_not_supported
+by_visual_audit_outcome,human_label_questionable -> excluded_non_urban_or_non_photo,1,3.03,Visual verification outcome: human_label_questionable
+by_visual_audit_outcome,human_label_questionable -> quarantined_uncertain,8,24.24,Visual verification outcome: human_label_questionable
+by_visual_audit_outcome,human_label_supported -> candidate_positive_flood,13,39.39,Visual verification outcome: human_label_supported
+by_visual_audit_outcome,human_label_supported -> candidate_secondary_water_accumulation,10,30.3,Visual verification outcome: human_label_supported
+by_phase3p_stratum,aerial_or_satellite_imagery -> candidate_positive_flood,1,3.03,Phase 3P stratum: aerial_or_satellite_imagery
+by_phase3p_stratum,aerial_or_satellite_imagery -> quarantined_uncertain,1,3.03,Phase 3P stratum: aerial_or_satellite_imagery
+by_phase3p_stratum,dams_reservoirs_and_water_bodies -> candidate_positive_flood,4,12.12,Phase 3P stratum: dams_reservoirs_and_water_bodies
+by_phase3p_stratum,dams_reservoirs_and_water_bodies -> candidate_secondary_water_accumulation,2,6.06,Phase 3P stratum: dams_reservoirs_and_water_bodies
+by_phase3p_stratum,dams_reservoirs_and_water_bodies -> quarantined_uncertain,1,3.03,Phase 3P stratum: dams_reservoirs_and_water_bodies
+by_phase3p_stratum,graphics_screenshots_news_collages -> candidate_positive_flood,2,6.06,Phase 3P stratum: graphics_screenshots_news_collages
+by_phase3p_stratum,graphics_screenshots_news_collages -> candidate_secondary_water_accumulation,6,18.18,Phase 3P stratum: graphics_screenshots_news_collages
+by_phase3p_stratum,graphics_screenshots_news_collages -> quarantined_uncertain,1,3.03,Phase 3P stratum: graphics_screenshots_news_collages
+by_phase3p_stratum,ground_level_localized_street_inundation -> candidate_positive_flood,1,3.03,Phase 3P stratum: ground_level_localized_street_inundation
+by_phase3p_stratum,ground_level_localized_street_inundation -> quarantined_uncertain,1,3.03,Phase 3P stratum: ground_level_localized_street_inundation
+by_phase3p_stratum,indoor_scenes -> excluded_non_urban_or_non_photo,1,3.03,Phase 3P stratum: indoor_scenes
+by_phase3p_stratum,irrelevant_or_uncertain_images -> candidate_positive_flood,2,6.06,Phase 3P stratum: irrelevant_or_uncertain_images
+by_phase3p_stratum,irrelevant_or_uncertain_images -> candidate_secondary_water_accumulation,1,3.03,Phase 3P stratum: irrelevant_or_uncertain_images
+by_phase3p_stratum,irrelevant_or_uncertain_images -> quarantined_uncertain,1,3.03,Phase 3P stratum: irrelevant_or_uncertain_images
+by_phase3p_stratum,natural_rivers_and_lakes -> candidate_positive_flood,3,9.09,Phase 3P stratum: natural_rivers_and_lakes
+by_phase3p_stratum,natural_rivers_and_lakes -> candidate_secondary_water_accumulation,1,3.03,Phase 3P stratum: natural_rivers_and_lakes
+by_phase3p_stratum,natural_rivers_and_lakes -> excluded_non_urban_or_non_photo,1,3.03,Phase 3P stratum: natural_rivers_and_lakes
+by_phase3p_stratum,natural_rivers_and_lakes -> quarantined_uncertain,3,9.09,Phase 3P stratum: natural_rivers_and_lakes

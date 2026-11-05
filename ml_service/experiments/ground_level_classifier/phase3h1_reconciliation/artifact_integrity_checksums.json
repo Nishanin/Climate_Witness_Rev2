@@ -1,0 +1,82 @@
+{
+  "ml_service/experiments/ground_level_classifier/baseline_v1/best_model.pth": {
+    "file_size_bytes": 50809216,
+    "sha256": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/baseline_v1/final_test_metrics.json": {
+    "file_size_bytes": 988,
+    "sha256": "09a60e5e514e6096bd2122b4a58aee50fa6f072011e0f1a090e1ad73b3193f01",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/baseline_v1/final_test_predictions.csv": {
+    "file_size_bytes": 19383,
+    "sha256": "f57d91ed8e71789bce6ccdd1fbcfb8b364f6887821829ddf1485b2cf55c4836e",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/baseline_v1/confusion_matrix.json": {
+    "file_size_bytes": 216,
+    "sha256": "c5db3dbefdf4eebcbf12ea338e055aa49da262113cdb3e353725b287948dc8c0",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/baseline_v1/experiment_report.md": {
+    "file_size_bytes": 6928,
+    "sha256": "c2b1f4101ec2b4aa9232ca659ef9f4c3fd105b7fa3b20dda67ddde50d43152fe",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/baseline_v1/phase3g_audit/phase3g_generalization_report.md": {
+    "file_size_bytes": 22927,
+    "sha256": "c09941dd5e4b7293d3fed7550fca85561b5d28fed94a42536e78b5e9ac762311",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/baseline_v1/phase3g_audit/phase3g_reconciliation_report.md": {
+    "file_size_bytes": 20633,
+    "sha256": "471b5a88b145b75ee000fcd79193617af87c3071888dd90ac757b27868fb63a7",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/phase3h_zero_shot/zero_shot_predictions.csv": {
+    "file_size_bytes": 1940942,
+    "sha256": "741138e08e015653acf7b42b785f68de7771ce3331b8d1107141bf0bfd5742ad",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "ml_service/experiments/ground_level_classifier/phase3h_zero_shot/metrics.json": {
+    "file_size_bytes": 2199,
+    "sha256": "c006486d57172f4ee2ee0af95ac884f5bbc93258ea77a1d280277f9fbac1433a",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "datasets/processed/ground_level/flood10k/candidate_manifest.csv": {
+    "file_size_bytes": 2108174,
+    "sha256": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "datasets/processed/ground_level/flood10k/exclusion_manifest.csv": {
+    "file_size_bytes": 385175,
+    "sha256": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "datasets/processed/ground_level/alleyfloodnet/splits/train.csv": {
+    "file_size_bytes": 136282,
+    "sha256": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "datasets/processed/ground_level/alleyfloodnet/splits/validation.csv": {
+    "file_size_bytes": 30302,
+    "sha256": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "datasets/processed/ground_level/alleyfloodnet/splits/test.csv": {
+    "file_size_bytes": 29566,
+    "sha256": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "datasets/processed/flood_area_segmentation/splits/test.csv": {
+    "file_size_bytes": 9016,
+    "sha256": "1f528de183bbd6f803b4b6c2bb928abd4901d9c385695e4a06e89139aa4e40ba",
+    "status": "PROTECTED_IMMUTABLE"
+  },
+  "datasets/annotations/flood_area_segmentation/annotations.json": {
+    "file_size_bytes": 180957,
+    "sha256": "b4ac1a828906c5c3d22c5af685c581beecd698254861a7463c5083f07b000ce8",
+    "status": "PROTECTED_IMMUTABLE"
+  }
+}

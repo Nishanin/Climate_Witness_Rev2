@@ -1,32 +1,56 @@
 # ==============================================================================
-# Climate Witness (Rev 2) - Git Ignore Configuration
+# CLIMORA (Climate Witness Rev 2) — Comprehensive .gitignore
+# ==============================================================================
+# Prepared for Clean GitHub Release (Standardized & Validated)
 # ==============================================================================
 
-# Dependencies
-node_modules/
-.pnp
-.pnp.js
-
-# Environment Files & Secrets (Never commit credentials)
+# ------------------------------------------------------------------------------
+# 1. Environment Configurations & Secrets (Never commit credentials)
+# ------------------------------------------------------------------------------
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*.local
+backend/.env
+frontend/.env
 *.pem
 *.key
 *.cert
 *.crt
 credentials.json
+secrets/
+id_rsa
+*.id_rsa
 
-# Build and Distribution Artifacts
+# Explicitly preserve public example environment templates
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# ------------------------------------------------------------------------------
+# 2. Node.js & Web Frontend
+# ------------------------------------------------------------------------------
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+.pnp
+.pnp.js
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+
+# Build outputs
 dist/
 dist-ssr/
 build/
 out/
+frontend/dist/
 *.tsbuildinfo
 
-# Logs and Runtime Artifacts
+# Test & coverage outputs
+coverage/
+.nyc_output/
+
+# Logs
 logs/
 *.log
 npm-debug.log*
@@ -34,11 +58,113 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Test and Coverage Outputs
-coverage/
-.nyc_output/
+# ------------------------------------------------------------------------------
+# 3. Python & Virtual Environments
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# Local Database Dumps & Engine Artifacts
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+ml_service/.venv/
+
+# Python test, lint & type check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.ipynb_checkpoints
+
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# 4. Machine Learning & Computer Vision Artifacts
+# ------------------------------------------------------------------------------
+# Temporary training caches, runs & logs
+runs/
+wandb/
+tensorboard/
+.nv/
+torch_cache/
+*.tmp
+ml_service/temp/
+
+# Model checkpoints and weights (binary models > 50MB)
+*.pth
+*.pt
+*.onnx
+*.bin
+*.safetensors
+*.ckpt
+
+# Reference checkpoints and evaluation configs
+!ml_service/experiments/ground_level_classifier/experiment_v2_augmented/model_v2_best.pth
+!ml_service/experiments/ground_level_classifier/baseline_v1/best_model.pth
+!ml_service/experiments/**/*.json
+!ml_service/experiments/**/*.md
+
+# ------------------------------------------------------------------------------
+# 5. Research Datasets & Large Binary Archives
+# ------------------------------------------------------------------------------
+# Heavy raw dataset directory trees (stored locally / externally)
+dataset/
+datasets/raw/
+datasets/archives/
+datasets/processed/**
+!datasets/processed/**/
+
+# Raw NASA GPM IMERG HDF5 granules
+data/raw/nasa_gpm_imerg/**/*.HDF5
+data/raw/nasa_gpm_imerg/**/*.hdf5
+data/raw/nasa_gpm_imerg/**/*.h5
+*.HDF5
+*.hdf5
+*.h5
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Explicitly preserve lightweight manifests, provenance, schemas, and documentation
+!dataset/**/*.md
+!datasets/**/*.csv
+!datasets/**/*.json
+!datasets/**/*.md
+!datasets/**/.gitkeep
+!datasets/processed/ground_level/phase3r/phase3r_review_interface/**
+!data/pmc_admin_wards_2017.geojson
+!data/raw/nasa_gpm_imerg/manifest_*.json
+!test_data/nasa_imerg_sample_20240725.json
+!test_data/.gitkeep
+
+# ------------------------------------------------------------------------------
+# 6. Database Dumps & Local Engine State
+# ------------------------------------------------------------------------------
 *.dump
 *.sql.tar
 *.sql.gz
@@ -49,17 +175,55 @@ local_db/
 *.sqlite3
 *.db
 
-# Raw Satellite Imagery & Binary Earth Observation Datasets (Preserved locally, excluded from git)
-data/raw/nasa_gpm_imerg/**/*.HDF5
-data/raw/nasa_gpm_imerg/**/*.hdf5
-data/raw/nasa_gpm_imerg/**/*.h5
-*.HDF5
-*.hdf5
-*.h5
+# ------------------------------------------------------------------------------
+# 7. Uploads, Scratch & Temporary Media
+# ------------------------------------------------------------------------------
+scratch/**
+!scratch/**/
+!scratch/.gitkeep
+tmp/**
+!tmp/**/
+!tmp/.gitkeep
+temp/**
+!temp/**/
+!temp/.gitkeep
+backend/uploads/**
+!backend/uploads/**/
+!backend/uploads/.gitkeep
+uploads/**
+!uploads/**/
+!uploads/.gitkeep
 
-# Operating System & IDE Artifacts
+# User uploads & raw image binaries
+*.jpg
+*.jpeg
+*.png
+*.webp
+
+# Explicitly preserve source-controlled frontend assets, test fixtures & docs
+!frontend/public/**
+!frontend/src/assets/**
+!test_data/**
+!backend/tests/fixtures/**
+!docs/**/*.png
+!docs/**/*.jpg
+!docs/**/*.jpeg
+!docs/**/*.svg
+!docs/**/*.webp
+
+# ------------------------------------------------------------------------------
+# 8. Operating System & IDE Artifacts
+# ------------------------------------------------------------------------------
 .DS_Store
 Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+
+# IDEs
 .idea/
 .vscode/*
 !.vscode/extensions.json
@@ -70,8 +234,4 @@ Thumbs.db
 *.sln
 *.swp
 *.swo
-
-# Temporary & Scratch Files
-scratch/
-tmp/
-temp/
+*~

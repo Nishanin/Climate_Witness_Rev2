@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { RefreshCw, Activity, X } from 'lucide-react';
-import { StatusBadge } from '../common/StatusBadge';
+import { RefreshCw, Activity, X, MapPin, HelpCircle } from 'lucide-react';
 import { ServiceStatusDeck } from '../dashboard/ServiceStatusDeck';
+import { AboutDataModal } from '../common/AboutDataModal';
 import type { HealthResponse, ReadinessResponse } from '../../api/types';
 
 interface AppHeaderProps {
   health: HealthResponse | null;
   readiness: ReadinessResponse | null;
+  healthError?: string | null;
+  readinessError?: string | null;
   loading: boolean;
   onRefresh: () => void;
 }
@@ -14,10 +16,13 @@ interface AppHeaderProps {
 export const AppHeader: React.FC<AppHeaderProps> = ({
   health,
   readiness,
+  healthError = null,
+  readinessError = null,
   loading,
   onRefresh
 }) => {
   const [showTelemetry, setShowTelemetry] = useState(false);
+  const [showAboutModal, setShowAboutModal] = useState(false);
 
   return (
     <>
@@ -25,18 +30,37 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         <div className="brand-section">
           {/* Restrained climate/earth-inspired symbol */}
           <div className="climora-symbol" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
-              <path d="M12 6C8.69 6 6 8.69 6 12C6 15.31 8.69 18 12 18" stroke="#34d399" strokeWidth="2" strokeLinecap="round" />
-              <circle cx="12" cy="12" r="2.5" fill="#38bdf8" />
-              <path d="M19 5L21 7M21 5L19 7" stroke="#38bdf8" strokeWidth="1.5" strokeLinecap="round" />
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12" stroke="#06B6D4" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M12 6C8.69 6 6 8.69 6 12C6 15.31 8.69 18 12 18" stroke="#10B981" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="12" cy="12" r="2.5" fill="#38BDF8" />
+              <path d="M19 5L21 7M21 5L19 7" stroke="#38BDF8" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </div>
 
           <div className="climora-tagline-container">
-            <h1 className="climora-wordmark">
-              <span>CLIMORA</span> <span className="wordmark-accent">REV 2</span>
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
+              <h1 className="climora-wordmark">
+                <span>CLIMORA</span> <span className="wordmark-accent">PUNE</span>
+              </h1>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  fontSize: '0.72rem',
+                  backgroundColor: 'rgba(6, 182, 212, 0.12)',
+                  color: '#38BDF8',
+                  border: '1px solid rgba(6, 182, 212, 0.25)',
+                  padding: '2px 8px',
+                  borderRadius: '9999px',
+                  fontWeight: 500
+                }}
+              >
+                <MapPin size={11} />
+                <span>Pune Municipal Corporation</span>
+              </div>
+            </div>
             <div className="climora-subtitle">
               From uncertain observations to verified climate intelligence
             </div>
@@ -47,47 +71,52 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
 
         <div className="header-actions">
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            {health ? (
-              <StatusBadge variant="healthy" label="API Connected" />
-            ) : loading ? (
-              <StatusBadge variant="loading" label="Connecting..." />
-            ) : (
-              <StatusBadge variant="unhealthy" label="API Offline" />
-            )}
-
-            {readiness?.status === 'ready' ? (
-              <StatusBadge variant="ready" label="DB & PostGIS Ready" />
-            ) : readiness?.status === 'unhealthy' ? (
-              <StatusBadge variant="unhealthy" label="DB Degraded" />
-            ) : (
-              <StatusBadge variant="uncertain" label="DB Pending" />
-            )}
-
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                color: '#e2e8f0',
-                borderColor: 'rgba(255, 255, 255, 0.2)'
-              }}
-              onClick={() => setShowTelemetry(true)}
-              aria-label="View system infrastructure telemetry"
-              title="View developer diagnostic telemetry"
-            >
-              <Activity size={13} aria-hidden="true" />
-              <span>Diagnostics</span>
-            </button>
-          </div>
-
+          {/* About the Data trigger */}
           <button
             type="button"
             className="btn btn-sm"
             style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.15)',
-              color: '#ffffff',
-              borderColor: 'rgba(255, 255, 255, 0.3)'
+              backgroundColor: 'rgba(255, 255, 255, 0.06)',
+              color: '#94A3B8',
+              borderColor: 'rgba(255, 255, 255, 0.12)'
+            }}
+            onClick={() => setShowAboutModal(true)}
+            aria-label="About CLIMORA data sources and limitations"
+            title="Learn about data sources, satellite scale, and system limitations"
+          >
+            <HelpCircle size={13} aria-hidden="true" />
+            <span>About Data</span>
+          </button>
+
+          {/* Discreet diagnostics trigger for developer inspections */}
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.04)',
+              color: '#64748B',
+              borderColor: 'rgba(255, 255, 255, 0.08)',
+              padding: '0.35rem 0.6rem'
+            }}
+            onClick={() => setShowTelemetry(true)}
+            aria-label="View system infrastructure telemetry"
+            title="View developer diagnostic telemetry"
+          >
+            <Activity size={13} aria-hidden="true" />
+            <span>Diagnostics</span>
+          </button>
+
+          {/* Refresh Action */}
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              backgroundColor: '#0284C7',
+              color: '#FFFFFF',
+              borderColor: '#0369A1'
             }}
             onClick={onRefresh}
             disabled={loading}
@@ -100,45 +129,73 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
       </header>
 
-      {/* Developer Telemetry Drawer/Modal preserving ServiceStatusDeck without cluttering main dashboard */}
+      {/* About the Data Modal */}
+      <AboutDataModal isOpen={showAboutModal} onClose={() => setShowAboutModal(false)} />
+
+      {/* Developer Diagnostic Telemetry Modal Drawer */}
       {showTelemetry && (
-        <div className="telemetry-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="telemetry-title">
-          <div className="telemetry-modal-content">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div>
-                <h3 id="telemetry-title" style={{ fontSize: '1.125rem', color: 'var(--color-navy)', margin: 0 }}>
-                  System Telemetry & Diagnostics
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(11, 19, 43, 0.8)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 1500,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem'
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="telemetry-modal-title"
+        >
+          <div
+            style={{
+              backgroundColor: '#1C2541',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              borderRadius: '8px',
+              maxWidth: '900px',
+              width: '100%',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)'
+            }}
+          >
+            <div
+              style={{
+                padding: '1rem 1.25rem',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Activity size={18} color="#06B6D4" />
+                <h3 id="telemetry-modal-title" style={{ fontSize: '1rem', fontWeight: 600, margin: 0, color: '#F8FAFC' }}>
+                  Developer Diagnostic Telemetry
                 </h3>
-                <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', margin: '0.25rem 0 0' }}>
-                  Runtime process liveness and PostGIS dependency probe responses
-                </p>
               </div>
               <button
                 type="button"
                 className="btn btn-sm"
                 onClick={() => setShowTelemetry(false)}
-                aria-label="Close telemetry view"
+                aria-label="Close telemetry overlay"
+                style={{ padding: '0.25rem 0.5rem', background: 'none', border: 'none', color: '#94A3B8' }}
               >
-                <X size={16} aria-hidden="true" />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
-
-            <ServiceStatusDeck
-              health={health}
-              readiness={readiness}
-              healthError={null}
-              readinessError={null}
-              loading={loading}
-            />
-
-            <div style={{ marginTop: '1rem', textAlign: 'right' }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => setShowTelemetry(false)}
-              >
-                Close Diagnostics
-              </button>
+            <div style={{ padding: '1.25rem' }}>
+              <ServiceStatusDeck
+                health={health}
+                readiness={readiness}
+                healthError={healthError}
+                readinessError={readinessError}
+                loading={loading}
+                onRetry={onRefresh}
+              />
             </div>
           </div>
         </div>

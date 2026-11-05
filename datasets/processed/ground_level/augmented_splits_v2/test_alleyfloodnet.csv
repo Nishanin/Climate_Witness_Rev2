@@ -1,0 +1,168 @@
+sample_id,source_dataset,relative_path,label,class_name,group_id,data_role
+AFN_AFN_0010,AlleyFloodNet,flood_test_/flooded/images (100).jpg,1,flooded,AFN_GRP_AFN_GRP_0010,official_baseline_test
+AFN_AFN_0017,AlleyFloodNet,flood_test_/flooded/images (25).jpg,1,flooded,AFN_GRP_AFN_GRP_0017,official_baseline_test
+AFN_AFN_0025,AlleyFloodNet,flood_test_/flooded/images (59).jpg,1,flooded,AFN_GRP_AFN_GRP_0025,official_baseline_test
+AFN_AFN_0036,AlleyFloodNet,flood_test_/flooded/images - 2025-01-28T151156.322.jpg,1,flooded,AFN_GRP_AFN_GRP_0036,official_baseline_test
+AFN_AFN_0044,AlleyFloodNet,flood_test_/flooded/images - 2025-01-28T152117.659.jpg,1,flooded,AFN_GRP_AFN_GRP_0044,official_baseline_test
+AFN_AFN_0045,AlleyFloodNet,flood_test_/flooded/images - 2025-01-28T152121.677.jpg,1,flooded,AFN_GRP_AFN_GRP_0045,official_baseline_test
+AFN_AFN_0050,AlleyFloodNet,flood_test_/flooded/images - 2025-01-28T153916.966.jpg,1,flooded,AFN_GRP_AFN_GRP_0050,official_baseline_test
+AFN_AFN_0062,AlleyFloodNet,flood_test_/flooded/images - 2025-01-28T155312.870.jpg,1,flooded,AFN_GRP_AFN_GRP_0062,official_baseline_test
+AFN_AFN_0079,AlleyFloodNet,flood_test_/flooded/images - 2025-01-28T163135.146.jpg,1,flooded,AFN_GRP_AFN_GRP_0079,official_baseline_test
+AFN_AFN_0085,AlleyFloodNet,flood_test_/flooded/images - 2025-01-28T164459.248.jpg,1,flooded,AFN_GRP_AFN_GRP_0085,official_baseline_test
+AFN_AFN_0096,AlleyFloodNet,flood_test_/flooded/unnamed (1).jpg,1,flooded,AFN_GRP_AFN_GRP_0096,official_baseline_test
+AFN_AFN_0107,AlleyFloodNet,flood_test_/flooded/다운로드 (20).jpg,1,flooded,AFN_GRP_AFN_GRP_0105,official_baseline_test
+AFN_AFN_0111,AlleyFloodNet,flood_test_/flooded/다운로드 (38).jpg,1,flooded,AFN_GRP_AFN_GRP_0109,official_baseline_test
+AFN_AFN_0122,AlleyFloodNet,flood_test_/flooded/다운로드 (9).jpg,1,flooded,AFN_GRP_AFN_GRP_0113,official_baseline_test
+AFN_AFN_0124,AlleyFloodNet,flood_test_/flooded/화면 캡처 2025-03-05 160346.jpg,1,flooded,AFN_GRP_AFN_GRP_0115,official_baseline_test
+AFN_AFN_0133,AlleyFloodNet,flood_test_/flooded/화면 캡처 2025-03-05 165840.jpg,1,flooded,AFN_GRP_AFN_GRP_0124,official_baseline_test
+AFN_AFN_0137,AlleyFloodNet,flood_test_/non_flooded/442136_460425_0108.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0128,official_baseline_test
+AFN_AFN_0144,AlleyFloodNet,flood_test_/non_flooded/images (10).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0134,official_baseline_test
+AFN_AFN_0215,AlleyFloodNet,flood_test_/non_flooded/다운로드 (9).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0186,official_baseline_test
+AFN_AFN_0216,AlleyFloodNet,flood_test_/non_flooded/다운로드.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0187,official_baseline_test
+AFN_AFN_0218,AlleyFloodNet,flood_test_/non_flooded/화면 캡처 2025-03-05 152534.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0189,official_baseline_test
+AFN_AFN_0231,AlleyFloodNet,flood_test_/non_flooded/화면 캡처 2025-03-05 153429.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0202,official_baseline_test
+AFN_AFN_0237,AlleyFloodNet,flood_test_/non_flooded/화면 캡처 2025-03-05 172345.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0208,official_baseline_test
+AFN_AFN_0238,AlleyFloodNet,flood_test_/non_flooded/화면 캡처 2025-03-05 172356.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0209,official_baseline_test
+AFN_AFN_0244,AlleyFloodNet,flood_test_/non_flooded/화면 캡처 2025-03-05 173857.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0215,official_baseline_test
+AFN_AFN_0247,AlleyFloodNet,flood_test_/non_flooded/화면 캡처 2025-03-05 175530.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0218,official_baseline_test
+AFN_AFN_0255,AlleyFloodNet,flood_test_/non_flooded/화면 캡처 2025-03-05 181358.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0226,official_baseline_test
+AFN_AFN_0265,AlleyFloodNet,flood_train_/flooded/10360-2-13961.jpg,1,flooded,AFN_GRP_AFN_GRP_0236,official_baseline_test
+AFN_AFN_0291,AlleyFloodNet,flood_train_/flooded/Mua-lon-nhieu-tuyen-duong-bi-chia-cat-do-ngap.jpg,1,flooded,AFN_GRP_AFN_GRP_0262,official_baseline_test
+AFN_AFN_0296,AlleyFloodNet,flood_train_/flooded/SSI_20170716151354_O2.jpg,1,flooded,AFN_GRP_AFN_GRP_0267,official_baseline_test
+AFN_AFN_0300,AlleyFloodNet,flood_train_/flooded/heavy+rain+and+flooding+safety.jpg,1,flooded,AFN_GRP_AFN_GRP_0271,official_baseline_test
+AFN_AFN_0302,AlleyFloodNet,flood_train_/flooded/image_readtop_2022_698565_16599679985131759.jpg,1,flooded,AFN_GRP_AFN_GRP_0273,official_baseline_test
+AFN_AFN_0305,AlleyFloodNet,flood_train_/flooded/images (11).jpg,1,flooded,AFN_GRP_AFN_GRP_0276,official_baseline_test
+AFN_AFN_0314,AlleyFloodNet,flood_train_/flooded/images (15).jpg,1,flooded,AFN_GRP_AFN_GRP_0285,official_baseline_test
+AFN_AFN_0334,AlleyFloodNet,flood_train_/flooded/images (3).jpg,1,flooded,AFN_GRP_AFN_GRP_0305,official_baseline_test
+AFN_AFN_0344,AlleyFloodNet,flood_train_/flooded/images (41).jpg,1,flooded,AFN_GRP_AFN_GRP_0315,official_baseline_test
+AFN_AFN_0345,AlleyFloodNet,flood_train_/flooded/images (42).jpg,1,flooded,AFN_GRP_AFN_GRP_0316,official_baseline_test
+AFN_AFN_0353,AlleyFloodNet,flood_train_/flooded/images (52).jpg,1,flooded,AFN_GRP_AFN_GRP_0324,official_baseline_test
+AFN_AFN_0363,AlleyFloodNet,flood_train_/flooded/images (62).jpg,1,flooded,AFN_GRP_AFN_GRP_0334,official_baseline_test
+AFN_AFN_0365,AlleyFloodNet,flood_train_/flooded/images (64).jpg,1,flooded,AFN_GRP_AFN_GRP_0336,official_baseline_test
+AFN_AFN_0372,AlleyFloodNet,flood_train_/flooded/images (74).jpg,1,flooded,AFN_GRP_AFN_GRP_0343,official_baseline_test
+AFN_AFN_0373,AlleyFloodNet,flood_train_/flooded/images (75).jpg,1,flooded,AFN_GRP_AFN_GRP_0344,official_baseline_test
+AFN_AFN_0375,AlleyFloodNet,flood_train_/flooded/images (77).jpg,1,flooded,AFN_GRP_AFN_GRP_0346,official_baseline_test
+AFN_AFN_0389,AlleyFloodNet,flood_train_/flooded/images (95).jpg,1,flooded,AFN_GRP_AFN_GRP_0360,official_baseline_test
+AFN_AFN_0391,AlleyFloodNet,flood_train_/flooded/images (97).jpg,1,flooded,AFN_GRP_AFN_GRP_0362,official_baseline_test
+AFN_AFN_0394,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T151201.302.jpg,1,flooded,AFN_GRP_AFN_GRP_0365,official_baseline_test
+AFN_AFN_0395,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T151207.888.jpg,1,flooded,AFN_GRP_AFN_GRP_0366,official_baseline_test
+AFN_AFN_0398,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T151237.750.jpg,1,flooded,AFN_GRP_AFN_GRP_0369,official_baseline_test
+AFN_AFN_0402,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T151335.142.jpg,1,flooded,AFN_GRP_AFN_GRP_0373,official_baseline_test
+AFN_AFN_0415,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T151759.595.jpg,1,flooded,AFN_GRP_AFN_GRP_0384,official_baseline_test
+AFN_AFN_0416,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T151804.422.jpg,1,flooded,AFN_GRP_AFN_GRP_0385,official_baseline_test
+AFN_AFN_0432,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T152003.285.jpg,1,flooded,AFN_GRP_AFN_GRP_0400,official_baseline_test
+AFN_AFN_0437,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T152051.161.jpg,1,flooded,AFN_GRP_AFN_GRP_0405,official_baseline_test
+AFN_AFN_0440,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T152238.780.jpg,1,flooded,AFN_GRP_AFN_GRP_0408,official_baseline_test
+AFN_AFN_0441,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T152308.506.jpg,1,flooded,AFN_GRP_AFN_GRP_0409,official_baseline_test
+AFN_AFN_0447,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T152703.479.jpg,1,flooded,AFN_GRP_AFN_GRP_0415,official_baseline_test
+AFN_AFN_0448,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T153836.835.jpg,1,flooded,AFN_GRP_AFN_GRP_0416,official_baseline_test
+AFN_AFN_0452,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T153932.421.jpg,1,flooded,AFN_GRP_AFN_GRP_0420,official_baseline_test
+AFN_AFN_0453,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T153954.987.jpg,1,flooded,AFN_GRP_AFN_GRP_0421,official_baseline_test
+AFN_AFN_0474,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T154314.514.jpg,1,flooded,AFN_GRP_AFN_GRP_0441,official_baseline_test
+AFN_AFN_0480,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T155148.034.jpg,1,flooded,AFN_GRP_AFN_GRP_0447,official_baseline_test
+AFN_AFN_0483,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T155205.343.jpg,1,flooded,AFN_GRP_AFN_GRP_0450,official_baseline_test
+AFN_AFN_0485,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T155218.987.jpg,1,flooded,AFN_GRP_AFN_GRP_0452,official_baseline_test
+AFN_AFN_0486,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T155237.362.jpg,1,flooded,AFN_GRP_AFN_GRP_0453,official_baseline_test
+AFN_AFN_0508,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T162724.362.jpg,1,flooded,AFN_GRP_AFN_GRP_0475,official_baseline_test
+AFN_AFN_0510,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T162758.740.jpg,1,flooded,AFN_GRP_AFN_GRP_0477,official_baseline_test
+AFN_AFN_0512,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T162922.106.jpg,1,flooded,AFN_GRP_AFN_GRP_0479,official_baseline_test
+AFN_AFN_0513,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T162932.551.jpg,1,flooded,AFN_GRP_AFN_GRP_0480,official_baseline_test
+AFN_AFN_0526,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T163141.632.jpg,1,flooded,AFN_GRP_AFN_GRP_0493,official_baseline_test
+AFN_AFN_0528,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T163210.329.jpg,1,flooded,AFN_GRP_AFN_GRP_0495,official_baseline_test
+AFN_AFN_0530,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T163233.022.jpg,1,flooded,AFN_GRP_AFN_GRP_0497,official_baseline_test
+AFN_AFN_0535,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T163935.282.jpg,1,flooded,AFN_GRP_AFN_GRP_0502,official_baseline_test
+AFN_AFN_0536,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T163953.945.jpg,1,flooded,AFN_GRP_AFN_GRP_0503,official_baseline_test
+AFN_AFN_0541,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T164117.717.jpg,1,flooded,AFN_GRP_AFN_GRP_0508,official_baseline_test
+AFN_AFN_0549,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T164338.648.jpg,1,flooded,AFN_GRP_AFN_GRP_0515,official_baseline_test
+AFN_AFN_0561,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T164448.787.jpg,1,flooded,AFN_GRP_AFN_GRP_0527,official_baseline_test
+AFN_AFN_0575,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T164746.970.jpg,1,flooded,AFN_GRP_AFN_GRP_0541,official_baseline_test
+AFN_AFN_0576,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T164753.512.jpg,1,flooded,AFN_GRP_AFN_GRP_0542,official_baseline_test
+AFN_AFN_0591,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T184938.568.jpg,1,flooded,AFN_GRP_AFN_GRP_0557,official_baseline_test
+AFN_AFN_0594,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T184954.092.jpg,1,flooded,AFN_GRP_AFN_GRP_0560,official_baseline_test
+AFN_AFN_0598,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T185039.760.jpg,1,flooded,AFN_GRP_AFN_GRP_0564,official_baseline_test
+AFN_AFN_0603,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T185234.496.jpg,1,flooded,AFN_GRP_AFN_GRP_0569,official_baseline_test
+AFN_AFN_0605,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T185346.201.jpg,1,flooded,AFN_GRP_AFN_GRP_0571,official_baseline_test
+AFN_AFN_0612,AlleyFloodNet,flood_train_/flooded/images - 2025-01-28T185558.906.jpg,1,flooded,AFN_GRP_AFN_GRP_0578,official_baseline_test
+AFN_AFN_0617,AlleyFloodNet,flood_train_/flooded/다운로드 (1).jpg,1,flooded,AFN_GRP_AFN_GRP_0583,official_baseline_test
+AFN_AFN_0621,AlleyFloodNet,flood_train_/flooded/다운로드 (13).jpg,1,flooded,AFN_GRP_AFN_GRP_0587,official_baseline_test
+AFN_AFN_0659,AlleyFloodNet,flood_train_/flooded/다운로드 (55).jpg,1,flooded,AFN_GRP_AFN_GRP_0624,official_baseline_test
+AFN_AFN_0661,AlleyFloodNet,flood_train_/flooded/다운로드 (57).jpg,1,flooded,AFN_GRP_AFN_GRP_0626,official_baseline_test
+AFN_AFN_0662,AlleyFloodNet,flood_train_/flooded/다운로드 (6).jpg,1,flooded,AFN_GRP_AFN_GRP_0627,official_baseline_test
+AFN_AFN_0668,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 160226.jpg,1,flooded,AFN_GRP_AFN_GRP_0633,official_baseline_test
+AFN_AFN_0688,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 161645.jpg,1,flooded,AFN_GRP_AFN_GRP_0653,official_baseline_test
+AFN_AFN_0690,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 161822.jpg,1,flooded,AFN_GRP_AFN_GRP_0655,official_baseline_test
+AFN_AFN_0691,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 161859.jpg,1,flooded,AFN_GRP_AFN_GRP_0656,official_baseline_test
+AFN_AFN_0693,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 162352.jpg,1,flooded,AFN_GRP_AFN_GRP_0658,official_baseline_test
+AFN_AFN_0708,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 164144.jpg,1,flooded,AFN_GRP_AFN_GRP_0673,official_baseline_test
+AFN_AFN_0712,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 164255.jpg,1,flooded,AFN_GRP_AFN_GRP_0677,official_baseline_test
+AFN_AFN_0714,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 164344.jpg,1,flooded,AFN_GRP_AFN_GRP_0679,official_baseline_test
+AFN_AFN_0716,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 164447.jpg,1,flooded,AFN_GRP_AFN_GRP_0681,official_baseline_test
+AFN_AFN_0719,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 164852.jpg,1,flooded,AFN_GRP_AFN_GRP_0684,official_baseline_test
+AFN_AFN_0723,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 165738.jpg,1,flooded,AFN_GRP_AFN_GRP_0688,official_baseline_test
+AFN_AFN_0724,AlleyFloodNet,flood_train_/flooded/화면 캡처 2025-03-05 165749.jpg,1,flooded,AFN_GRP_AFN_GRP_0689,official_baseline_test
+AFN_AFN_0731,AlleyFloodNet,flood_train_/non_flooded/1000_F_456742052_YudLlJwZCJdCGsCjS95JW1leO2jQrZcp.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0696,official_baseline_test
+AFN_AFN_0736,AlleyFloodNet,flood_train_/non_flooded/13382_13779_4019.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0701,official_baseline_test
+AFN_AFN_0746,AlleyFloodNet,flood_train_/non_flooded/202309111114430145_l.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0711,official_baseline_test
+AFN_AFN_0749,AlleyFloodNet,flood_train_/non_flooded/230415135430122_w.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0714,official_baseline_test
+AFN_AFN_0751,AlleyFloodNet,flood_train_/non_flooded/2962cbc75d21c1b1bb0e2525f371e5bb.jpeg,0,non_flooded,AFN_GRP_AFN_GRP_0716,official_baseline_test
+AFN_AFN_0753,AlleyFloodNet,flood_train_/non_flooded/31361_25265_2717.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0718,official_baseline_test
+AFN_AFN_0754,AlleyFloodNet,flood_train_/non_flooded/32382_91800_4727.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0719,official_baseline_test
+AFN_AFN_0760,AlleyFloodNet,flood_train_/non_flooded/6f96ee2dccebef312d63aaac40b10bf7.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0725,official_baseline_test
+AFN_AFN_0761,AlleyFloodNet,flood_train_/non_flooded/74899_66442_1121.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0726,official_baseline_test
+AFN_AFN_0762,AlleyFloodNet,flood_train_/non_flooded/7Seoul_Alley_Bukchon_01.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0727,official_baseline_test
+AFN_AFN_0765,AlleyFloodNet,flood_train_/non_flooded/AKR20190427044100004_14_i.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0730,official_baseline_test
+AFN_AFN_0784,AlleyFloodNet,flood_train_/non_flooded/images (13).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0749,official_baseline_test
+AFN_AFN_0787,AlleyFloodNet,flood_train_/non_flooded/images (17).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0752,official_baseline_test
+AFN_AFN_0791,AlleyFloodNet,flood_train_/non_flooded/images (21).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0756,official_baseline_test
+AFN_AFN_0796,AlleyFloodNet,flood_train_/non_flooded/images (27).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0761,official_baseline_test
+AFN_AFN_0799,AlleyFloodNet,flood_train_/non_flooded/images (3).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0764,official_baseline_test
+AFN_AFN_0803,AlleyFloodNet,flood_train_/non_flooded/images (34).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0768,official_baseline_test
+AFN_AFN_0807,AlleyFloodNet,flood_train_/non_flooded/images (4).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0772,official_baseline_test
+AFN_AFN_0811,AlleyFloodNet,flood_train_/non_flooded/images (46).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0776,official_baseline_test
+AFN_AFN_0821,AlleyFloodNet,flood_train_/non_flooded/images (57).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0786,official_baseline_test
+AFN_AFN_0840,AlleyFloodNet,flood_train_/non_flooded/img.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0805,official_baseline_test
+AFN_AFN_0841,AlleyFloodNet,flood_train_/non_flooded/maxresdefault.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0806,official_baseline_test
+AFN_AFN_0844,AlleyFloodNet,flood_train_/non_flooded/pngtree-an-alleyway-in-a-japanese-village-with-no-street-lights-picture-image_2507160.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0809,official_baseline_test
+AFN_AFN_0845,AlleyFloodNet,flood_train_/non_flooded/pngtree-an-alleyway-with-buildings-leading-up-to-a-sidewalk-image_13024957.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0810,official_baseline_test
+AFN_AFN_0848,AlleyFloodNet,flood_train_/non_flooded/unnamed (1).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0813,official_baseline_test
+AFN_AFN_0850,AlleyFloodNet,flood_train_/non_flooded/unnamed.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0815,official_baseline_test
+AFN_AFN_0854,AlleyFloodNet,flood_train_/non_flooded/다운로드 (12) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0819,official_baseline_test
+AFN_AFN_0870,AlleyFloodNet,flood_train_/non_flooded/다운로드 (20).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0835,official_baseline_test
+AFN_AFN_0871,AlleyFloodNet,flood_train_/non_flooded/다운로드 (21) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0836,official_baseline_test
+AFN_AFN_0872,AlleyFloodNet,flood_train_/non_flooded/다운로드 (21).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0837,official_baseline_test
+AFN_AFN_0887,AlleyFloodNet,flood_train_/non_flooded/다운로드 (30).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0852,official_baseline_test
+AFN_AFN_0893,AlleyFloodNet,flood_train_/non_flooded/다운로드 (33).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0858,official_baseline_test
+AFN_AFN_0897,AlleyFloodNet,flood_train_/non_flooded/다운로드 (35).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0862,official_baseline_test
+AFN_AFN_0898,AlleyFloodNet,flood_train_/non_flooded/다운로드 (36) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0863,official_baseline_test
+AFN_AFN_0901,AlleyFloodNet,flood_train_/non_flooded/다운로드 (37).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0866,official_baseline_test
+AFN_AFN_0917,AlleyFloodNet,flood_train_/non_flooded/다운로드 (46) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0881,official_baseline_test
+AFN_AFN_0919,AlleyFloodNet,flood_train_/non_flooded/다운로드 (48) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0883,official_baseline_test
+AFN_AFN_0926,AlleyFloodNet,flood_train_/non_flooded/다운로드 (54) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0890,official_baseline_test
+AFN_AFN_0933,AlleyFloodNet,flood_train_/non_flooded/다운로드 (60) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0897,official_baseline_test
+AFN_AFN_0934,AlleyFloodNet,flood_train_/non_flooded/다운로드 (61) 3.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0898,official_baseline_test
+AFN_AFN_0941,AlleyFloodNet,flood_train_/non_flooded/다운로드 (7).jpg,0,non_flooded,AFN_GRP_AFN_GRP_0905,official_baseline_test
+AFN_AFN_0947,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 151856.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0911,official_baseline_test
+AFN_AFN_0956,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 152112.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0920,official_baseline_test
+AFN_AFN_0970,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 152609.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0934,official_baseline_test
+AFN_AFN_0973,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 152726.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0937,official_baseline_test
+AFN_AFN_0978,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 152921.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0942,official_baseline_test
+AFN_AFN_0980,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 153034.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0944,official_baseline_test
+AFN_AFN_0983,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 153152.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0947,official_baseline_test
+AFN_AFN_0988,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 153403.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0952,official_baseline_test
+AFN_AFN_0991,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 153513.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0955,official_baseline_test
+AFN_AFN_0994,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 153607.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0958,official_baseline_test
+AFN_AFN_0996,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 153645.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0960,official_baseline_test
+AFN_AFN_1006,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 165942.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0970,official_baseline_test
+AFN_AFN_1008,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 172047.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0972,official_baseline_test
+AFN_AFN_1015,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 172249.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0979,official_baseline_test
+AFN_AFN_1019,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 172657.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0983,official_baseline_test
+AFN_AFN_1025,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 173737.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0989,official_baseline_test
+AFN_AFN_1026,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 173752.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0990,official_baseline_test
+AFN_AFN_1033,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 173950.jpg,0,non_flooded,AFN_GRP_AFN_GRP_0997,official_baseline_test
+AFN_AFN_1041,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 174358.jpg,0,non_flooded,AFN_GRP_AFN_GRP_1005,official_baseline_test
+AFN_AFN_1053,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 175003.jpg,0,non_flooded,AFN_GRP_AFN_GRP_1017,official_baseline_test
+AFN_AFN_1064,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 175615.jpg,0,non_flooded,AFN_GRP_AFN_GRP_1028,official_baseline_test
+AFN_AFN_1071,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 175752.jpg,0,non_flooded,AFN_GRP_AFN_GRP_1035,official_baseline_test
+AFN_AFN_1085,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 180321.jpg,0,non_flooded,AFN_GRP_AFN_GRP_1049,official_baseline_test
+AFN_AFN_1096,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 181439.jpg,0,non_flooded,AFN_GRP_AFN_GRP_1060,official_baseline_test
+AFN_AFN_1108,AlleyFloodNet,flood_train_/non_flooded/화면 캡처 2025-03-05 183124.jpg,0,non_flooded,AFN_GRP_AFN_GRP_1072,official_baseline_test

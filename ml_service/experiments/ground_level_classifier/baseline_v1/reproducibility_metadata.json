@@ -1,0 +1,13 @@
+{
+  "random_seed": 42,
+  "pytorch_version": "2.6.0+cu124",
+  "cuda_available": true,
+  "cuda_device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "cuda_runtime": "12.4",
+  "cudnn_deterministic": true,
+  "mixed_precision_amp": true,
+  "model_name": "mobilenet_v3_large",
+  "pretrained_loaded": true,
+  "weights_source": "MobileNet_V3_Large_Weights.IMAGENET1K_V2",
+  "timestamp": "2026-11-03T19:28:24Z"
+}

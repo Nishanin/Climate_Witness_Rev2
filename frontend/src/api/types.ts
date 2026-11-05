@@ -21,6 +21,16 @@ export interface DatabaseCheck {
 export interface PostgisCheck {
   status: 'available' | 'unavailable';
   version?: string;
+  message?: string;
+}
+
+export interface MLServiceCheck {
+  status: 'available' | 'unavailable';
+  endpoint?: string;
+  device?: string;
+  model?: string;
+  version?: string;
+  message?: string;
 }
 
 export interface StudyAreaCheck {
@@ -36,6 +46,7 @@ export interface ReadinessResponse {
     database: DatabaseCheck;
     postgis: PostgisCheck;
     studyArea?: StudyAreaCheck;
+    mlService?: MLServiceCheck;
   };
   timestamp: string;
 }
@@ -226,5 +237,154 @@ export interface ApiErrorBody {
     message: string;
     requestId?: string;
     details?: ApiErrorDetail[] | Record<string, unknown>;
+  };
+}
+
+// ============================================================================
+// Live Atmospheric Weather (Open-Meteo Integration)
+// ============================================================================
+
+export interface WeatherCurrentData {
+  time: string;
+  temperature_2m: number;
+  relative_humidity_2m: number;
+  apparent_temperature?: number;
+  precipitation: number;
+  rain?: number;
+  weather_code: number;
+  weather_description: string;
+  wind_speed_10m: number;
+  wind_direction_10m?: number;
+}
+
+export interface WeatherProvenance {
+  provider: string;
+  license: string;
+  attribution: string;
+  fetched_at: string;
+  served_at?: string;
+  cached: boolean;
+}
+
+export interface WeatherCurrentResponse {
+  latitude: number;
+  longitude: number;
+  elevation?: number;
+  timezone: string;
+  current: WeatherCurrentData;
+  current_units: Record<string, string>;
+  provenance: WeatherProvenance;
+}
+
+export interface WeatherDailyForecast {
+  time: string[];
+  weather_code: number[];
+  temperature_2m_max: number[];
+  temperature_2m_min: number[];
+  precipitation_sum: number[];
+  precipitation_probability_max?: number[];
+}
+
+export interface WeatherForecastResponse {
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  daily: WeatherDailyForecast;
+  daily_units: Record<string, string>;
+  hourly?: {
+    time: string[];
+    temperature_2m: number[];
+    precipitation: number[];
+    precipitation_probability?: number[];
+    weather_code: number[];
+  };
+  provenance: WeatherProvenance;
+}
+
+// ============================================================================
+// Citizen Ground Observations & Structural Assessment
+// ============================================================================
+
+export interface ObservationLocation {
+  latitude: number;
+  longitude: number;
+  accuracyM?: number | null;
+  method: 'gps' | 'pin_drop' | 'geocoded' | 'fixture';
+}
+
+export interface CreateObservationPayload {
+  observationType: 'flood_report' | 'water_level' | 'road_condition' | 'other';
+  reportedSeverity: 'unknown' | 'low' | 'moderate' | 'high' | 'critical';
+  description?: string | null;
+  observedAt: string;
+  location: ObservationLocation;
+}
+
+export interface StructuralAssessmentResult {
+  validityStatus: 'passed_structural_checks' | 'needs_review' | 'rejected' | string;
+  confidenceScore?: number;
+  flags: string[];
+  engineVersion: string;
+  assessedAt?: string;
+}
+
+export interface ObservationItem {
+  id: string;
+  observationType: string;
+  reportedSeverity: string;
+  description?: string | null;
+  observedAt: string;
+  receivedAt?: string;
+  location: ObservationLocation;
+  structuralAssessment?: StructuralAssessmentResult;
+  status?: string;
+}
+
+export interface ObservationResponse {
+  data: ObservationItem;
+}
+
+export interface ObservationListResponse {
+  data: ObservationItem[];
+  meta?: {
+    count: number;
+    nextCursor?: string | null;
+  };
+}
+
+// ============================================================================
+// Observation Images & Model V2 Image Intelligence
+// ============================================================================
+
+export interface ImageClassificationResult {
+  status: 'queued' | 'completed' | 'failed' | string;
+  predictedClass?: 'flooded' | 'non_flooded' | null;
+  decision?: 'flood_detected' | 'no_flood_detected' | 'uncertain' | null;
+  confidence?: number | null;
+  entropy?: number | null;
+  modelName?: string | null;
+  modelVersion?: string | null;
+}
+
+export interface ObservationImageRecord {
+  id: string;
+  observationId: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+  width?: number | null;
+  height?: number | null;
+  uploadedAt: string;
+  classification: ImageClassificationResult;
+}
+
+export interface UploadImageResponse {
+  data: ObservationImageRecord;
+}
+
+export interface ObservationImageListResponse {
+  data: ObservationImageRecord[];
+  meta?: {
+    count: number;
   };
 }

@@ -1,0 +1,158 @@
+{
+  "metadata": {
+    "evaluation_timestamp": "2026-11-05T07:08:56Z",
+    "baseline_model_path": "ml_service/experiments/ground_level_classifier/baseline_v1/best_model.pth",
+    "augmented_model_path": "ml_service/experiments/ground_level_classifier/experiment_v2_augmented/model_v2_best.pth",
+    "best_epoch_v2": 4,
+    "val_macro_f1_v2": 0.9691823899371069
+  },
+  "benchmarks": {
+    "alleyfloodnet_test": {
+      "metric_comparison": {
+        "accuracy": {
+          "baseline": 0.9401197604790419,
+          "model_v2": 0.9461077844311377,
+          "delta": 0.005988023952095856
+        },
+        "macro_f1": {
+          "baseline": 0.9396327356853673,
+          "model_v2": 0.9459138508042751,
+          "delta": 0.006281115118907832
+        },
+        "recall_flooded": {
+          "baseline": 0.9555555555555556,
+          "model_v2": 0.9333333333333333,
+          "delta": -0.022222222222222254
+        },
+        "precision_flooded": {
+          "baseline": 0.9347826086956522,
+          "model_v2": 0.9655172413793104,
+          "delta": 0.03073463268365817
+        }
+      },
+      "confusion_matrix": {
+        "baseline_v1": {
+          "tn": 71,
+          "fp": 6,
+          "fn": 4,
+          "tp": 86,
+          "class_order": [
+            "non_flooded (0)",
+            "flooded (1)"
+          ],
+          "matrix_2x2": [
+            [
+              71,
+              6
+            ],
+            [
+              4,
+              86
+            ]
+          ]
+        },
+        "model_v2": {
+          "tn": 74,
+          "fp": 3,
+          "fn": 6,
+          "tp": 84,
+          "class_order": [
+            "non_flooded (0)",
+            "flooded (1)"
+          ],
+          "matrix_2x2": [
+            [
+              74,
+              3
+            ],
+            [
+              6,
+              84
+            ]
+          ]
+        }
+      }
+    },
+    "acdc_rain_hard_negatives": {
+      "total_samples": 100,
+      "baseline_v1": {
+        "true_negatives": 90,
+        "false_positives": 10,
+        "false_positive_rate": 0.1
+      },
+      "model_v2": {
+        "true_negatives": 100,
+        "false_positives": 0,
+        "false_positive_rate": 0.0
+      },
+      "fp_reduction_count": 10,
+      "fp_reduction_percentage": 10.0
+    },
+    "phase3r_human_queue": {
+      "metric_comparison": {
+        "accuracy": {
+          "baseline": 0.7710843373493976,
+          "model_v2": 0.7831325301204819,
+          "delta": 0.012048192771084265
+        },
+        "macro_f1": {
+          "baseline": 0.520522955305564,
+          "model_v2": 0.6133540372670807,
+          "delta": 0.09283108196151668
+        },
+        "recall_flooded": {
+          "baseline": 0.9538461538461539,
+          "model_v2": 0.9230769230769231,
+          "delta": -0.03076923076923077
+        },
+        "precision_flooded": {
+          "baseline": 0.7948717948717948,
+          "model_v2": 0.821917808219178,
+          "delta": 0.027046013347383213
+        }
+      },
+      "confusion_matrix": {
+        "baseline_v1": {
+          "tn": 2,
+          "fp": 16,
+          "fn": 3,
+          "tp": 62,
+          "class_order": [
+            "non_flooded (0)",
+            "flooded (1)"
+          ],
+          "matrix_2x2": [
+            [
+              2,
+              16
+            ],
+            [
+              3,
+              62
+            ]
+          ]
+        },
+        "model_v2": {
+          "tn": 5,
+          "fp": 13,
+          "fn": 5,
+          "tp": 60,
+          "class_order": [
+            "non_flooded (0)",
+            "flooded (1)"
+          ],
+          "matrix_2x2": [
+            [
+              5,
+              13
+            ],
+            [
+              5,
+              60
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

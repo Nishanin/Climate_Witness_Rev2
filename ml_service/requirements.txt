@@ -1,0 +1,14 @@
+# CLIMORA ML Service — Python Dependencies
+# Compatible with Python 3.12+ and PyTorch 2.6.0 with CUDA 12.4
+# Install command:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+#   pip install -r requirements.txt
+
+numpy>=2.0.0
+pillow>=10.0.0
+typing_extensions>=4.8.0
+
+# Core Deep Learning Framework
+# torch==2.6.0+cu124
+# torchvision==0.21.0+cu124
+

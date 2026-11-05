@@ -1,0 +1,17 @@
+group_category,group_value,total_samples,flooded_ground_truth,normal_ground_truth,accuracy,macro_f1,roc_auc,true_positives,false_positives,true_negatives,false_negatives,flooded_recall,normal_recall
+source_stream,Flooding_index,2870,2870,0,94.18,0.485,,2703,0,0,167,94.18,0.0
+source_stream,google_scrape_images,816,0,816,17.89,0.1518,,0,670,146,0,0.0,17.89
+source_stream,google_scrape_lma,2886,0,2886,21.48,0.1768,,0,2266,620,0,0.0,21.48
+source_stream,images_index,652,652,0,96.32,0.4906,,628,0,0,24,96.32,0.0
+source_stream,other_flooded,1181,1181,0,93.73,0.4838,,1107,0,0,74,93.73,0.0
+source_stream,other_normal,373,0,373,41.02,0.2909,,0,220,153,0,0.0,41.02
+source_stream,twitter_hash_id,618,299,319,66.99,0.6515,0.8295,278,183,136,21,92.98,42.63
+orig_format,JPEG,8897,4984,3913,64.18,0.5676,0.8027,4698,2901,1012,286,94.26,25.86
+orig_format,PNG,483,14,469,11.18,0.1092,0.6224,14,429,40,0,100.0,8.53
+orig_format,WEBP,16,4,12,43.75,0.4353,0.8438,4,9,3,0,100.0,25.0
+resolution_bracket,large (>800px),1383,844,539,73.68,0.6884,0.833,782,302,237,62,92.65,43.97
+resolution_bracket,medium (300-800px),3727,2387,1340,68.39,0.5768,0.7839,2212,1003,337,175,92.67,25.15
+resolution_bracket,small (<300px),4286,1771,2515,51.4,0.4695,0.8396,1722,2034,481,49,97.23,19.13
+aspect_bracket,landscape,6504,3639,2865,64.67,0.5708,0.8294,3470,2129,736,169,95.36,25.69
+aspect_bracket,portrait,741,226,515,45.61,0.4518,0.7603,202,379,136,24,89.38,26.41
+aspect_bracket,square,2151,1137,1014,57.04,0.4885,0.7202,1044,831,183,93,91.82,18.05

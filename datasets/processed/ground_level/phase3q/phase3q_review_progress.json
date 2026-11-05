@@ -1,0 +1,61 @@
+{
+  "last_updated": "2026-11-04T08:43:31.136595+00:00",
+  "initial_queue_size": 83,
+  "reviewed_count": 83,
+  "pending_count": 0,
+  "progress_percentage": 100.0,
+  "final_label_distribution": {
+    "flood": 20,
+    "water_accumulation": 12,
+    "uncertain": 3,
+    "not_applicable": 46,
+    "no_flood": 2
+  },
+  "confidence_distribution": {
+    "high": 61,
+    "medium": 19,
+    "low": 3
+  },
+  "stratum_progress": {
+    "ground_level_urban_street_flooding": {
+      "total": 20,
+      "reviewed": 20,
+      "pending": 0
+    },
+    "ground_level_localized_street_inundation": {
+      "total": 15,
+      "reviewed": 15,
+      "pending": 0
+    },
+    "natural_rivers_and_lakes": {
+      "total": 15,
+      "reviewed": 15,
+      "pending": 0
+    },
+    "dams_reservoirs_and_water_bodies": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0
+    },
+    "aerial_or_satellite_imagery": {
+      "total": 2,
+      "reviewed": 2,
+      "pending": 0
+    },
+    "indoor_scenes": {
+      "total": 1,
+      "reviewed": 1,
+      "pending": 0
+    },
+    "graphics_screenshots_news_collages": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0
+    },
+    "irrelevant_or_uncertain_images": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0
+    }
+  }
+}

@@ -10,6 +10,8 @@ import { healthRoutes } from './routes/healthRoutes.js';
 import { studyAreaRoutes } from './routes/studyAreaRoutes.js';
 import { environmentalRoutes } from './routes/environmentalRoutes.js';
 import { observationRoutes } from './routes/observationRoutes.js';
+import { imageRoutes } from './routes/imageRoutes.js';
+import { weatherRoutes } from './routes/weatherRoutes.js';
 
 /**
  * Climate Witness Express Application
@@ -49,6 +51,8 @@ export function createApp() {
   app.use('/api/v1', studyAreaRoutes);
   app.use('/api/v1', environmentalRoutes);
   app.use('/api/v1', observationRoutes);
+  app.use('/api/v1', imageRoutes);
+  app.use('/api/v1', weatherRoutes);
 
   // 5. 404 & Centralized Error Handling
   app.use(notFound);

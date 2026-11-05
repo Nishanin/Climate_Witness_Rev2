@@ -1,0 +1,29 @@
+{
+  "audit_timestamp": "2026-11-04T10:41:11Z",
+  "phase": "CLIMORA Phase 3L \u2014 Stage A Integrity Audit",
+  "inputs_audited": {
+    "filtering_manifest": "datasets/processed/ground_level/flood10k/phase3k/filtering_manifest.csv",
+    "duplicate_groups": "datasets/processed/ground_level/flood10k/phase3k/duplicate_groups.csv",
+    "quality_metrics": "datasets/processed/ground_level/flood10k/phase3k/quality_metrics.csv",
+    "candidate_summary": "datasets/processed/ground_level/flood10k/phase3k/candidate_summary.json",
+    "validation_report": "datasets/processed/ground_level/flood10k/phase3k/validation_report.json"
+  },
+  "verifications": {
+    "exact_candidate_count_4394_accounted": true,
+    "total_records_master": 4394,
+    "total_records_p3k_manifest": 4394,
+    "no_records_dropped": true,
+    "every_record_has_single_machine_group": true,
+    "candidate_pool_reconciled": true,
+    "filtered_out_reconciled": true,
+    "sum_reconciled_to_4394": true,
+    "metadata_fields_preserved_match_count": 4394,
+    "field_mismatches_count": 0,
+    "licensing_status_preserved": true,
+    "commercial_cleared_preserved_false": true
+  },
+  "inconsistencies_detected": [
+    "In phase3k_report.md Section 5: The markdown text states 'Exact SHA-256 Duplicates: 24 images', but candidate_summary.json and duplicate_groups.csv correctly record 0 exact SHA duplicates within the normal candidate pool (all exact duplicates were already partitioned in Phase 3D). All 443 detected duplicates are perceptual dHash matches.",
+    "In phase3k_report.md Section 6: The table caption states 'Summary statistics computed across all valid images (N = 4,141)', but the statistical arrays were actually computed over all N = 4,394 decoded images (filtered by width > 0, which is true for all 4,394 rows)."
+  ]
+}

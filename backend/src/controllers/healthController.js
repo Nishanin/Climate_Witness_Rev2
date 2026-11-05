@@ -3,6 +3,42 @@ import { checkDatabaseReadiness } from '../config/db.js';
 const START_TIME = Date.now();
 
 /**
+ * Checks connectivity to the Python ML inference HTTP server.
+ * Returns safe status descriptor without crashing or throwing.
+ */
+export async function checkMLServiceReadiness() {
+  const mlUrl = process.env.ML_INFERENCE_URL || 'http://127.0.0.1:5001/classify';
+  const healthUrl = mlUrl.replace(/\/classify\/?$/, '/health');
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1200);
+    const res = await fetch(healthUrl, { signal: controller.signal });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        status: 'available',
+        endpoint: healthUrl,
+        model: data.model || 'mobilenet_v3_large_augmented',
+        device: data.device || 'unknown',
+        version: data.version || '2.0.0'
+      };
+    }
+    return {
+      status: 'unavailable',
+      endpoint: healthUrl,
+      message: `ML service returned HTTP ${res.status}`
+    };
+  } catch {
+    return {
+      status: 'unavailable',
+      endpoint: healthUrl,
+      message: 'ML HTTP inference server is offline on port 5001 (CLI fallback active)'
+    };
+  }
+}
+
+/**
  * Health & Readiness Controller
  */
 export const healthController = {
@@ -36,7 +72,14 @@ export const healthController = {
    * @param {import('express').Response} res
    */
   async getReadiness(req, res) {
-    const dbStatus = await checkDatabaseReadiness();
+    const [dbStatus, mlStatus] = await Promise.all([
+      checkDatabaseReadiness(),
+      checkMLServiceReadiness()
+    ]);
+
+    const commonDependencies = {
+      mlService: mlStatus
+    };
 
     if (!dbStatus.ready) {
       const dbConnected = dbStatus.database !== 'disconnected';
@@ -48,12 +91,13 @@ export const healthController = {
             status: dbConnected ? 'connected' : 'disconnected',
             ...(dbConnected
               ? { database: dbStatus.database, user: dbStatus.user }
-              : { message: dbStatus.error || 'Database connection unavailable' })
+              : { message: dbStatus.message || dbStatus.error || 'Database connection unavailable' })
           },
           postgis: {
             status: dbStatus.postgisVersion ? 'available' : 'unavailable',
-            ...(dbStatus.postgisVersion ? { version: dbStatus.postgisVersion } : {})
-          }
+            ...(dbStatus.postgisVersion ? { version: dbStatus.postgisVersion } : { message: dbConnected ? 'PostGIS extension not found in database' : 'Unavailable (database offline)' })
+          },
+          ...commonDependencies
         },
         timestamp: new Date().toISOString()
       });
@@ -78,7 +122,8 @@ export const healthController = {
           note: dbStatus.studyAreaCount > 0
             ? 'PMC study area active'
             : 'Initial study area pending fixture loading'
-        }
+        },
+        ...commonDependencies
       },
       timestamp: new Date().toISOString()
     });

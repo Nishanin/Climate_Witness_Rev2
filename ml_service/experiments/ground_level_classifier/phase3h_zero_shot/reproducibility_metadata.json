@@ -1,0 +1,12 @@
+{
+  "platform": "win32",
+  "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+  "torch_version": "2.6.0+cu124",
+  "cuda_available": true,
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "git_branch": "feat/nishant-observation-backend",
+  "git_head_commit": "1198fa3afa0d74cea45bf761164aaaa05e861750",
+  "source_manifest_sha256": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+  "zip_archive_sha256": "304474a533c8b78a7fe9bd1caa03f15ae0465decd8ad89d8bd3ac8b920aee706",
+  "output_predictions_sha256": "741138e08e015653acf7b42b785f68de7771ce3331b8d1107141bf0bfd5742ad"
+}

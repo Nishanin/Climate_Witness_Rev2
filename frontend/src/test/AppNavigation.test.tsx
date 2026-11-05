@@ -34,6 +34,24 @@ describe('Application Shell & Navigation (App)', () => {
       features: [],
       meta: { ...mockRainfallResponse.meta, crs: 'urn:ogc:def:crs:OGC:1.3:CRS84' }
     });
+    vi.spyOn(apiModule.apiClient, 'getCurrentWeather').mockResolvedValue({
+      latitude: 18.52,
+      longitude: 73.85,
+      elevation: 560,
+      timezone: 'Asia/Kolkata',
+      current: {
+        time: '2026-11-05T12:00:00Z',
+        temperature_2m: 31.0,
+        relative_humidity_2m: 35,
+        precipitation: 0,
+        weather_code: 1,
+        weather_description: 'Mainly clear',
+        wind_speed_10m: 10
+      },
+      current_units: {},
+      provenance: { provider: 'Open-Meteo', license: 'CC-BY 4.0', attribution: 'Open-Meteo.com', fetched_at: '', cached: false }
+    });
+    vi.spyOn(apiModule.apiClient, 'listObservations').mockResolvedValue({ data: [], meta: { count: 0 } });
   });
 
   it('renders application header, CLIMORA brand identity, and default situation overview', async () => {

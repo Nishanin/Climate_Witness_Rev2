@@ -1,0 +1,9 @@
+ai_provisional_category,total_samples,human_reviewed,human_pending,human_flood,human_water_accumulation,human_no_flood,human_uncertain,human_not_applicable,agreed_with_ai,disagreed_with_ai,agreement_rate
+ground_level_urban_street_flooding,20,20,0,14,3,1,0,2,15,5,75.0%
+ground_level_localized_street_inundation,15,15,0,9,5,1,0,0,5,10,33.3%
+natural_rivers_and_lakes,15,15,0,6,2,0,0,7,7,8,46.7%
+dams_reservoirs_and_water_bodies,10,10,0,5,2,0,0,3,3,7,30.0%
+aerial_or_satellite_imagery,2,2,0,2,0,0,0,0,0,2,0.0%
+indoor_scenes,1,1,0,1,0,0,0,0,0,1,0.0%
+graphics_screenshots_news_collages,10,10,0,3,6,0,0,1,1,9,10.0%
+irrelevant_or_uncertain_images,10,10,0,2,5,0,1,2,4,6,40.0%

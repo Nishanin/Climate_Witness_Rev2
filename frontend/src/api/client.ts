@@ -15,7 +15,14 @@ import type {
   SpatialUnitsGeoJsonResponse,
   RainfallResponse,
   RainfallGeoJsonResponse,
-  ApiErrorBody
+  ApiErrorBody,
+  WeatherCurrentResponse,
+  WeatherForecastResponse,
+  CreateObservationPayload,
+  ObservationResponse,
+  ObservationListResponse,
+  UploadImageResponse,
+  ObservationImageListResponse
 } from './types';
 
 export class ApiClientError extends Error {
@@ -98,7 +105,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
       const code = errorPayload?.code || `HTTP_${res.status}`;
       const message = errorPayload?.message || res.statusText || 'An unexpected API error occurred';
       const requestId = errorPayload?.requestId || requestIdHeader;
-      const details = errorPayload?.details;
+      const details = errorPayload?.details ?? body;
 
       throw new ApiClientError(res.status, code, message, requestId, details);
     }
@@ -244,5 +251,136 @@ export const apiClient = {
     if (options.limit !== undefined) params.append('limit', String(options.limit));
     if (options.offset !== undefined) params.append('offset', String(options.offset));
     return apiFetch<RainfallGeoJsonResponse>(`/rainfall?${params.toString()}`);
+  },
+
+  /**
+   * Helper to get or initialize a persistent anonymous session ID.
+   */
+  getSessionId(): string {
+    const KEY = 'climora_citizen_session_id';
+    try {
+      let id = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
+      if (!id) {
+        id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : '11111111-2222-4333-8444-555555555555';
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(KEY, id);
+        }
+      }
+      return id;
+    } catch {
+      return '11111111-2222-4333-8444-555555555555';
+    }
+  },
+
+  /**
+   * Current Weather: GET /api/v1/weather/current?lat={lat}&lon={lon}
+   */
+  async getCurrentWeather(lat: number, lon: number): Promise<WeatherCurrentResponse> {
+    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
+    return apiFetch<WeatherCurrentResponse>(`/weather/current?${params.toString()}`);
+  },
+
+  /**
+   * Weather Forecast: GET /api/v1/weather/forecast?lat={lat}&lon={lon}&hourly={true/false}
+   */
+  async getWeatherForecast(lat: number, lon: number, hourly: boolean = false): Promise<WeatherForecastResponse> {
+    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
+    if (hourly) params.append('hourly', 'true');
+    return apiFetch<WeatherForecastResponse>(`/weather/forecast?${params.toString()}`);
+  },
+
+  /**
+   * Submit Citizen Observation: POST /api/v1/observations
+   */
+  async createObservation(
+    payload: CreateObservationPayload,
+    options: { sessionId?: string; idempotencyKey?: string } = {}
+  ): Promise<ObservationResponse> {
+    const sessionId = options.sessionId || this.getSessionId();
+    const idempotencyKey = options.idempotencyKey || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : '22222222-3333-4444-8555-666666666666');
+
+    return apiFetch<ObservationResponse>('/observations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Session-ID': sessionId,
+        'Idempotency-Key': idempotencyKey
+      },
+      body: JSON.stringify(payload)
+    });
+  },
+
+  /**
+   * List Observations: GET /api/v1/observations
+   */
+  async listObservations(
+    options: { asOf?: string; bbox?: string; limit?: number; cursor?: string } = {}
+  ): Promise<ObservationListResponse> {
+    const params = new URLSearchParams();
+    if (options.asOf) params.append('asOf', options.asOf);
+    if (options.bbox) params.append('bbox', options.bbox);
+    if (options.limit !== undefined) params.append('limit', String(options.limit));
+    if (options.cursor) params.append('cursor', options.cursor);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return apiFetch<ObservationListResponse>(`/observations${query}`);
+  },
+
+  /**
+   * Single Observation: GET /api/v1/observations/:id
+   */
+  async getObservation(observationId: string): Promise<ObservationResponse> {
+    return apiFetch<ObservationResponse>(`/observations/${encodeURIComponent(observationId)}`);
+  },
+
+  /**
+   * Upload Observation Image: POST /api/v1/observations/:id/images
+   */
+  async uploadObservationImage(
+    observationId: string,
+    file: File | Blob,
+    filename: string = 'upload.jpg',
+    sessionId?: string
+  ): Promise<UploadImageResponse> {
+    const session = sessionId || this.getSessionId();
+    const formData = new FormData();
+    formData.append('image', file, filename);
+
+    const url = `${API_BASE_URL}/observations/${encodeURIComponent(observationId)}/images`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-Session-ID': session
+      },
+      body: formData
+    });
+
+    if (!res.ok) {
+      let errBody: any = null;
+      try {
+        errBody = await res.json();
+      } catch {}
+      throw new ApiClientError(
+        res.status,
+        errBody?.error?.code || 'UPLOAD_FAILED',
+        errBody?.error?.message || `Image upload failed with status ${res.status}`
+      );
+    }
+
+    const json = await res.json();
+    return json as UploadImageResponse;
+  },
+
+  /**
+   * List Observation Images: GET /api/v1/observations/:id/images
+   */
+  async listObservationImages(observationId: string): Promise<ObservationImageListResponse> {
+    return apiFetch<ObservationImageListResponse>(`/observations/${encodeURIComponent(observationId)}/images`);
+  },
+
+  /**
+   * Get Sanitized Image URL: /api/v1/images/:imageId/sanitized
+   */
+  getSanitizedImageUrl(imageId: string): string {
+    return `${API_BASE_URL}/images/${encodeURIComponent(imageId)}/sanitized`;
   }
 };

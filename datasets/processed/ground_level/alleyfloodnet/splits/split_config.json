@@ -1,0 +1,17 @@
+{
+  "random_seed": 42,
+  "target_proportions": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "group_aware": true,
+  "grouping_algorithms": [
+    "exact_sha256",
+    "dhash_hamming_zero"
+  ],
+  "class_stratified": true,
+  "source_directory": "dataset/raw/ground_level/AlleyFloodNet",
+  "output_directory": "datasets/processed/ground_level/alleyfloodnet/splits",
+  "date_created": "2026-11-04"
+}

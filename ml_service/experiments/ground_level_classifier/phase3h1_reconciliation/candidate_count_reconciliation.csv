@@ -1,0 +1,10 @@
+category,phase3d_report_prose,candidate_manifest_csv,predictions_csv,reconciliation_verdict,discrepancy_explanation
+total_candidate_records,9396,9396,9396,VERIFIED_EXACT_MATCH,"All sources agree exactly on 9,396 total candidates."
+candidate_flooded_count,4996,5002,5002,DISCREPANCY_RESOLVED (Phase 3D Prose Error),"Phase 3D report markdown table had an arithmetic prose error (4,996 + 4,426 = 9,422 != 9,396). The actual candidate_manifest.csv generated in Phase 3D contained 5,002 flooded, matching predictions exactly."
+candidate_normal_count,4426,4394,4394,DISCREPANCY_RESOLVED (Phase 3D Prose Error),"Phase 3D report markdown table had an arithmetic prose error (4,426). The actual candidate_manifest.csv generated in Phase 3D contained 4,394 normal (5,002 + 4,394 = 9,396), matching predictions exactly."
+exclusion_manifest_records,1023,N/A,N/A,VERIFIED_EXACT_MATCH,"Exclusion manifest contains exactly 1,023 records (91 flooded, 932 normal)."
+candidate_exclusion_sum,10419,9396,N/A,VERIFIED_EXACT_MATCH,"9,396 candidates + 1,023 exclusions = 10,419 total raw archive files."
+candidate_exclusion_overlap,0,0,0,VERIFIED_ZERO_LEAKAGE,Zero overlap between candidate manifest and exclusion manifest.
+candidate_unique_paths,9396,9396,9396,VERIFIED_UNIQUE,"Every candidate path is distinct; exactly 9,396 unique paths."
+candidate_unique_sha256,9396,9396,9396,VERIFIED_DEDUPLICATED,100% cryptographic deduplication; all duplicate copies were quarantined.
+manifest_prediction_label_mismatches,0,0,0,VERIFIED_ZERO_MISMATCH,Zero label disagreements between candidate_manifest.csv and zero_shot_predictions.csv.
