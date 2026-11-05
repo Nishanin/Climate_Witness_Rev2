@@ -1,0 +1,104 @@
+{
+  "benchmark": "Phase 3R Human Review Queue (Real-World Citizen Photos)",
+  "sample_count": 83,
+  "baseline_v1": {
+    "total_samples": 83,
+    "threshold": 0.5,
+    "support": {
+      "non_flooded": 18,
+      "flooded": 65
+    },
+    "prediction_counts": {
+      "non_flooded": 5,
+      "flooded": 78
+    },
+    "accuracy": 0.7710843373493976,
+    "precision": 0.7948717948717948,
+    "recall": 0.9538461538461539,
+    "macro_f1": 0.520522955305564,
+    "per_class_f1": {
+      "non_flooded": 0.1739130434782609,
+      "flooded": 0.8671328671328672
+    },
+    "per_class_precision": {
+      "non_flooded": 0.4,
+      "flooded": 0.7948717948717948
+    },
+    "per_class_recall": {
+      "non_flooded": 0.1111111111111111,
+      "flooded": 0.9538461538461539
+    },
+    "confusion_matrix": {
+      "tn": 2,
+      "fp": 16,
+      "fn": 3,
+      "tp": 62,
+      "class_order": [
+        "non_flooded (0)",
+        "flooded (1)"
+      ],
+      "matrix_2x2": [
+        [
+          2,
+          16
+        ],
+        [
+          3,
+          62
+        ]
+      ]
+    },
+    "roc_auc": 0.5363247863247863,
+    "loss": 3.248299353113622
+  },
+  "model_v2_augmented": {
+    "total_samples": 83,
+    "threshold": 0.5,
+    "support": {
+      "non_flooded": 18,
+      "flooded": 65
+    },
+    "prediction_counts": {
+      "non_flooded": 10,
+      "flooded": 73
+    },
+    "accuracy": 0.7831325301204819,
+    "precision": 0.821917808219178,
+    "recall": 0.9230769230769231,
+    "macro_f1": 0.6133540372670807,
+    "per_class_f1": {
+      "non_flooded": 0.35714285714285715,
+      "flooded": 0.8695652173913043
+    },
+    "per_class_precision": {
+      "non_flooded": 0.5,
+      "flooded": 0.821917808219178
+    },
+    "per_class_recall": {
+      "non_flooded": 0.2777777777777778,
+      "flooded": 0.9230769230769231
+    },
+    "confusion_matrix": {
+      "tn": 5,
+      "fp": 13,
+      "fn": 5,
+      "tp": 60,
+      "class_order": [
+        "non_flooded (0)",
+        "flooded (1)"
+      ],
+      "matrix_2x2": [
+        [
+          5,
+          13
+        ],
+        [
+          5,
+          60
+        ]
+      ]
+    },
+    "roc_auc": 0.6457264957264958,
+    "loss": 1.5431140768958862
+  }
+}

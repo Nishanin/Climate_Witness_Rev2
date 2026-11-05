@@ -16,9 +16,10 @@ vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: any) => <div data-testid="mock-map-container">{children}</div>,
   TileLayer: () => <div data-testid="mock-tile-layer" />,
   GeoJSON: () => <div data-testid="mock-geojson" />,
+  CircleMarker: ({ children }: any) => <div data-testid="mock-circle-marker">{children}</div>,
   Marker: ({ children }: any) => <div data-testid="mock-marker">{children}</div>,
   Popup: ({ children }: any) => <div data-testid="mock-popup">{children}</div>,
-  useMap: () => ({ fitBounds: vi.fn(), flyTo: vi.fn() }),
+  useMap: () => ({ fitBounds: vi.fn(), flyTo: vi.fn(), setView: vi.fn(), invalidateSize: vi.fn() }),
   useMapEvents: () => ({})
 }));
 
@@ -40,6 +41,27 @@ describe('Application Shell & Navigation (App)', () => {
     vi.spyOn(apiModule.apiClient, 'getObservations').mockResolvedValue({
       data: [],
       meta: { count: 0 }
+    });
+    vi.spyOn(apiModule.apiClient, 'listObservations').mockResolvedValue({
+      data: [],
+      meta: { count: 0 }
+    });
+    vi.spyOn(apiModule.apiClient, 'getCurrentWeather').mockResolvedValue({
+      latitude: 18.52,
+      longitude: 73.85,
+      elevation: 560,
+      timezone: 'Asia/Kolkata',
+      current: {
+        time: '2026-11-05T12:00:00Z',
+        temperature_2m: 31.0,
+        relative_humidity_2m: 35,
+        precipitation: 0,
+        weather_code: 1,
+        weather_description: 'Mainly clear',
+        wind_speed_10m: 10
+      },
+      current_units: {},
+      provenance: { provider: 'Open-Meteo', license: 'CC-BY 4.0', attribution: 'Open-Meteo.com', fetched_at: '', cached: false }
     });
   });
 

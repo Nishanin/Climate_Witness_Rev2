@@ -1,0 +1,85 @@
+{
+  "audit_type": "Independent Mathematical Recalculation from zero_shot_predictions.csv",
+  "total_samples": 9396,
+  "recalculated_values": {
+    "confusion_matrix": {
+      "true_positives": 4716,
+      "true_negatives": 1055,
+      "false_positives": 3339,
+      "false_negatives": 286
+    },
+    "accuracy": 0.6141975308641975,
+    "flooded_class_metrics": {
+      "support": 5002,
+      "precision": 0.5854748603351956,
+      "recall": 0.9428228708516594,
+      "f1": 0.7223711419162137
+    },
+    "normal_class_metrics": {
+      "support": 4394,
+      "precision": 0.7867263236390754,
+      "recall": 0.2401001365498407,
+      "f1": 0.36791630340017434
+    },
+    "macro_metrics": {
+      "macro_precision": 0.6861005919871355,
+      "macro_recall": 0.59146150370075,
+      "macro_f1": 0.545143722658194
+    },
+    "roc_auc": 0.8028441786689967
+  },
+  "reported_in_phase3h": {
+    "total_samples": 9396,
+    "accuracy": 0.6141975308641975,
+    "macro_precision": 0.6861005919871355,
+    "macro_recall": 0.59146150370075,
+    "macro_f1": 0.545143722658194,
+    "roc_auc": 0.8028441786689967,
+    "confusion_matrix": {
+      "class_order": [
+        "normal (0)",
+        "flooded (1)"
+      ],
+      "matrix": [
+        [
+          1055,
+          3339
+        ],
+        [
+          286,
+          4716
+        ]
+      ],
+      "true_negatives": 1055,
+      "false_positives": 3339,
+      "false_negatives": 286,
+      "true_positives": 4716
+    },
+    "class_metrics": {
+      "normal": {
+        "class_id": 0,
+        "support": 4394,
+        "precision": 0.7867263236390754,
+        "recall": 0.2401001365498407,
+        "f1": 0.36791630340017434
+      },
+      "flooded": {
+        "class_id": 1,
+        "support": 5002,
+        "precision": 0.5854748603351956,
+        "recall": 0.9428228708516594,
+        "f1": 0.7223711419162137
+      }
+    }
+  },
+  "absolute_differences": {
+    "accuracy_diff": 0.0,
+    "macro_f1_diff": 0.0,
+    "roc_auc_diff": 0.0,
+    "true_positives_diff": 0,
+    "true_negatives_diff": 0,
+    "false_positives_diff": 0,
+    "false_negatives_diff": 0
+  },
+  "verification_verdict": "VERIFIED_EXACT_PARITY (All metrics match exactly to machine precision)"
+}

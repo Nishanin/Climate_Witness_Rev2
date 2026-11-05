@@ -1,0 +1,203 @@
+{
+  "timestamp": "2026-11-04T12:21:47.404634+00:00",
+  "phase": "Phase 3R.1A",
+  "overall_verdict": "PASS WITH WARNINGS",
+  "verdict_rationale": "All 33 disputed records visually inspected at full resolution; source identity and image hashes verified; Phase 3Q annotation disagreements decoupled from Phase 3K filtering; all 18 protected baseline and split assets verified with zero byte modifications. Verdict is PASS WITH WARNINGS due to 9 questionable human labels (aerial views, indoor scenes, airport tarmac, quayside, and rain sheen) and single-reviewer constraints.",
+  "integrity_checks": [
+    {
+      "check": "disputed_records_exact_33",
+      "passed": true
+    },
+    {
+      "check": "all_33_images_successfully_loaded_and_verified",
+      "passed": true
+    },
+    {
+      "check": "all_33_image_hashes_matched_source_records",
+      "passed": true
+    },
+    {
+      "check": "original_ai_labels_preserved",
+      "passed": true
+    },
+    {
+      "check": "original_human_labels_preserved",
+      "passed": true
+    },
+    {
+      "check": "phase3k_linkage_status_100pct_not_established",
+      "passed": true
+    },
+    {
+      "check": "phase3r1_reconciliation_report_preserved_untouched",
+      "passed": true
+    },
+    {
+      "check": "all_phase3r1a_deliverables_present",
+      "passed": true
+    },
+    {
+      "check": "all_18_protected_assets_hashes_unchanged",
+      "passed": true
+    }
+  ],
+  "protected_assets_integrity": {
+    "all_passed": true,
+    "total_assets_checked": 18,
+    "assets": {
+      "baseline_model": {
+        "path": "ml_service/experiments/ground_level_classifier/baseline_v1/best_model.pth",
+        "expected_sha256": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+        "calculated_sha256": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+        "match": true,
+        "status": "PASS"
+      },
+      "alleyfloodnet_train_split": {
+        "path": "datasets/processed/ground_level/alleyfloodnet/splits/train.csv",
+        "expected_sha256": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e",
+        "calculated_sha256": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e",
+        "match": true,
+        "status": "PASS"
+      },
+      "alleyfloodnet_val_split": {
+        "path": "datasets/processed/ground_level/alleyfloodnet/splits/validation.csv",
+        "expected_sha256": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90",
+        "calculated_sha256": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90",
+        "match": true,
+        "status": "PASS"
+      },
+      "alleyfloodnet_test_split": {
+        "path": "datasets/processed/ground_level/alleyfloodnet/splits/test.csv",
+        "expected_sha256": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06",
+        "calculated_sha256": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06",
+        "match": true,
+        "status": "PASS"
+      },
+      "flood10k_candidate_manifest": {
+        "path": "datasets/processed/ground_level/flood10k/candidate_manifest.csv",
+        "expected_sha256": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+        "calculated_sha256": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+        "match": true,
+        "status": "PASS"
+      },
+      "flood10k_exclusion_manifest": {
+        "path": "datasets/processed/ground_level/flood10k/exclusion_manifest.csv",
+        "expected_sha256": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2",
+        "calculated_sha256": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3k_filtering_manifest": {
+        "path": "datasets/processed/ground_level/flood10k/phase3k/filtering_manifest.csv",
+        "expected_sha256": "19542d208f4565de0a8016e93aa335f9aa76d3db6d0228f8c74ecdad3694a6f5",
+        "calculated_sha256": "19542d208f4565de0a8016e93aa335f9aa76d3db6d0228f8c74ecdad3694a6f5",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3l_manual_audit_queue": {
+        "path": "datasets/processed/ground_level/flood10k/phase3l/manual_audit_queue.csv",
+        "expected_sha256": "9ebcc08339675c0e2b5d49744c75d39aaf802b0dda1670bf9b9bd7b9184ab1f4",
+        "calculated_sha256": "9ebcc08339675c0e2b5d49744c75d39aaf802b0dda1670bf9b9bd7b9184ab1f4",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3m_human_annotations": {
+        "path": "datasets/processed/ground_level/flood10k/phase3m/human_annotations.csv",
+        "expected_sha256": "fce136cee55774f52cfb951a08281383cb28ac2451e9e6e39687f9195e6899c4",
+        "calculated_sha256": "fce136cee55774f52cfb951a08281383cb28ac2451e9e6e39687f9195e6899c4",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3j_pilot_manifest": {
+        "path": "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_manifest.csv",
+        "expected_sha256": "00ef4f93ea4279f5b499e148830b8de083708380bc684ff7493a544270df5f6c",
+        "calculated_sha256": "00ef4f93ea4279f5b499e148830b8de083708380bc684ff7493a544270df5f6c",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3j_pilot_annotations": {
+        "path": "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_annotations.csv",
+        "expected_sha256": "ff79f5d45c893fa9fb472d9ae1aa3a3f893b3b39ea9babaf0156974cacd4c246",
+        "calculated_sha256": "ff79f5d45c893fa9fb472d9ae1aa3a3f893b3b39ea9babaf0156974cacd4c246",
+        "match": true,
+        "status": "PASS"
+      },
+      "fas_train_split": {
+        "path": "datasets/processed/flood_area_segmentation/splits/train.csv",
+        "expected_sha256": "c8f25b36da4de92333ea6023b14c570e4cd8127c08c66ffdeae6d25b79fae181",
+        "calculated_sha256": "c8f25b36da4de92333ea6023b14c570e4cd8127c08c66ffdeae6d25b79fae181",
+        "match": true,
+        "status": "PASS"
+      },
+      "fas_val_split": {
+        "path": "datasets/processed/flood_area_segmentation/splits/validation.csv",
+        "expected_sha256": "cdbceebc7fb0b83edd476c64316bd32106c9d37b2d529457fcdda37042ea7c8c",
+        "calculated_sha256": "cdbceebc7fb0b83edd476c64316bd32106c9d37b2d529457fcdda37042ea7c8c",
+        "match": true,
+        "status": "PASS"
+      },
+      "fas_test_split": {
+        "path": "datasets/processed/flood_area_segmentation/splits/test.csv",
+        "expected_sha256": "1f528de183bbd6f803b4b6c2bb928abd4901d9c385695e4a06e89139aa4e40ba",
+        "calculated_sha256": "1f528de183bbd6f803b4b6c2bb928abd4901d9c385695e4a06e89139aa4e40ba",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3p_positive_candidates_manifest": {
+        "path": "datasets/processed/ground_level/phase3p/phase3p_flood10k_positive_manifest.csv",
+        "expected_sha256": "2d1e68592b104ec3f7380f619046b4743a27d62da827806d3bf39ee77cc580e6",
+        "calculated_sha256": "2d1e68592b104ec3f7380f619046b4743a27d62da827806d3bf39ee77cc580e6",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3p_positive_review_queue": {
+        "path": "datasets/processed/ground_level/phase3p/phase3p_positive_review_queue.csv",
+        "expected_sha256": "fa83f9f2424f7c720756835e5502916df34b4b56e466f5c10578f46844b521f3",
+        "calculated_sha256": "fa83f9f2424f7c720756835e5502916df34b4b56e466f5c10578f46844b521f3",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3q_annotations_csv": {
+        "path": "datasets/processed/ground_level/phase3q/phase3q_positive_annotations.csv",
+        "expected_sha256": "530d0e4540b87c00b20edb869b9d07d20ee5544c67c9ec2440b494023b6b4843",
+        "calculated_sha256": "530d0e4540b87c00b20edb869b9d07d20ee5544c67c9ec2440b494023b6b4843",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3q_annotations_json": {
+        "path": "datasets/processed/ground_level/phase3q/phase3q_positive_annotations.json",
+        "expected_sha256": "72ec20add1caf7ceff29ed86c7bc93bfe8c6e9743bba970c6ca3459588b12e67",
+        "calculated_sha256": "72ec20add1caf7ceff29ed86c7bc93bfe8c6e9743bba970c6ca3459588b12e67",
+        "match": true,
+        "status": "PASS"
+      }
+    }
+  },
+  "deliverables_status": {
+    "phase3r1_correction_report.md": {
+      "exists": true,
+      "size_bytes": 24100,
+      "sha256": "0eff7a586115b9ffbabcc17c2aec31f868c4f4db8232ad112f86e098602e2d41"
+    },
+    "phase3r1_disputed_33_audit.csv": {
+      "exists": true,
+      "size_bytes": 22609,
+      "sha256": "d36e9d5d9c74cbc6ecc693c4dd983b94ac0a2717a696512e83f3299bae9f31f2"
+    },
+    "phase3r1_label_support_summary.csv": {
+      "exists": true,
+      "size_bytes": 840,
+      "sha256": "bb4cff8a0d38b3e2ff9377e31220ab2ef3261344519c3e5c5b9c3753471783a7"
+    },
+    "phase3r1_phase3k_linkage_audit.csv": {
+      "exists": true,
+      "size_bytes": 14599,
+      "sha256": "f731e1e7f183cdbc0ed30954dee6ee2cf92286b0768dffb42ae78570fc744b03"
+    },
+    "phase3r1_correction_summary.json": {
+      "exists": true,
+      "size_bytes": 1292,
+      "sha256": "76ee2b8486635abcf1d58cb17e7d1650b5797183beb2f55b2a90849d5aa55e53"
+    }
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "timestamp": "2026-11-04T09:58:51.401934+00:00",
+  "phase": "Phase 3R.1",
+  "task": "Final Human Annotation Validation, AI Comparison & Reconciliation",
+  "authoritative_dataset_accounting": {
+    "initial_queue_size": 83,
+    "human_reviewed_count": 83,
+    "pending_count": 0,
+    "agreed_count": 35,
+    "disagreed_count": 48,
+    "agreement_rate": 0.4217,
+    "agreement_percentage": "42.17%"
+  },
+  "label_distributions": {
+    "human_verified_reference": {
+      "flood": 42,
+      "no_flood": 2,
+      "water_accumulation": 23,
+      "not_applicable": 15,
+      "uncertain": 1
+    },
+    "ai_assisted_provisional_compared": {
+      "flood": 20,
+      "water_accumulation": 12,
+      "uncertain": 3,
+      "not_applicable": 46,
+      "no_flood": 2
+    }
+  },
+  "confusion_matrix_5x5": {
+    "axes_definition": {
+      "rows": "Phase 3Q AI-assisted provisional predictions",
+      "columns": "Phase 3R Independent human verified decisions"
+    },
+    "class_order": [
+      "flood",
+      "water_accumulation",
+      "no_flood",
+      "uncertain",
+      "not_applicable"
+    ],
+    "matrix_data": {
+      "flood": {
+        "flood": 15,
+        "water_accumulation": 2,
+        "no_flood": 1,
+        "uncertain": 0,
+        "not_applicable": 2
+      },
+      "water_accumulation": {
+        "flood": 5,
+        "water_accumulation": 6,
+        "no_flood": 1,
+        "uncertain": 0,
+        "not_applicable": 0
+      },
+      "no_flood": {
+        "flood": 0,
+        "water_accumulation": 2,
+        "no_flood": 0,
+        "uncertain": 0,
+        "not_applicable": 0
+      },
+      "uncertain": {
+        "flood": 1,
+        "water_accumulation": 1,
+        "no_flood": 0,
+        "uncertain": 1,
+        "not_applicable": 0
+      },
+      "not_applicable": {
+        "flood": 21,
+        "water_accumulation": 12,
+        "no_flood": 0,
+        "uncertain": 0,
+        "not_applicable": 13
+      }
+    },
+    "row_totals_ai": {
+      "flood": 20,
+      "water_accumulation": 12,
+      "no_flood": 2,
+      "uncertain": 3,
+      "not_applicable": 46
+    },
+    "column_totals_human": {
+      "flood": 42,
+      "water_accumulation": 23,
+      "no_flood": 2,
+      "uncertain": 1,
+      "not_applicable": 15
+    },
+    "diagonal_sum_agreed": 35,
+    "off_diagonal_sum_disagreed": 48,
+    "grand_total": 83
+  },
+  "per_class_agreement_metrics": {
+    "flood": {
+      "support_human": 42,
+      "ai_predicted": 20,
+      "true_positives": 15,
+      "precision": 0.75,
+      "recall": 0.3571,
+      "f1_score": 0.4839
+    },
+    "water_accumulation": {
+      "support_human": 23,
+      "ai_predicted": 12,
+      "true_positives": 6,
+      "precision": 0.5,
+      "recall": 0.2609,
+      "f1_score": 0.3429
+    },
+    "no_flood": {
+      "support_human": 2,
+      "ai_predicted": 2,
+      "true_positives": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0
+    },
+    "uncertain": {
+      "support_human": 1,
+      "ai_predicted": 3,
+      "true_positives": 1,
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1_score": 0.5
+    },
+    "not_applicable": {
+      "support_human": 15,
+      "ai_predicted": 46,
+      "true_positives": 13,
+      "precision": 0.2826,
+      "recall": 0.8667,
+      "f1_score": 0.4262
+    }
+  },
+  "aggregate_metrics": {
+    "overall_agreement_accuracy": 0.4217,
+    "macro_precision": 0.3732,
+    "macro_recall": 0.4969,
+    "macro_f1": 0.3506,
+    "weighted_f1": 0.4229
+  },
+  "disagreement_patterns": [
+    {
+      "ai_provisional_label": "not_applicable",
+      "human_verified_label": "flood",
+      "count": 21,
+      "percentage_of_all_disagreements": "43.75%"
+    },
+    {
+      "ai_provisional_label": "not_applicable",
+      "human_verified_label": "water_accumulation",
+      "count": 12,
+      "percentage_of_all_disagreements": "25.00%"
+    },
+    {
+      "ai_provisional_label": "water_accumulation",
+      "human_verified_label": "flood",
+      "count": 5,
+      "percentage_of_all_disagreements": "10.42%"
+    },
+    {
+      "ai_provisional_label": "flood",
+      "human_verified_label": "water_accumulation",
+      "count": 2,
+      "percentage_of_all_disagreements": "4.17%"
+    },
+    {
+      "ai_provisional_label": "flood",
+      "human_verified_label": "not_applicable",
+      "count": 2,
+      "percentage_of_all_disagreements": "4.17%"
+    },
+    {
+      "ai_provisional_label": "no_flood",
+      "human_verified_label": "water_accumulation",
+      "count": 2,
+      "percentage_of_all_disagreements": "4.17%"
+    },
+    {
+      "ai_provisional_label": "flood",
+      "human_verified_label": "no_flood",
+      "count": 1,
+      "percentage_of_all_disagreements": "2.08%"
+    },
+    {
+      "ai_provisional_label": "uncertain",
+      "human_verified_label": "flood",
+      "count": 1,
+      "percentage_of_all_disagreements": "2.08%"
+    },
+    {
+      "ai_provisional_label": "water_accumulation",
+      "human_verified_label": "no_flood",
+      "count": 1,
+      "percentage_of_all_disagreements": "2.08%"
+    },
+    {
+      "ai_provisional_label": "uncertain",
+      "human_verified_label": "water_accumulation",
+      "count": 1,
+      "percentage_of_all_disagreements": "2.08%"
+    }
+  ],
+  "stratum_breakdown": {
+    "aerial_or_satellite_imagery": {
+      "total": 2,
+      "agreed": 0,
+      "disagreed": 2,
+      "agreement_rate": "0.00%",
+      "dominant_human": "flood",
+      "dominant_ai": "not_applicable"
+    },
+    "dams_reservoirs_and_water_bodies": {
+      "total": 10,
+      "agreed": 3,
+      "disagreed": 7,
+      "agreement_rate": "30.00%",
+      "dominant_human": "flood",
+      "dominant_ai": "not_applicable"
+    },
+    "graphics_screenshots_news_collages": {
+      "total": 10,
+      "agreed": 1,
+      "disagreed": 9,
+      "agreement_rate": "10.00%",
+      "dominant_human": "water_accumulation",
+      "dominant_ai": "not_applicable"
+    },
+    "ground_level_localized_street_inundation": {
+      "total": 15,
+      "agreed": 5,
+      "disagreed": 10,
+      "agreement_rate": "33.33%",
+      "dominant_human": "flood",
+      "dominant_ai": "water_accumulation"
+    },
+    "ground_level_urban_street_flooding": {
+      "total": 20,
+      "agreed": 15,
+      "disagreed": 5,
+      "agreement_rate": "75.00%",
+      "dominant_human": "flood",
+      "dominant_ai": "flood"
+    },
+    "indoor_scenes": {
+      "total": 1,
+      "agreed": 0,
+      "disagreed": 1,
+      "agreement_rate": "0.00%",
+      "dominant_human": "flood",
+      "dominant_ai": "not_applicable"
+    },
+    "irrelevant_or_uncertain_images": {
+      "total": 10,
+      "agreed": 4,
+      "disagreed": 6,
+      "agreement_rate": "40.00%",
+      "dominant_human": "water_accumulation",
+      "dominant_ai": "not_applicable"
+    },
+    "natural_rivers_and_lakes": {
+      "total": 15,
+      "agreed": 7,
+      "disagreed": 8,
+      "agreement_rate": "46.67%",
+      "dominant_human": "not_applicable",
+      "dominant_ai": "not_applicable"
+    }
+  },
+  "proposed_training_eligibility": {
+    "candidate_positive_flood": 42,
+    "candidate_secondary_water_accumulation": 23,
+    "candidate_negative_no_flood": 2,
+    "quarantined_uncertain": 1,
+    "excluded_non_urban_or_non_photo": 15
+  },
+  "mandatory_disclaimer": "Phase 3R.1 evaluates agreement between one human reviewer and AI-assisted provisional annotations. It does not establish objective image-classification accuracy, multi-annotator consensus, model generalization or commercial dataset clearance."
+}

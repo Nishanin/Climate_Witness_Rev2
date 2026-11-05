@@ -1,0 +1,189 @@
+{
+  "audit_timestamp": "2026-11-04T13:30:00Z",
+  "audit_phase": "Phase 3P \u2014 Dataset Reconciliation and Flood10K Positive Curation",
+  "fas_reconciliation": {
+    "raw_images_downloaded": 290,
+    "curated_clean_pairs": 278,
+    "excluded_samples_count": 12,
+    "exclusion_breakdown": {
+      "corrupted_mask_dimension_mismatch": 3,
+      "exact_byte_sha256_duplicates": 8,
+      "confirmed_near_duplicate_pixel_identical": 1
+    },
+    "split_distribution": {
+      "train": 195,
+      "validation": 42,
+      "test": 41,
+      "total_in_splits": 278
+    },
+    "discrepancy_explanation": "In Phase 3A documentation and initial notes, a theoretical split plan of 200/40/40 (totaling 280) was described assuming only 10 duplicates would be removed (290 - 10 = 280). However, the actual physical curation excluded 12 samples (3 corrupted masks + 8 exact duplicates + 1 pixel-identical near-duplicate), yielding exactly 278 curated pairs partitioned as 195/42/41. All physical files on disk have always contained 278 records.",
+    "authoritative_count": 278
+  },
+  "flood10k_reconciliation": {
+    "zip_total_entries": 19537,
+    "macosx_apple_double_resource_forks": 8997,
+    "real_files_in_zip": 10419,
+    "file_format_breakdown": {
+      "standard_raster_jpeg": 9842,
+      "standard_raster_png": 467,
+      "total_standard_raster_images": 10309,
+      "non_raster_vector_svg": 92,
+      "modern_format_webp": 11,
+      "animated_gif": 7,
+      "total_non_standard_or_vector_files": 110,
+      "total_non_macosx_files": 10419
+    },
+    "phase3d_manifest_accounting": {
+      "candidate_manifest_records": 9396,
+      "candidate_classes": {
+        "flooded": 5002,
+        "normal": 4394
+      },
+      "candidate_decodable_webp_included": 9,
+      "exclusion_manifest_records": 1023,
+      "exclusion_classes": {
+        "flooded": 91,
+        "normal": 932
+      },
+      "exclusion_categories": {
+        "redundant_exact_duplicate": 920,
+        "fas_benchmark_overlap_leakage": 4,
+        "non_raster_vector_svg": 92,
+        "animated_gif": 7
+      },
+      "total_accounted_in_manifests": 10419
+    },
+    "reconciliation_explanation": "Total real non-macOS files in Flood10k.zip is exactly 10,419. 10,309 are standard JPEG/PNG raster images. 110 files are non-standard formats (92 .svg, 11 .webp, 7 .gif). Phase 3D accounted for all 10,419 files: 9,396 candidates (5,002 flooded, 4,394 normal; including 9 decodable .webp) and 1,023 exclusions (92 svg, 7 gif, 2 duplicate webp, 918 exact byte duplicates, 4 FAS benchmark isolation exclusions). 9,396 + 1,023 = 10,419 (100% reconciled down to the single file).",
+    "authoritative_counts": {
+      "total_valid_raster_images": 10309,
+      "total_manifest_candidates": 9396,
+      "flooded_candidates": 5002,
+      "normal_candidates": 4394,
+      "total_excluded_records": 1023
+    }
+  },
+  "phase3m_reconciliation": {
+    "total_audited_records": 50,
+    "strata_breakdown": {
+      "likely_wet_street_stratum": {
+        "sample_count": 20,
+        "human_verified_labels": {
+          "not_applicable": 16,
+          "no_flood": 2,
+          "water_accumulation": 2
+        },
+        "scene_types": {
+          "irrelevant": 12,
+          "outdoor_other": 3,
+          "parking_area": 2,
+          "street": 2,
+          "indoor": 1
+        },
+        "clean_wet_street_no_flood_count": 0,
+        "clean_wet_street_precision": 0.0
+      },
+      "likely_dry_street_stratum": {
+        "sample_count": 15,
+        "human_verified_labels": {
+          "no_flood": 9,
+          "not_applicable": 5,
+          "water_accumulation": 1
+        },
+        "scene_types": {
+          "street": 4,
+          "outdoor_other": 5,
+          "parking_area": 1,
+          "sidewalk": 1,
+          "graphic": 2,
+          "irrelevant": 2
+        },
+        "strict_dry_street_sidewalk_count": 3,
+        "dry_paved_precision": 0.2
+      },
+      "uncertain_stratum": {
+        "sample_count": 10,
+        "human_verified_labels": {
+          "not_applicable": 10
+        },
+        "scene_types": {
+          "irrelevant": 6,
+          "graphic": 2,
+          "indoor": 2
+        },
+        "usable_negative_count": 0
+      },
+      "potential_false_negative_stratum": {
+        "sample_count": 5,
+        "human_verified_labels": {
+          "not_applicable": 4,
+          "no_flood": 1
+        },
+        "scene_types": {
+          "graphic": 3,
+          "irrelevant": 1,
+          "parking_area": 1
+        },
+        "confirmed_false_negative_count": 1
+      }
+    },
+    "reconciliation_explanation": "All 50 audited records verified. All reviewer timestamps, confidence values, and allowed categories are 100% compliant. Empirically established 0.0% precision for wet-road heuristic candidates and 20.0% precision for dry-street candidates."
+  },
+  "count_validation_881_and_553": {
+    "reported_positive_count": 881,
+    "reconciled_positive_count": 879,
+    "positive_breakdown_audit": {
+      "alleyfloodnet_flooded": 601,
+      "fas_curated_pairs": 278,
+      "total_water_inundated_candidates": 879,
+      "critical_semantic_limitation": "FAS water masks delineate water pixels (mean 40.9% water coverage) but do NOT certify urban street flooding. In FAS annotations, 24 samples are marked not_applicable (rivers, lakes, ocean beaches) and only 250 have water presence. Only 601 images (AlleyFloodNet) are certified ground-level urban street flood scenes."
+    },
+    "reported_negative_count": 553,
+    "reconciled_negative_count": 553,
+    "negative_breakdown_audit": {
+      "alleyfloodnet_non_flooded": 509,
+      "phase3j_pilot_dry_streets": 41,
+      "phase3m_audited_dry_streets": 3,
+      "total_strictly_verified_dry_streets": 553,
+      "supplemental_paved_negatives_verified_in_p3m": {
+        "parking_areas_and_sidewalks": 6,
+        "total_including_all_paved_no_flood": 559
+      },
+      "critical_semantic_limitation": "The negative class is severely unbalanced: 509 of 553 images are narrow residential alleyways. Only 3 images depict wet asphalt without flooding across all datasets."
+    }
+  },
+  "cross_dataset_duplicate_accounting": {
+    "total_cross_dataset_duplicate_pairs": 105,
+    "floodet_vs_flood10k_pairs": 93,
+    "alleyfloodnet_vs_flood10k_pairs": 6,
+    "fas_vs_flood10k_pairs": 6,
+    "actionable_leakage_prevented": "5 Flood10K images matching AlleyFloodNet flagged for exclusion from future candidate training pools."
+  },
+  "physical_mirror_validation": {
+    "dataset_raw_files": 9025,
+    "datasets_raw_files": 7913,
+    "common_relative_files": 7913,
+    "byte_for_byte_hash_mismatches": 0,
+    "identical_match_rate": 1.0,
+    "files_in_dataset_raw_omitted_in_datasets_raw": {
+      "alleyfloodnet_raw_images": 1110,
+      "floodet_archive_zip": 1,
+      "flood10k_archive_zip": 1,
+      "total_omitted_in_mirror": 1112
+    },
+    "reconciliation_finding": "datasets/raw/ is a 100% redundant exact mirror of dataset/raw/ for the 7,913 files present. Zero files in datasets/raw/ differ by even a single byte from dataset/raw/. No files were deleted, moved, or renamed, fully conforming to strict constraints."
+  },
+  "unified_definitive_inventory": {
+    "total_downloaded_images_physical_mirror_deduped": 14352,
+    "total_unique_sha256_cryptographic": 13316,
+    "total_unique_dhash_perceptual": 12834,
+    "ground_level_terrestrial_images": 12009,
+    "aerial_uav_drone_images": 2343,
+    "satellite_images": 0,
+    "verified_urban_street_flood_positives": 601,
+    "curated_water_segmentation_positives": 278,
+    "verified_dry_road_negatives": 553,
+    "verified_wet_road_negatives": 3,
+    "verified_ordinary_puddles": 1,
+    "commercial_cleared_images": 0
+  }
+}

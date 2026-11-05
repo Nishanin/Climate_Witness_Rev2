@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-11-04T12:21:47.318119+00:00",
+  "phase": "Phase 3R.1A",
+  "task": "Annotation Correction, Disagreement Verification & Report Amendment",
+  "total_disputed_records_audited": 33,
+  "disputed_breakdown": {
+    "ai_not_applicable_to_human_flood": 21,
+    "ai_not_applicable_to_human_water_accumulation": 12
+  },
+  "visual_verification_outcomes": {
+    "human_label_questionable": 9,
+    "human_label_supported": 23,
+    "human_label_not_supported": 1
+  },
+  "phase3k_linkage_results": {
+    "total_records_checked": 33,
+    "established_phase3k_links": 0,
+    "not_established_phase3k_links": 33,
+    "root_cause_explanation": "Phase 3K filtered 4,394 Flood10K normal-labelled negative candidates. Disputed images originate from the 5,002 flooded positive candidate pool. Zero overlap exists."
+  },
+  "provisional_eligibility_recommendations": {
+    "candidate_secondary_water_accumulation": 10,
+    "candidate_positive_flood": 14,
+    "quarantined_uncertain": 6,
+    "excluded_non_urban_or_non_photo": 3
+  },
+  "mandatory_disclaimer": "Phase 3R.1A is a targeted visual and provenance audit of 33 disputed records. It does not establish multi-annotator consensus, objective model accuracy, model generalization or commercial dataset clearance."
+}

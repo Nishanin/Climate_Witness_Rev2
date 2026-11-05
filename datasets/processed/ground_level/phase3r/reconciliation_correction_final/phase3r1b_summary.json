@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-11-04T12:49:54.218802+00:00",
+  "phase": "Phase 3R.1B",
+  "task": "Final Eligibility Reconciliation and Audit Consistency Correction",
+  "total_disputed_records_audited": 33,
+  "inspection_provenance": {
+    "original_human_reviewer": "human_01",
+    "additional_visual_audit": "ai_assisted_visual_audit",
+    "independent_second_human_reviewer": null,
+    "multi_annotator_consensus": "not_established"
+  },
+  "visual_verification_outcomes": {
+    "human_label_supported": 23,
+    "human_label_questionable": 9,
+    "human_label_not_supported": 1,
+    "insufficient_visual_evidence": 0
+  },
+  "final_mutually_exclusive_eligibility": {
+    "candidate_positive_flood": 13,
+    "candidate_secondary_water_accumulation": 10,
+    "candidate_negative_no_flood": 0,
+    "quarantined_uncertain": 8,
+    "excluded_non_urban_or_non_photo": 2,
+    "total_accounted": 33
+  },
+  "reconciliation_resolutions": {
+    "inconsistency_1_candidate_counts": {
+      "phase3r1a_state": "Total candidates reported as 24 (14 flood, 10 water_accumulation) while supported was 23.",
+      "root_cause": "P3P_QUEUE_0028 (DEJxGGNUAAEq3T3, curb drain whirlpool) was human_label_questionable (human: flood) but was incorrectly assigned to candidate_secondary_water_accumulation; P3P_QUEUE_0036 (DSwmAe7XUAAQPB2) was human: water_accumulation but was assigned to candidate_positive_flood.",
+      "resolution": "P3P_QUEUE_0028 reassigned to quarantined_uncertain (Rule 2); P3P_QUEUE_0036 preserved as candidate_secondary_water_accumulation (Rule 1 & Rule 5). Candidates now total exactly 23 (13 flood + 10 water_accumulation), matching human_label_supported count exactly."
+    },
+    "inconsistency_2_quarantine_enumeration": {
+      "phase3r1a_state": "Quarantine rationale enumerated 7 domain/perspective images (4 aerial, 1 harbour, 1 airport tarmac, 1 curb drain whirlpool), but reported count was 6.",
+      "root_cause": "DEJxGGNUAAEq3T3 (whirlpool) had leaked into candidate pool; Flooding2238 (aerial) was placed in excluded; Flooding445 (rain sheen) was placed in quarantine without explicit text alignment.",
+      "resolution": "Restored all 4 aerial views, 1 harbour, 1 airport tarmac, and 1 curb-drain whirlpool (7 domain/perspective records), plus 1 sidewalk rain sheen record (uncertain annotation boundary), yielding an authoritative quarantined_uncertain count of 8. If rain sheen were grouped as non-candidate exclusion, quarantine would be 7 and excluded 3; 8/2 is adopted because the scene is an authentic urban sidewalk and human annotation must not be unilaterally overridden without consensus."
+    },
+    "inconsistency_3_questionable_and_unsupported_reconciliation": {
+      "total_non_supported_records": 10,
+      "human_label_not_supported": 1,
+      "human_label_questionable": 9,
+      "allocation": {
+        "quarantined_uncertain": 8,
+        "excluded_non_urban_or_non_photo": 2,
+        "candidate_classes": 0
+      },
+      "rule_compliance": "Zero questionable or unsupported records are included in training candidate classes (Rule 2 & Rule 3 compliant)."
+    }
+  },
+  "phase3k_linkage_results": {
+    "total_records_checked": 33,
+    "established_phase3k_links": 0,
+    "not_established_phase3k_links": 33,
+    "overlap_status": "zero_overlap",
+    "rationale": "Phase 3K filtered 4,394 Flood10K normal-labelled negative candidates. Disputed images originate from the 5,002 flooded positive candidate pool. Zero overlap exists."
+  },
+  "mandatory_disclaimer": "Phase 3R.1B is a targeted, read-only eligibility and consistency reconciliation of 33 disputed records. Visual inspection was conducted via ai_assisted_visual_audit. It does not establish multi-annotator consensus, objective model accuracy, model generalization or commercial dataset clearance."
+}

@@ -1,0 +1,32 @@
+{
+  "dataset_name": "Flood10K Normal Negative Candidates",
+  "schema_version": "1.0.0",
+  "total_candidates": 4394,
+  "reviewed_count": 400,
+  "pending_count": 3994,
+  "progress_percentage": 9.1,
+  "category_counts": {
+    "dry_street": 41,
+    "wet_street_no_flood": 3,
+    "ordinary_puddle": 1,
+    "other_outdoor_scene": 45,
+    "indoor_scene": 31,
+    "graphic_or_screenshot": 221,
+    "irrelevant_or_non_photographic": 56,
+    "uncertain": 2,
+    "unassigned": 3994
+  },
+  "confidence_counts": {
+    "high": 393,
+    "medium": 7,
+    "low": 0,
+    "unassigned": 3994
+  },
+  "source_stream_counts": {
+    "twitter_hash_id": 319,
+    "other_normal": 373,
+    "google_scrape_images": 816,
+    "google_scrape_lma": 2886
+  },
+  "last_updated": "2026-11-04T10:07:23Z"
+}

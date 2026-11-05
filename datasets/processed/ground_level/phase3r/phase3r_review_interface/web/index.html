@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLIMORA Phase 3R — Independent Human Review Interface</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <span class="badge">CLIMORA Phase 3R</span>
+            <h1>Independent Human Verification of Phase 3Q Positive Queue</h1>
+        </div>
+        <div class="header-right">
+            <div class="stat-pill"><span id="reviewed-count">0</span> / <span id="total-count">83</span> Human-Reviewed</div>
+            <div class="progress-bar-container">
+                <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <span id="progress-percent" class="pct-text">0%</span>
+        </div>
+    </header>
+
+    <div class="blind-mode-banner">
+        <span class="shield-icon">🛡️</span>
+        <span><strong>Blind Review Protocol Active:</strong> Phase 3Q AI-assisted provisional labels are concealed to guarantee uncorrupted independent human judgment. The AI prediction will be revealed immediately after your decision is recorded.</span>
+    </div>
+
+    <main class="main-container">
+        <!-- Left: Full-Resolution Image Viewer -->
+        <section class="viewer-section">
+            <div class="image-wrapper">
+                <img id="review-image" src="" alt="Flood candidate loading..." />
+                <div id="image-loading" class="image-loading-overlay">Loading full-resolution image...</div>
+            </div>
+            <div class="viewer-controls">
+                <button id="btn-prev" class="btn btn-secondary">◀ Previous (Left Arrow)</button>
+                <span id="queue-position" class="queue-position">Record 1 of 83</span>
+                <button id="btn-next" class="btn btn-secondary">Next (Right Arrow) ▶</button>
+            </div>
+        </section>
+
+        <!-- Right: Independent Decision & Comparison Panel -->
+        <aside class="panel-section">
+            <div class="card metadata-card">
+                <h3>Image Metadata</h3>
+                <div class="info-grid">
+                    <div class="info-row"><span class="info-label">Queue ID:</span> <span id="info-queue-id" class="info-val highlight">-</span></div>
+                    <div class="info-row"><span class="info-label">Sample ID:</span> <span id="info-sample-id" class="info-val">-</span></div>
+                    <div class="info-row"><span class="info-label">Original Label:</span> <span id="info-orig-label" class="info-val">flooded</span></div>
+                    <div class="info-row"><span class="info-label">Source Path:</span> <span id="info-source-path" class="info-val code">-</span></div>
+                    <div class="info-row"><span class="info-label">Cross-Duplicate:</span> <span id="info-cross-dup" class="info-val">-</span></div>
+                    <div class="info-row"><span class="info-label">Review Status:</span> <span id="info-status" class="status-pill pending">pending_human_review</span></div>
+                </div>
+            </div>
+
+            <!-- Post-Decision AI Comparison Card (Revealed after human submission) -->
+            <div id="comparison-card" class="card comparison-card hidden">
+                <div class="comparison-header">
+                    <h3>AI vs Human Verification Comparison</h3>
+                    <span id="agreement-badge" class="agreement-badge pending">PENDING</span>
+                </div>
+                <div class="comparison-grid">
+                    <div class="comparison-col human-col">
+                        <span class="col-title">Your Human Decision</span>
+                        <div id="comp-human-label" class="comp-label-val">-</div>
+                        <div class="comp-meta">Reviewer: <span id="comp-reviewer-id">-</span> | Conf: <span id="comp-human-conf">-</span></div>
+                    </div>
+                    <div class="comparison-col ai-col">
+                        <span class="col-title">Phase 3Q AI Provisional Label</span>
+                        <div id="comp-ai-label" class="comp-label-val">-</div>
+                        <div class="comp-meta">Category: <span id="comp-ai-cat">-</span> | Provenance: <em>ai_assisted_provisional</em></div>
+                    </div>
+                </div>
+                <div id="comp-notes-row" class="comp-notes-row">
+                    <strong>AI Notes:</strong> <span id="comp-ai-notes">-</span>
+                </div>
+            </div>
+
+            <!-- Independent Human Decision Form -->
+            <form id="annotation-form" class="card form-card">
+                <h3>Independent Human Decision</h3>
+
+                <div class="form-group">
+                    <label class="section-label">Select Verified Label (Required):</label>
+                    <div class="radio-group-vertical">
+                        <label class="radio-option">
+                            <input type="radio" name="human_label" value="flood" required />
+                            <span class="option-title"><span class="key-badge">1</span> Flood</span>
+                            <span class="option-desc">Visible standing or flowing street inundation submerging road, sidewalk, or vehicles.</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="human_label" value="water_accumulation" />
+                            <span class="option-title"><span class="key-badge">2</span> Water Accumulation</span>
+                            <span class="option-desc">Localized curb/gutter pooling, drainage flow, or isolated road puddles without street inundation.</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="human_label" value="no_flood" />
+                            <span class="option-title"><span class="key-badge">3</span> No Flood</span>
+                            <span class="option-desc">Paved street or sidewalk without standing water (dry pavement or damp rain sheen).</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="human_label" value="uncertain" />
+                            <span class="option-title"><span class="key-badge">4</span> Uncertain</span>
+                            <span class="option-desc">Ambiguous water boundary, extreme blur, or unidentifiable scene. Keep unresolved.</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="human_label" value="not_applicable" />
+                            <span class="option-title"><span class="key-badge">5</span> Not Applicable</span>
+                            <span class="option-desc">Natural river/lake, dam/pier, indoor, aerial drone, or news graphics. Exclude.</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-row-two">
+                    <div class="form-group flex-1">
+                        <label class="section-label">Human Reviewer ID (Mandatory):</label>
+                        <input type="text" id="reviewer-id" class="text-input" placeholder="e.g. human_verifier_name" required />
+                    </div>
+                    <div class="form-group flex-1">
+                        <label class="section-label">Confidence:</label>
+                        <select id="confidence" class="select-input">
+                            <option value="high" selected>High (Clear view)</option>
+                            <option value="medium">Medium (Moderate view)</option>
+                            <option value="low">Low (Partial occlusion)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="section-label">Human Reviewer Notes (Optional):</label>
+                    <textarea id="reviewer-notes" class="text-area" rows="2" placeholder="Specific visual reasoning, pavement features, water boundaries..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" id="btn-submit" class="btn btn-primary">Save Decision & Compare (Enter)</button>
+                    <button type="button" id="btn-reset" class="btn btn-danger-outline">Reset to Pending</button>
+                </div>
+                <div id="save-status" class="save-status"></div>
+            </form>
+        </aside>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,7 @@
+ai_provisional_label,flood,water_accumulation,no_flood,uncertain,not_applicable,row_total_ai_provisional
+flood,15,2,1,0,2,20
+water_accumulation,5,6,1,0,0,12
+no_flood,0,2,0,0,0,2
+uncertain,1,1,0,1,0,3
+not_applicable,21,12,0,0,13,46
+column_total_human_verified,42,23,2,1,15,83

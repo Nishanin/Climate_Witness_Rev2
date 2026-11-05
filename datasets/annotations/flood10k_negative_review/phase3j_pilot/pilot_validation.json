@@ -1,0 +1,120 @@
+{
+  "pilot_summary": {
+    "pilot_target_count": 400,
+    "pilot_reviewed_count": 400,
+    "annotation_completion_rate_pct": 100.0,
+    "sampling_method": "deterministic_source_stratified",
+    "random_seed": 42,
+    "reviewer_id": "human_reviewer_pilot",
+    "inter_reviewer_agreement_claimed": false,
+    "inter_reviewer_agreement_note": "Single expert reviewer conducted the pilot; per protocol guidelines, inter-reviewer agreement metrics are not claimed."
+  },
+  "stratified_sample_counts": {
+    "twitter_hash_id": 75,
+    "other_normal": 75,
+    "google_scrape_images": 100,
+    "google_scrape_lma": 150
+  },
+  "overall_category_distribution": {
+    "graphic_or_screenshot": {
+      "count": 221,
+      "percentage": 55.25
+    },
+    "irrelevant_or_non_photographic": {
+      "count": 56,
+      "percentage": 14.0
+    },
+    "other_outdoor_scene": {
+      "count": 45,
+      "percentage": 11.25
+    },
+    "dry_street": {
+      "count": 41,
+      "percentage": 10.25
+    },
+    "indoor_scene": {
+      "count": 31,
+      "percentage": 7.75
+    },
+    "wet_street_no_flood": {
+      "count": 3,
+      "percentage": 0.75
+    },
+    "uncertain": {
+      "count": 2,
+      "percentage": 0.5
+    },
+    "ordinary_puddle": {
+      "count": 1,
+      "percentage": 0.25
+    }
+  },
+  "source_wise_category_distribution": {
+    "twitter_hash_id": {
+      "graphic_or_screenshot": 31,
+      "irrelevant_or_non_photographic": 12,
+      "other_outdoor_scene": 14,
+      "dry_street": 13,
+      "indoor_scene": 3,
+      "ordinary_puddle": 1,
+      "uncertain": 1
+    },
+    "other_normal": {
+      "other_outdoor_scene": 18,
+      "dry_street": 9,
+      "irrelevant_or_non_photographic": 10,
+      "indoor_scene": 5,
+      "graphic_or_screenshot": 31,
+      "wet_street_no_flood": 2
+    },
+    "google_scrape_images": {
+      "irrelevant_or_non_photographic": 18,
+      "graphic_or_screenshot": 62,
+      "other_outdoor_scene": 9,
+      "wet_street_no_flood": 1,
+      "dry_street": 4,
+      "indoor_scene": 6
+    },
+    "google_scrape_lma": {
+      "graphic_or_screenshot": 97,
+      "irrelevant_or_non_photographic": 16,
+      "dry_street": 15,
+      "indoor_scene": 17,
+      "other_outdoor_scene": 4,
+      "uncertain": 1
+    }
+  },
+  "confidence_distribution": {
+    "high": {
+      "count": 393,
+      "percentage": 98.25
+    },
+    "medium": {
+      "count": 7,
+      "percentage": 1.75
+    }
+  },
+  "negative_utility_aggregation": {
+    "useful_street_negatives_count": 41,
+    "useful_street_negatives_pct": 10.25,
+    "hard_negatives_wet_street_count": 3,
+    "hard_negatives_wet_street_pct": 0.75,
+    "ordinary_puddle_count": 1,
+    "ordinary_puddle_pct": 0.25,
+    "hard_out_of_domain_count": 308,
+    "hard_out_of_domain_pct": 77.0,
+    "total_out_of_domain_including_non_street_outdoor_count": 353,
+    "total_out_of_domain_including_non_street_outdoor_pct": 88.25,
+    "uncertain_count": 2,
+    "uncertain_pct": 0.5
+  },
+  "file_validation": {
+    "pilot_manifest_rows": 400,
+    "pilot_annotations_json_count": 400,
+    "pilot_annotations_csv_rows": 400,
+    "all_sample_ids_unique": true,
+    "original_dataset_label_preserved_as_normal": true,
+    "all_pilot_records_reviewed": true,
+    "all_categories_in_schema": true
+  }
+}

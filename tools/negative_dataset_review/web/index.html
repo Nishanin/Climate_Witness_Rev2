@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLIMORA — Flood10K Negative Dataset Human Review</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <span class="brand-badge">CLIMORA</span>
+      <h1>Flood10K Negative Curation &amp; Relevance Audit</h1>
+      <span class="subtext">Phase 3I — Human Review Interface</span>
+    </div>
+    <div class="header-right">
+      <div class="progress-pill">
+        <span id="progress-text">Reviewed: 0 / 4,394 (0.0%)</span>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar"></div></div>
+      </div>
+      <button id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
+      <button id="btn-export-json" class="btn btn-secondary">Export JSON</button>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Left Sidebar: Filter & Sample List -->
+    <aside class="sidebar">
+      <div class="filter-box">
+        <input type="text" id="search-input" placeholder="Search ID, file, notes..." />
+        <div class="filter-row">
+          <select id="filter-status">
+            <option value="">All Statuses</option>
+            <option value="pending" selected>Pending</option>
+            <option value="reviewed">Reviewed</option>
+          </select>
+          <select id="filter-stream">
+            <option value="">All Streams</option>
+            <option value="google_scrape_lma">Google Scrape (lma)</option>
+            <option value="google_scrape_images">Google Scrape (images)</option>
+            <option value="twitter_hash_id">Twitter Social Stream</option>
+            <option value="other_normal">Other Normal</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <select id="filter-category">
+            <option value="">All Categories</option>
+            <option value="dry_street">1. dry_street</option>
+            <option value="wet_street_no_flood">2. wet_street_no_flood</option>
+            <option value="ordinary_puddle">3. ordinary_puddle</option>
+            <option value="other_outdoor_scene">4. other_outdoor_scene</option>
+            <option value="indoor_scene">5. indoor_scene</option>
+            <option value="graphic_or_screenshot">6. graphic_or_screenshot</option>
+            <option value="irrelevant_or_non_photographic">7. irrelevant</option>
+            <option value="uncertain">8. uncertain</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sample-list-header">
+        <span id="match-count">0 matching samples</span>
+        <div class="pagination-controls">
+          <button id="prev-page" class="btn-sm">&larr;</button>
+          <span id="page-indicator">Page 1</span>
+          <button id="next-page" class="btn-sm">&rarr;</button>
+        </div>
+      </div>
+
+      <div class="sample-list" id="sample-list">
+        <!-- Sample items populated by JS -->
+      </div>
+    </aside>
+
+    <!-- Center: Image Preview Pane -->
+    <section class="preview-panel">
+      <div class="image-stage">
+        <img id="main-preview" src="" alt="Sample Image Preview" />
+        <div id="image-loading-spinner" class="spinner hidden">Loading...</div>
+      </div>
+      <div class="image-toolbar">
+        <button id="btn-prev-sample" class="btn btn-outline" title="Previous Sample (Left Arrow)">&larr; Previous</button>
+        <span id="current-sample-title">No Sample Selected</span>
+        <button id="btn-next-sample" class="btn btn-outline" title="Next Sample (Right Arrow)">Next &rarr;</button>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Annotation Controls & Provenance Metadata -->
+    <aside class="control-panel">
+      <div class="panel-section">
+        <h3>Provisional Relevance Category</h3>
+        <p class="section-help">Select the category that best matches ground-level street flood relevance (Keys 1-8):</p>
+        <div class="category-grid" id="category-options">
+          <label class="cat-label cat-dry"><input type="radio" name="cat" value="dry_street"><span>1. dry_street</span><small>Dry road, alley, or sidewalk</small></label>
+          <label class="cat-label cat-wet"><input type="radio" name="cat" value="wet_street_no_flood"><span>2. wet_street_no_flood</span><small>Wet asphalt, sheen, no flood</small></label>
+          <label class="cat-label cat-puddle"><input type="radio" name="cat" value="ordinary_puddle"><span>3. ordinary_puddle</span><small>Minor puddle in gutter/pothole</small></label>
+          <label class="cat-label cat-outdoor"><input type="radio" name="cat" value="other_outdoor_scene"><span>4. other_outdoor_scene</span><small>Parks, fields, mountains, sky</small></label>
+          <label class="cat-label cat-indoor"><input type="radio" name="cat" value="indoor_scene"><span>5. indoor_scene</span><small>Rooms, furniture, interior</small></label>
+          <label class="cat-label cat-graphic"><input type="radio" name="cat" value="graphic_or_screenshot"><span>6. graphic_or_screenshot</span><small>Vector, diagrams, memes, UI</small></label>
+          <label class="cat-label cat-irrelevant"><input type="radio" name="cat" value="irrelevant_or_non_photographic"><span>7. irrelevant_or_non_photographic</span><small>Macro, food, faces, objects</small></label>
+          <label class="cat-label cat-uncertain"><input type="radio" name="cat" value="uncertain"><span>8. uncertain</span><small>Blur, dark, ambiguous view</small></label>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h3>Reviewer Confidence</h3>
+        <div class="confidence-selector">
+          <label><input type="radio" name="conf" value="high"><span>High (H)</span></label>
+          <label><input type="radio" name="conf" value="medium"><span>Medium (M)</span></label>
+          <label><input type="radio" name="conf" value="low"><span>Low (L)</span></label>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h3>Reviewer Notes</h3>
+        <textarea id="reviewer-notes" placeholder="Optional notes on puddles, reflections, lighting, or unusual objects..."></textarea>
+      </div>
+
+      <div class="panel-actions">
+        <button id="btn-save-review" class="btn btn-primary">Save Review &amp; Next (Enter)</button>
+        <button id="btn-mark-pending" class="btn btn-text">Reset to Pending</button>
+      </div>
+
+      <div class="panel-section provenance-box">
+        <h4>Provenance &amp; Metadata</h4>
+        <dl id="meta-dl">
+          <dt>Sample ID:</dt><dd id="m-id">-</dd>
+          <dt>Source Path:</dt><dd id="m-path">-</dd>
+          <dt>Source Stream:</dt><dd id="m-stream">-</dd>
+          <dt>Original Dataset Label:</dt><dd id="m-label"><span class="badge badge-normal">normal</span></dd>
+          <dt>Declared License:</dt><dd id="m-license">CC BY-NC 4.0</dd>
+          <dt>Rights Status:</dt><dd id="m-rights"><span class="badge badge-warning">UNVERIFIED_THIRD_PARTY</span></dd>
+          <dt>Commercial Cleared:</dt><dd id="m-comm"><span class="badge badge-danger">False</span></dd>
+          <dt>Review Status:</dt><dd id="m-status"><span class="badge badge-pending">pending</span></dd>
+        </dl>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
+

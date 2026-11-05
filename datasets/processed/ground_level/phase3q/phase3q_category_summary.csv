@@ -1,0 +1,9 @@
+stratum_name,sample_count,verified_flood,verified_water_accumulation,verified_no_flood,verified_uncertain,verified_not_applicable,heuristic_alignment_precision
+ground_level_urban_street_flooding,20,19,1,0,0,0,95.0%
+ground_level_localized_street_inundation,15,1,10,1,1,2,73.3%
+natural_rivers_and_lakes,15,0,0,0,0,15,100.0%
+dams_reservoirs_and_water_bodies,10,0,0,0,0,10,100.0%
+aerial_or_satellite_imagery,2,0,0,0,0,2,100.0%
+indoor_scenes,1,0,0,0,0,1,100.0%
+graphics_screenshots_news_collages,10,0,0,0,0,10,100.0%
+irrelevant_or_uncertain_images,10,0,1,1,2,6,60.0%

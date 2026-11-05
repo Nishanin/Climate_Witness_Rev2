@@ -1,0 +1,23 @@
+{
+  "validation_timestamp": "2026-11-04T10:30:07Z",
+  "total_records_input": 4394,
+  "total_manifest_rows": 4394,
+  "total_quality_metrics_rows": 4394,
+  "checks": {
+    "all_records_accounted_for": true,
+    "no_records_dropped": true,
+    "no_duplicates_in_candidate_pool": true,
+    "no_quality_rejected_in_candidate_pool": true,
+    "original_labels_preserved_as_normal": true,
+    "licensing_status_preserved": true,
+    "commercial_cleared_is_false": true,
+    "traceable_mapping_to_candidate_manifest": true
+  },
+  "candidate_pool_metrics": {
+    "candidate_pool_size": 1418,
+    "candidate_pool_percentage": 32.27,
+    "likely_dry_street_count": 531,
+    "likely_wet_street_count": 546,
+    "uncertain_retained_count": 341
+  }
+}

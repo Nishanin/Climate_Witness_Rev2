@@ -1,0 +1,43 @@
+{
+  "validation_timestamp": "2026-11-04T10:44:19Z",
+  "phase": "CLIMORA Phase 3L \u2014 Candidate Pool Validation and Dataset Gap Analysis",
+  "deliverable_verification": {
+    "integrity_audit.json": true,
+    "quality_metrics_reconciliation.json": true,
+    "duplicate_audit.csv": true,
+    "heuristic_reliability_report.json": true,
+    "manual_audit_queue.csv": true,
+    "manual_audit_contact_sheets/audit_sheet_01.jpg": true,
+    "manual_audit_contact_sheets/audit_sheet_02.jpg": true,
+    "dataset_gap_analysis.md": true,
+    "dataset_expansion_recommendation.md": true
+  },
+  "audit_findings_summary": {
+    "candidate_pool_accounted_count": 4394,
+    "candidate_pool_size": 1418,
+    "filtered_out_size": 2976,
+    "duplicate_groups_audited_count": 443,
+    "quality_metrics_rows_verified": 4394,
+    "quality_metrics_discrepancy_resolved": true,
+    "manual_audit_queue_size": 50,
+    "manual_audit_queue_unlabeled": true,
+    "contact_sheets_generated": 2
+  },
+  "protected_asset_checksums": {
+    "ml_service/experiments/ground_level_classifier/baseline_v1/best_model.pth": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+    "datasets/processed/ground_level/alleyfloodnet/splits/train.csv": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e",
+    "datasets/processed/ground_level/alleyfloodnet/splits/validation.csv": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90",
+    "datasets/processed/ground_level/alleyfloodnet/splits/test.csv": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06",
+    "datasets/processed/ground_level/flood10k/candidate_manifest.csv": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+    "datasets/processed/ground_level/flood10k/exclusion_manifest.csv": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2",
+    "datasets/annotations/flood10k_negative_review/negative_review_manifest.csv": "b42f0a7fe7f9a380f78ea470297397c7f91d198c53d9e6ce51698a3f8736b0d1",
+    "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_manifest.csv": "00ef4f93ea4279f5b499e148830b8de083708380bc684ff7493a544270df5f6c",
+    "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_annotations.json": "259520bc40330ead07ad7a61cdcf327f48a919013bb37c2f15905733d92aac68",
+    "datasets/processed/ground_level/flood10k/phase3k/filtering_manifest.csv": "19542d208f4565de0a8016e93aa335f9aa76d3db6d0228f8c74ecdad3694a6f5",
+    "datasets/processed/ground_level/flood10k/phase3k/duplicate_groups.csv": "e0bd7d72a6abb3c3760a6f6c7e2159edd4144807f32211d0841e548f591ab571",
+    "datasets/processed/ground_level/flood10k/phase3k/quality_metrics.csv": "fe6d648e01a09b6c74a031d0308819a2cead4a116ea66b813b15400a277b88f2",
+    "datasets/processed/ground_level/flood10k/phase3k/candidate_summary.json": "bc415a57d4aff2994a7618ef0acd355b38ffdd29cbf3441fffc6b7e88d9d4ec5",
+    "datasets/processed/ground_level/flood10k/phase3k/validation_report.json": "71fca4ebaf8a969da9c05708d4acc62faba2d4b23a322ab40945f7ca6d439802"
+  },
+  "verdict": "PASS"
+}

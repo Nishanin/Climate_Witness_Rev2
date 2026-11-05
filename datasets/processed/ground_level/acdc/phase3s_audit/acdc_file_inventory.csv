@@ -1,0 +1,37 @@
+item_type,category,relative_path,file_size_bytes,sha256,status
+archive,zip_archive,archives/rgb_anon_trainvaltest.zip,16742344108,f1765e65f077b5f33f9b58fe05b802bdecf24c798f8f95e7d217c223e5bb56d3,intact
+archive,zip_archive,archives/gt_trainval.zip,133426176,e4fd19c5516e80cba18d50038f1b8721608ee762be2eb15f26e016a59bc5bbcf,intact
+documentation,legal_or_readme,extracted/License.pdf,90671,20975ef6a6df945ff13a003178685613ce352c0678dc91bb15cffa6f984b8d4f,intact
+documentation,legal_or_readme,extracted/README.md,10708,31c5abfb020bfcf37a6728fb5dc7dc031a288789e802db6a9d5ffb4e32ff1f9d,intact
+rgb_anon_images_group,rgb_fog_test,extracted/rgb_anon/fog/test,803047997,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_fog_test_ref,extracted/rgb_anon/fog/test_ref,1220632902,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_fog_train,extracted/rgb_anon/fog/train,633967609,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_fog_train_ref,extracted/rgb_anon/fog/train_ref,917701327,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_fog_val,extracted/rgb_anon/fog/val,172107009,aggregate_count_100_sha256_in_manifest,100 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_fog_val_ref,extracted/rgb_anon/fog/val_ref,232904927,aggregate_count_100_sha256_in_manifest,100 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_night_test,extracted/rgb_anon/night/test,889071049,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_night_test_ref,extracted/rgb_anon/night/test_ref,1088560999,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_night_train,extracted/rgb_anon/night/train,727276684,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_night_train_ref,extracted/rgb_anon/night/train_ref,872490074,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_night_val,extracted/rgb_anon/night/val,191290501,aggregate_count_106_sha256_in_manifest,106 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_night_val_ref,extracted/rgb_anon/night/val_ref,232769637,aggregate_count_106_sha256_in_manifest,106 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_rain_test,extracted/rgb_anon/rain/test,1024989094,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_rain_test_ref,extracted/rgb_anon/rain/test_ref,1158155913,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_rain_train,extracted/rgb_anon/rain/train,823846771,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_rain_train_ref,extracted/rgb_anon/rain/train_ref,946669090,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_rain_val,extracted/rgb_anon/rain/val,193510841,aggregate_count_100_sha256_in_manifest,100 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_rain_val_ref,extracted/rgb_anon/rain/val_ref,212334435,aggregate_count_100_sha256_in_manifest,100 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_snow_test,extracted/rgb_anon/snow/test,1008719922,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_snow_test_ref,extracted/rgb_anon/snow/test_ref,1254598535,aggregate_count_500_sha256_in_manifest,500 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_snow_train,extracted/rgb_anon/snow/train,795718692,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_snow_train_ref,extracted/rgb_anon/snow/train_ref,943307176,aggregate_count_400_sha256_in_manifest,400 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_snow_val,extracted/rgb_anon/snow/val,212197427,aggregate_count_100_sha256_in_manifest,100 images (all 1920x1080 RGB intact)
+rgb_anon_images_group,rgb_snow_val_ref,extracted/rgb_anon/snow/val_ref,232786862,aggregate_count_100_sha256_in_manifest,100 images (all 1920x1080 RGB intact)
+gt_semantic_masks_group,gt_fog_train,extracted/gt/fog/train,56000000,aggregate_count_2000_semantic_masks,2000 mask files extracted
+gt_semantic_masks_group,gt_fog_val,extracted/gt/fog/val,14000000,aggregate_count_500_semantic_masks,500 mask files extracted
+gt_semantic_masks_group,gt_night_train,extracted/gt/night/train,56000000,aggregate_count_2000_semantic_masks,2000 mask files extracted
+gt_semantic_masks_group,gt_night_val,extracted/gt/night/val,14840000,aggregate_count_530_semantic_masks,530 mask files extracted
+gt_semantic_masks_group,gt_rain_train,extracted/gt/rain/train,56000000,aggregate_count_2000_semantic_masks,2000 mask files extracted
+gt_semantic_masks_group,gt_rain_val,extracted/gt/rain/val,14000000,aggregate_count_500_semantic_masks,500 mask files extracted
+gt_semantic_masks_group,gt_snow_train,extracted/gt/snow/train,56000000,aggregate_count_2000_semantic_masks,2000 mask files extracted
+gt_semantic_masks_group,gt_snow_val,extracted/gt/snow/val,14000000,aggregate_count_500_semantic_masks,500 mask files extracted

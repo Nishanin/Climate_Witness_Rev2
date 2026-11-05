@@ -396,7 +396,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                   </span>
                 </div>
                 <div style={{ color: 'var(--color-text-secondary)', fontSize: '0.72rem' }}>
-                  Structural Data-Quality Score: <strong>{Math.round(submittedRecord.assessment.qualityScore * 100)}%</strong>
+                  Structural Data-Quality Score: <strong>{Math.round((submittedRecord.assessment.qualityScore ?? 1) * 100)}%</strong>
                   <span style={{ display: 'block', color: 'var(--color-text-muted)', fontStyle: 'italic', marginTop: '1px' }}>
                     Metric evaluates format and syntactic integrity; never flood probability or predicted hazard severity.
                   </span>

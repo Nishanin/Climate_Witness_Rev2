@@ -1,0 +1,95 @@
+{
+  "dataset_name": "CLIMORA Phase 3M Manual Audit Queue",
+  "total_records": 50,
+  "reviewed_count": 50,
+  "pending_count": 0,
+  "completion_percentage": 100.0,
+  "completion_status": "completed",
+  "active_reviewer_ids": [
+    "human_01"
+  ],
+  "last_updated": "2026-11-04T06:32:42.397350+00:00",
+  "sampling_strata": {
+    "likely_wet_street_stratum": {
+      "total": 20,
+      "reviewed": 20,
+      "pending": 0
+    },
+    "likely_dry_street_stratum": {
+      "total": 15,
+      "reviewed": 15,
+      "pending": 0
+    },
+    "uncertain_stratum": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0
+    },
+    "potential_false_negative_stratum": {
+      "total": 5,
+      "reviewed": 5,
+      "pending": 0
+    }
+  },
+  "machine_groups": {
+    "likely_wet_street": {
+      "total": 20,
+      "reviewed": 20,
+      "pending": 0
+    },
+    "likely_dry_street": {
+      "total": 15,
+      "reviewed": 15,
+      "pending": 0
+    },
+    "uncertain": {
+      "total": 10,
+      "reviewed": 10,
+      "pending": 0
+    },
+    "likely_graphic": {
+      "total": 5,
+      "reviewed": 5,
+      "pending": 0
+    }
+  },
+  "human_labels_distribution": {
+    "flood": 0,
+    "water_accumulation": 3,
+    "no_flood": 12,
+    "uncertain": 0,
+    "not_applicable": 35,
+    "unassigned": 0
+  },
+  "scene_type_distribution": {
+    "street": 6,
+    "sidewalk": 1,
+    "parking_area": 4,
+    "outdoor_other": 8,
+    "indoor": 3,
+    "graphic": 7,
+    "irrelevant": 21,
+    "uncertain": 0,
+    "unassigned": 0
+  },
+  "water_presence_distribution": {
+    "none": 15,
+    "wet_surface": 3,
+    "ordinary_puddle": 1,
+    "standing_water": 1,
+    "uncertain": 30,
+    "unassigned": 0
+  },
+  "flood_evidence_distribution": {
+    "present": 4,
+    "absent": 46,
+    "uncertain": 0,
+    "unassigned": 0
+  },
+  "confidence_distribution": {
+    "high": 50,
+    "medium": 0,
+    "low": 0,
+    "unassigned": 0
+  }
+}

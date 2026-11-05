@@ -150,6 +150,17 @@ export async function checkDatabaseReadiness(targetPool = getPool()) {
       client.release();
     }
   } catch (err) {
+    let failureReason = 'Database connection failed';
+    if (err.code === 'ECONNREFUSED') {
+      failureReason = 'PostgreSQL service is not running on port 5433 (Connection refused)';
+    } else if (err.code === '28P01') {
+      failureReason = 'Database authentication failed for application user';
+    } else if (err.code === '3D000') {
+      failureReason = 'Database climate_witness_dev does not exist';
+    } else if (err.code === 'ETIMEDOUT') {
+      failureReason = 'Database connection timed out';
+    }
+
     return {
       ready: false,
       database: 'disconnected',
@@ -157,7 +168,8 @@ export async function checkDatabaseReadiness(targetPool = getPool()) {
       postgisVersion: null,
       studyAreaCount: 0,
       activeStudyArea: null,
-      error: 'Database connection failed'
+      error: 'Database connection failed',
+      message: failureReason
     };
   }
 }

@@ -1,0 +1,239 @@
+{
+  "timestamp": "2026-11-04T09:58:51.544346+00:00",
+  "phase": "Phase 3R.1",
+  "overall_verdict": "PASS WITH WARNINGS",
+  "verdict_rationale": "All 83 human annotations validated with zero pending records; exact 5x5 confusion matrix and per-class agreement metrics verified; 48 disagreements and 35 agreements individually accounted for; all 18 protected baseline and split assets verified with zero byte modifications. Verdict is PASS WITH WARNINGS due to single-reviewer exercise constraints, significant out-of-domain AI over-filtering (21 valid flood scenes provisionally marked as not_applicable), and non-extrapolation bounds.",
+  "section_7_validation_checks": [
+    {
+      "check": "total_source_records_exact_83",
+      "passed": true
+    },
+    {
+      "check": "human_reviewed_records_exact_83",
+      "passed": true
+    },
+    {
+      "check": "pending_records_exact_0",
+      "passed": true
+    },
+    {
+      "check": "agreement_plus_disagreement_exact_83",
+      "passed": true
+    },
+    {
+      "check": "confusion_matrix_sum_exact_83",
+      "passed": true
+    },
+    {
+      "check": "confusion_matrix_row_totals_equal_ai_distribution",
+      "passed": true
+    },
+    {
+      "check": "confusion_matrix_col_totals_equal_human_distribution",
+      "passed": true
+    },
+    {
+      "check": "agreement_csv_count_equals_diagonal_matrix_sum",
+      "passed": true
+    },
+    {
+      "check": "disagreement_csv_count_equals_off_diagonal_matrix_sum",
+      "passed": true
+    },
+    {
+      "check": "all_eight_strata_accounted_for",
+      "passed": true
+    },
+    {
+      "check": "no_ai_label_overwritten",
+      "passed": true
+    },
+    {
+      "check": "no_human_decision_modified",
+      "passed": true
+    },
+    {
+      "check": "all_protected_source_hashes_unchanged",
+      "passed": true
+    }
+  ],
+  "protected_assets_integrity": {
+    "all_passed": true,
+    "total_assets_checked": 18,
+    "assets": {
+      "baseline_model": {
+        "path": "ml_service/experiments/ground_level_classifier/baseline_v1/best_model.pth",
+        "expected_sha256": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+        "calculated_sha256": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+        "match": true,
+        "status": "PASS"
+      },
+      "alleyfloodnet_train_split": {
+        "path": "datasets/processed/ground_level/alleyfloodnet/splits/train.csv",
+        "expected_sha256": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e",
+        "calculated_sha256": "f0b0ee073df8a9fda279d6dc663c2c5b014743682df100e55b0f0ca54d73da2e",
+        "match": true,
+        "status": "PASS"
+      },
+      "alleyfloodnet_val_split": {
+        "path": "datasets/processed/ground_level/alleyfloodnet/splits/validation.csv",
+        "expected_sha256": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90",
+        "calculated_sha256": "34c6d0ab0036e246b1d54d9bbd0644f24b27f12c616bf3a8e9553043ec0dff90",
+        "match": true,
+        "status": "PASS"
+      },
+      "alleyfloodnet_test_split": {
+        "path": "datasets/processed/ground_level/alleyfloodnet/splits/test.csv",
+        "expected_sha256": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06",
+        "calculated_sha256": "93465398e293b172a14a184abb4deb86f6218a77fc0b14daa447d8dab4489d06",
+        "match": true,
+        "status": "PASS"
+      },
+      "flood10k_candidate_manifest": {
+        "path": "datasets/processed/ground_level/flood10k/candidate_manifest.csv",
+        "expected_sha256": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+        "calculated_sha256": "cbe1229c5d08359e0868a4b94ec31f0d95bbb4512fc708029714f3820f7f96f5",
+        "match": true,
+        "status": "PASS"
+      },
+      "flood10k_exclusion_manifest": {
+        "path": "datasets/processed/ground_level/flood10k/exclusion_manifest.csv",
+        "expected_sha256": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2",
+        "calculated_sha256": "567de7d59caff093ff1df6debfb17311387a2577c34410d65c527077d6a377a2",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3k_filtering_manifest": {
+        "path": "datasets/processed/ground_level/flood10k/phase3k/filtering_manifest.csv",
+        "expected_sha256": "19542d208f4565de0a8016e93aa335f9aa76d3db6d0228f8c74ecdad3694a6f5",
+        "calculated_sha256": "19542d208f4565de0a8016e93aa335f9aa76d3db6d0228f8c74ecdad3694a6f5",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3l_manual_audit_queue": {
+        "path": "datasets/processed/ground_level/flood10k/phase3l/manual_audit_queue.csv",
+        "expected_sha256": "9ebcc08339675c0e2b5d49744c75d39aaf802b0dda1670bf9b9bd7b9184ab1f4",
+        "calculated_sha256": "9ebcc08339675c0e2b5d49744c75d39aaf802b0dda1670bf9b9bd7b9184ab1f4",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3m_human_annotations": {
+        "path": "datasets/processed/ground_level/flood10k/phase3m/human_annotations.csv",
+        "expected_sha256": "fce136cee55774f52cfb951a08281383cb28ac2451e9e6e39687f9195e6899c4",
+        "calculated_sha256": "fce136cee55774f52cfb951a08281383cb28ac2451e9e6e39687f9195e6899c4",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3j_pilot_manifest": {
+        "path": "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_manifest.csv",
+        "expected_sha256": "00ef4f93ea4279f5b499e148830b8de083708380bc684ff7493a544270df5f6c",
+        "calculated_sha256": "00ef4f93ea4279f5b499e148830b8de083708380bc684ff7493a544270df5f6c",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3j_pilot_annotations": {
+        "path": "datasets/annotations/flood10k_negative_review/phase3j_pilot/pilot_annotations.csv",
+        "expected_sha256": "ff79f5d45c893fa9fb472d9ae1aa3a3f893b3b39ea9babaf0156974cacd4c246",
+        "calculated_sha256": "ff79f5d45c893fa9fb472d9ae1aa3a3f893b3b39ea9babaf0156974cacd4c246",
+        "match": true,
+        "status": "PASS"
+      },
+      "fas_train_split": {
+        "path": "datasets/processed/flood_area_segmentation/splits/train.csv",
+        "expected_sha256": "c8f25b36da4de92333ea6023b14c570e4cd8127c08c66ffdeae6d25b79fae181",
+        "calculated_sha256": "c8f25b36da4de92333ea6023b14c570e4cd8127c08c66ffdeae6d25b79fae181",
+        "match": true,
+        "status": "PASS"
+      },
+      "fas_val_split": {
+        "path": "datasets/processed/flood_area_segmentation/splits/validation.csv",
+        "expected_sha256": "cdbceebc7fb0b83edd476c64316bd32106c9d37b2d529457fcdda37042ea7c8c",
+        "calculated_sha256": "cdbceebc7fb0b83edd476c64316bd32106c9d37b2d529457fcdda37042ea7c8c",
+        "match": true,
+        "status": "PASS"
+      },
+      "fas_test_split": {
+        "path": "datasets/processed/flood_area_segmentation/splits/test.csv",
+        "expected_sha256": "1f528de183bbd6f803b4b6c2bb928abd4901d9c385695e4a06e89139aa4e40ba",
+        "calculated_sha256": "1f528de183bbd6f803b4b6c2bb928abd4901d9c385695e4a06e89139aa4e40ba",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3p_positive_candidates_manifest": {
+        "path": "datasets/processed/ground_level/phase3p/phase3p_flood10k_positive_manifest.csv",
+        "expected_sha256": "2d1e68592b104ec3f7380f619046b4743a27d62da827806d3bf39ee77cc580e6",
+        "calculated_sha256": "2d1e68592b104ec3f7380f619046b4743a27d62da827806d3bf39ee77cc580e6",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3p_positive_review_queue": {
+        "path": "datasets/processed/ground_level/phase3p/phase3p_positive_review_queue.csv",
+        "expected_sha256": "fa83f9f2424f7c720756835e5502916df34b4b56e466f5c10578f46844b521f3",
+        "calculated_sha256": "fa83f9f2424f7c720756835e5502916df34b4b56e466f5c10578f46844b521f3",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3q_annotations_csv": {
+        "path": "datasets/processed/ground_level/phase3q/phase3q_positive_annotations.csv",
+        "expected_sha256": "530d0e4540b87c00b20edb869b9d07d20ee5544c67c9ec2440b494023b6b4843",
+        "calculated_sha256": "530d0e4540b87c00b20edb869b9d07d20ee5544c67c9ec2440b494023b6b4843",
+        "match": true,
+        "status": "PASS"
+      },
+      "phase3q_annotations_json": {
+        "path": "datasets/processed/ground_level/phase3q/phase3q_positive_annotations.json",
+        "expected_sha256": "72ec20add1caf7ceff29ed86c7bc93bfe8c6e9743bba970c6ca3459588b12e67",
+        "calculated_sha256": "72ec20add1caf7ceff29ed86c7bc93bfe8c6e9743bba970c6ca3459588b12e67",
+        "match": true,
+        "status": "PASS"
+      }
+    }
+  },
+  "deliverables_status": {
+    "phase3r_reconciliation_report.md": {
+      "exists": true,
+      "size_bytes": 25847,
+      "sha256": "74956e1bfe4128be37a0728f799814536bd866cbb82042d68cff8aceb685c982"
+    },
+    "phase3r_confusion_matrix.csv": {
+      "exists": true,
+      "size_bytes": 282,
+      "sha256": "7faf95c19f4fe450c348c4d87c9113f31a5bb3649ef1ee0a4b1af5b90ac90173"
+    },
+    "phase3r_class_metrics.csv": {
+      "exists": true,
+      "size_bytes": 554,
+      "sha256": "e986bd0cce36aad0e59c04442dd9fd1f3c9114353011d63e036ad566792c6bab"
+    },
+    "phase3r_disagreements.csv": {
+      "exists": true,
+      "size_bytes": 10943,
+      "sha256": "0c3fc361478faafac0752135add90b26273c2d020083b077382cef0897d22cd1"
+    },
+    "phase3r_agreements.csv": {
+      "exists": true,
+      "size_bytes": 7674,
+      "sha256": "5865e4e91ad707b0e7ce7eecd14297450cb8bcd9eda18a4f81267d953c2abc8f"
+    },
+    "phase3r_stratum_metrics.csv": {
+      "exists": true,
+      "size_bytes": 930,
+      "sha256": "4fcdacce9c883f6d7b0b228c175307b300ccee0fcbd1f00503d27125cd62e067"
+    },
+    "phase3r_uncertain_and_excluded.csv": {
+      "exists": true,
+      "size_bytes": 4335,
+      "sha256": "a7cc2a3ae9f536e6de869ad7e905cf971d81360c7c1029c1d05455512f9f0f25"
+    },
+    "phase3r_provenance_audit.csv": {
+      "exists": true,
+      "size_bytes": 27418,
+      "sha256": "7c19d00a55f385d86b6a286dadc3dedb102b4037f34522792a47a2703775b233"
+    },
+    "phase3r_reconciliation_summary.json": {
+      "exists": true,
+      "size_bytes": 7718,
+      "sha256": "8c985225a9f682314640f0f0eb3d1c265401859453c0842f0a352c746151dfec"
+    }
+  }
+}

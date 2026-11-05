@@ -16,6 +16,7 @@
     "seed:all": "node src/ingestion/seedStudyArea.js && node src/ingestion/generateGrid.js 500 && node src/ingestion/providers/imergAdapter.js"
   },
   "dependencies": {
+    "busboy": "^1.6.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",

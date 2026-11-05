@@ -216,7 +216,7 @@ describe('Citizen Observation Reporting Workflow (ReportModal & ReportForm)', ()
     });
 
     expect(createSpy).toHaveBeenCalledTimes(1);
-    const firstCallKey = createSpy.mock.calls[0][1].idempotencyKey;
+    const firstCallKey = createSpy.mock.calls[0]![1]?.idempotencyKey;
     expect(firstCallKey).toBeDefined();
 
     // Reset failure mode for successful retry
@@ -230,7 +230,7 @@ describe('Citizen Observation Reporting Workflow (ReportModal & ReportForm)', ()
     });
 
     expect(createSpy).toHaveBeenCalledTimes(2);
-    const secondCallKey = createSpy.mock.calls[1][1].idempotencyKey;
+    const secondCallKey = createSpy.mock.calls[1]![1]?.idempotencyKey;
     // CRITICAL: Idempotency key MUST be identical on retry
     expect(secondCallKey).toBe(firstCallKey);
   });
@@ -254,7 +254,7 @@ describe('Citizen Observation Reporting Workflow (ReportModal & ReportForm)', ()
       expect(screen.getByText(/Citizen Observation Recorded/i)).toBeInTheDocument();
     });
 
-    const firstKey = createSpy.mock.calls[0][1].idempotencyKey;
+    const firstKey = createSpy.mock.calls[0]![1]?.idempotencyKey;
 
     // Click "Submit Another Report"
     const anotherBtn = screen.getByRole('button', { name: /Submit Another Report/i });
@@ -271,7 +271,7 @@ describe('Citizen Observation Reporting Workflow (ReportModal & ReportForm)', ()
       expect(screen.getByText(/Citizen Observation Recorded/i)).toBeInTheDocument();
     });
 
-    const secondKey = createSpy.mock.calls[1][1].idempotencyKey;
+    const secondKey = createSpy.mock.calls[1]![1]?.idempotencyKey;
     // Fresh idempotency key for new report
     expect(secondKey).not.toBe(firstKey);
   });

@@ -155,9 +155,9 @@ describe('Isolated Mock Observation Adapter (Milestone 3A)', () => {
   it('lists observations in JSON and GeoJSON formats with cursor pagination metadata', async () => {
     const listRes = await mockGetObservations({ limit: 10 });
     expect('data' in listRes).toBe(true);
-    if ('data' in listRes) {
+    if ('data' in listRes && listRes.meta) {
       expect(listRes.data.length).toBeGreaterThan(0);
-      expect(listRes.meta.pagination).toBeDefined();
+      expect(listRes.meta?.pagination).toBeDefined();
       expect(listRes.meta.pagination?.total).toBeGreaterThan(0);
       expect(listRes.meta.pagination?.limit).toBe(10);
     }

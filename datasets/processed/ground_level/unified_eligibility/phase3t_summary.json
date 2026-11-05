@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-11-05T06:51:10.867398+00:00",
+  "phase": "Phase 3T",
+  "task": "Unified Dataset Eligibility and Source Integration",
+  "total_unified_samples": 9155,
+  "dataset_breakdown": {
+    "ACDC": 8012,
+    "AlleyFloodNet": 1110,
+    "Flood10K_Phase3R1B": 33
+  },
+  "target_category_breakdown": {
+    "no_flood": 8521,
+    "flood": 614,
+    "water_accumulation": 10,
+    "uncertain": 8,
+    "not_applicable": 2
+  },
+  "eligibility_breakdown": {
+    "contextual_negative_reference_normal_weather": 4006,
+    "adverse_condition_negative_night": 1006,
+    "adverse_condition_negative_fog": 1000,
+    "hard_negative_candidate_rain_wet_road": 1000,
+    "adverse_condition_negative_snow": 1000,
+    "eligible_training": 777,
+    "eligible_test": 167,
+    "eligible_validation": 166,
+    "provisional_candidate_positive": 13,
+    "provisional_candidate_secondary": 10,
+    "quarantined": 8,
+    "excluded": 2
+  },
+  "governance_rules_enforced": [
+    "Phase 3R.1B authoritative reconciliation preserved (13 flood candidate, 10 water_acc candidate, 8 quarantined, 2 excluded).",
+    "Water accumulation preserved as distinct class; not collapsed into flood.",
+    "ACDC adverse rain samples treated strictly as hard-negative wet-road context; zero flood masks inferred.",
+    "ETH Zurich EULA non-commercial research constraint bound to all ACDC derivatives."
+  ]
+}

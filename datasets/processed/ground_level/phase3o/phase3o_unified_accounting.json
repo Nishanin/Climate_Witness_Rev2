@@ -1,0 +1,100 @@
+{
+  "audit_timestamp": "2026-11-04T13:00:00Z",
+  "audit_phase": "Phase 3O \u2014 Consolidated Existing Dataset Audit",
+  "physical_on_disk_summary": {
+    "dataset_raw_images": 7323,
+    "datasets_raw_images": 7023,
+    "raw_directory_mirror_redundancy_note": "dataset/raw/ and datasets/raw/ contain duplicate on-disk copies of FloodDET (300), FloodNet (2343 original + 4686 masks), and FAS (290 images + 290 masks).",
+    "zip_archives": [
+      {
+        "path": "dataset/raw/ground_level/Flood10k/Flood10k.zip",
+        "size_mb": 712.74,
+        "files_in_zip": 19306,
+        "real_images": 10309,
+        "macosx_resource_forks": 8997
+      },
+      {
+        "path": "dataset/raw/archives/FloodDET.zip",
+        "size_mb": 303.54,
+        "files_in_zip": 304,
+        "real_images": 300
+      }
+    ]
+  },
+  "logical_image_accounting": {
+    "total_downloaded_images_logical": 14352,
+    "total_unique_images_cryptographic_sha256": 13316,
+    "total_unique_images_perceptual_dhash": 12834,
+    "breakdown_by_perspective": {
+      "ground_level_terrestrial_images": 12009,
+      "aerial_uav_drone_images": 2343,
+      "satellite_radar_optical_images": 0
+    },
+    "breakdown_by_raw_dataset": {
+      "AlleyFloodNet": 1110,
+      "Flood10K": 10309,
+      "Flood_Area_Segmentation": 290,
+      "FloodDET": 300,
+      "FloodNet": 2343,
+      "Sen1Floods11": 0
+    }
+  },
+  "classification_pipeline_candidates": {
+    "raw_flood_positive_candidates": {
+      "AlleyFloodNet_flooded": 601,
+      "Flood10K_flooded": 5092,
+      "Flood_Area_Segmentation_flooded": 290,
+      "FloodDET_flooded": 300,
+      "total_raw_flood_candidates": 6283
+    },
+    "raw_negative_candidates": {
+      "AlleyFloodNet_non_flooded": 509,
+      "Flood10K_normal": 5217,
+      "Flood_Area_Segmentation_negative": 0,
+      "FloodDET_negative": 0,
+      "FloodNet_road_non_flooded_aerial": 2000,
+      "total_raw_ground_negative_candidates": 5726
+    },
+    "curated_or_filtered_candidates": {
+      "AlleyFloodNet_verified_splits": 1110,
+      "Flood10K_phase3k_candidate_pool": 1418,
+      "Flood10K_phase3k_filtered_out": 2976,
+      "Flood10K_phase3d_excluded_exact_duplicates": 1023,
+      "Flood_Area_Segmentation_phase3a_splits": 280,
+      "total_pipeline_vetted_candidates": 2808
+    }
+  },
+  "human_verification_and_review_status": {
+    "human_verified_ground_truth_images": 1840,
+    "human_verified_breakdown": {
+      "AlleyFloodNet_phase3d_curated": 1110,
+      "Flood_Area_Segmentation_phase3a_reviewed": 280,
+      "Flood10K_phase3j_pilot_reference": 400,
+      "Flood10K_phase3m_human_audit_queue": 50
+    },
+    "images_requiring_human_review_or_triage": 6670,
+    "images_requiring_review_breakdown": {
+      "Flood10K_normal_candidates_pending_review": 1368,
+      "Flood10K_flooded_candidates_requiring_triage": 5002,
+      "FloodDET_unannotated_images": 300
+    }
+  },
+  "cross_dataset_duplicate_summary": {
+    "total_cross_dataset_duplicate_pairs": 105,
+    "cross_dataset_exact_byte_sha256_duplicates": 72,
+    "cross_dataset_perceptual_dhash_duplicates": 33,
+    "pair_breakdown": {
+      "Flood10K_vs_FloodDET": 93,
+      "Flood10K_vs_AlleyFloodNet": 6,
+      "Flood10K_vs_Flood_Area_Segmentation": 6,
+      "Other_pairs": 0
+    }
+  },
+  "licensing_and_commercial_clearance": {
+    "commercial_cleared_images_count": 0,
+    "commercial_clearance_percentage": 0.0,
+    "unresolved_third_party_web_scrape_images": 10609,
+    "non_commercial_research_licensed_images": 3453,
+    "open_database_cc0_images": 290
+  }
+}

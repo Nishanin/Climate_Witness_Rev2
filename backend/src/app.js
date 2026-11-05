@@ -9,6 +9,9 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { healthRoutes } from './routes/healthRoutes.js';
 import { studyAreaRoutes } from './routes/studyAreaRoutes.js';
 import { environmentalRoutes } from './routes/environmentalRoutes.js';
+import { observationRoutes } from './routes/observationRoutes.js';
+import { imageRoutes } from './routes/imageRoutes.js';
+import { weatherRoutes } from './routes/weatherRoutes.js';
 
 /**
  * Climate Witness Express Application
@@ -28,9 +31,10 @@ export function createApp() {
         'X-Signature',
         'X-Source-Id',
         'X-Request-Id',
-        'Idempotency-Key'
+        'Idempotency-Key',
+        'X-Session-ID'
       ],
-      exposedHeaders: ['X-Request-Id', 'Idempotent-Replay']
+      exposedHeaders: ['X-Request-Id', 'Idempotent-Replay', 'Location']
     })
   );
 
@@ -46,6 +50,9 @@ export function createApp() {
   app.use('/api/v1', healthRoutes);
   app.use('/api/v1', studyAreaRoutes);
   app.use('/api/v1', environmentalRoutes);
+  app.use('/api/v1', observationRoutes);
+  app.use('/api/v1', imageRoutes);
+  app.use('/api/v1', weatherRoutes);
 
   // 5. 404 & Centralized Error Handling
   app.use(notFound);

@@ -144,8 +144,14 @@ export function useDashboardData(): DashboardDataState {
       setReadiness(r);
       setReadinessError(null);
     } catch (err: any) {
-      setReadiness(null);
-      setReadinessError(err.message || 'Readiness probe failed');
+      if (err.details && (err.details.status === 'unhealthy' || err.details.dependencies)) {
+        setReadiness(err.details as ReadinessResponse);
+        const dbMsg = err.details.dependencies?.database?.message || 'Database connection unavailable';
+        setReadinessError(dbMsg);
+      } else {
+        setReadiness(null);
+        setReadinessError(err.message || 'Readiness probe failed');
+      }
     }
 
     let activeStudyAreaId = 'PMC_Pune';

@@ -1,0 +1,50 @@
+{
+  "total_samples": 166,
+  "threshold": 0.5,
+  "support": {
+    "non_flooded": 76,
+    "flooded": 90
+  },
+  "prediction_counts": {
+    "non_flooded": 76,
+    "flooded": 90
+  },
+  "accuracy": 0.9759036144578314,
+  "precision": 0.9777777777777777,
+  "recall": 0.9777777777777777,
+  "macro_f1": 0.9757309941520468,
+  "per_class_f1": {
+    "non_flooded": 0.9736842105263158,
+    "flooded": 0.9777777777777777
+  },
+  "per_class_precision": {
+    "non_flooded": 0.9736842105263158,
+    "flooded": 0.9777777777777777
+  },
+  "per_class_recall": {
+    "non_flooded": 0.9736842105263158,
+    "flooded": 0.9777777777777777
+  },
+  "confusion_matrix": {
+    "tn": 74,
+    "fp": 2,
+    "fn": 2,
+    "tp": 88,
+    "class_order": [
+      "non_flooded (0)",
+      "flooded (1)"
+    ],
+    "matrix_2x2": [
+      [
+        74,
+        2
+      ],
+      [
+        2,
+        88
+      ]
+    ]
+  },
+  "roc_auc": 0.9935672514619883,
+  "loss": 0.14872393120888128
+}

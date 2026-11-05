@@ -1,0 +1,31 @@
+{
+  "phase": "Phase 3H \u2014 Zero-Shot Cross-Dataset Diagnostic",
+  "checkpoint_path": "D:\\Climate_Witness_Rev2\\ml_service\\experiments\\ground_level_classifier\\baseline_v1\\best_model.pth",
+  "checkpoint_sha256": "bb5c65dd2c25d687526301aa79eb6f34ded5ffc30a47e9dcdfebcb60ffed1124",
+  "model_architecture": "MobileNetV3-Large",
+  "input_resolution": [
+    224,
+    224
+  ],
+  "class_mapping": {
+    "normal": 0,
+    "flooded": 1
+  },
+  "normalization": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "batch_size": 64,
+  "device": "cuda",
+  "eval_only": true,
+  "weight_updates": false,
+  "batchnorm_updates": false
+}

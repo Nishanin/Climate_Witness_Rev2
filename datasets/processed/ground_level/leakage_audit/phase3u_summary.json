@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-11-05T06:53:45.586148+00:00",
+  "phase": "Phase 3U",
+  "task": "Dataset Readiness, Group-Aware Splitting, and Leakage Audit",
+  "total_split_records": 1436,
+  "splits": {
+    "train_v2": 890,
+    "validation_v2": 196,
+    "test_alleyfloodnet": 167,
+    "test_acdc_rain_ood": 100,
+    "test_phase3r_human_queue": 83
+  },
+  "leakage_results": {
+    "train_test_group_overlap": 0,
+    "cross_dataset_exact_overlap": 0
+  },
+  "governance_status": "zero_leakage_verified"
+}

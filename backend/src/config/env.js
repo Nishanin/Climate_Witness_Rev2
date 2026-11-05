@@ -25,6 +25,9 @@ export const envSchema = z.object({
     message: 'HMAC_SECRET must be at least 16 characters for token derivation'
   }).default('development_fallback_secret_32_characters_minimum!'),
 
+  // Image Uploads & Storage
+  IMAGE_UPLOAD_DIR: z.string().default('uploads'),
+
   // Logging & Ingestion Flags
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   IMERG_INGESTION_ENABLED: z.coerce.boolean().default(false),

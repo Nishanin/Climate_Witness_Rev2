@@ -21,6 +21,16 @@ export interface DatabaseCheck {
 export interface PostgisCheck {
   status: 'available' | 'unavailable';
   version?: string;
+  message?: string;
+}
+
+export interface MLServiceCheck {
+  status: 'available' | 'unavailable';
+  endpoint?: string;
+  device?: string;
+  model?: string;
+  version?: string;
+  message?: string;
 }
 
 export interface StudyAreaCheck {
@@ -36,6 +46,7 @@ export interface ReadinessResponse {
     database: DatabaseCheck;
     postgis: PostgisCheck;
     studyArea?: StudyAreaCheck;
+    mlService?: MLServiceCheck;
   };
   timestamp: string;
 }
@@ -229,10 +240,71 @@ export interface ApiErrorBody {
   };
 }
 
-/**
- * Citizen Ground Observations (Milestone 3A)
- * Conforms strictly to contract POST & GET /api/v1/observations
- */
+// ============================================================================
+// Live Atmospheric Weather (Open-Meteo Integration)
+// ============================================================================
+
+export interface WeatherCurrentData {
+  time: string;
+  temperature_2m: number;
+  relative_humidity_2m: number;
+  apparent_temperature?: number;
+  precipitation: number;
+  rain?: number;
+  weather_code: number;
+  weather_description: string;
+  wind_speed_10m: number;
+  wind_direction_10m?: number;
+}
+
+export interface WeatherProvenance {
+  provider: string;
+  license: string;
+  attribution: string;
+  fetched_at: string;
+  served_at?: string;
+  cached: boolean;
+}
+
+export interface WeatherCurrentResponse {
+  latitude: number;
+  longitude: number;
+  elevation?: number;
+  timezone: string;
+  current: WeatherCurrentData;
+  current_units: Record<string, string>;
+  provenance: WeatherProvenance;
+}
+
+export interface WeatherDailyForecast {
+  time: string[];
+  weather_code: number[];
+  temperature_2m_max: number[];
+  temperature_2m_min: number[];
+  precipitation_sum: number[];
+  precipitation_probability_max?: number[];
+}
+
+export interface WeatherForecastResponse {
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  daily: WeatherDailyForecast;
+  daily_units: Record<string, string>;
+  hourly?: {
+    time: string[];
+    temperature_2m: number[];
+    precipitation: number[];
+    precipitation_probability?: number[];
+    weather_code: number[];
+  };
+  provenance: WeatherProvenance;
+}
+
+// ============================================================================
+// Citizen Ground Observations & Structural Assessment (Milestone 3A)
+// ============================================================================
+
 export type ObservationType = 'flood_report' | 'water_level' | 'road_condition' | 'other';
 export type ReportedSeverity = 'unknown' | 'low' | 'moderate' | 'high' | 'critical';
 export type LocationMethod = 'gps' | 'pin_drop' | 'geocoded' | 'fixture';
@@ -245,71 +317,79 @@ export interface ObservationLocation {
   method: LocationMethod;
 }
 
-/**
- * Payload submitted by citizen client.
- * NOTE: The client MUST NOT set authoritative sourceId, reporterRef, or spatialUnitId fields.
- */
 export interface CreateObservationPayload {
   observationType: ObservationType;
-  description: string;
-  reportedSeverity: ReportedSeverity;
+  description?: string | null;
+  reportedSeverity?: ReportedSeverity;
   observedAt: string;
   location: ObservationLocation;
 }
 
-/**
- * Automated structural data-quality assessment for citizen ground observations.
- * Evaluates syntax, schema adherence, and spatio-temporal integrity.
- * NOTE: This is a data-quality metric, NOT a flood probability or predicted hazard severity.
- */
 export interface EvidenceAssessment {
   validityStatus: ValidityStatus;
-  policyVersion: string;
-  qualityScore: number;
+  policyVersion?: string;
+  qualityScore?: number;
   flags: string[];
   reasonCodes?: string[];
   assessedAt?: string;
 }
 
+export interface StructuralAssessmentResult {
+  validityStatus: ValidityStatus | string;
+  confidenceScore?: number;
+  qualityScore?: number;
+  flags: string[];
+  engineVersion?: string;
+  policyVersion?: string;
+  assessedAt?: string;
+}
+
 export interface ObservationRecord {
   id: string;
-  sourceId: string;
-  studyAreaId: string;
+  sourceId?: string;
+  studyAreaId?: string;
   spatialUnitId?: string | null;
-  dataOrigin: 'live' | 'historical' | 'synthetic' | 'fixture' | string;
-  observationType: ObservationType;
-  description: string;
-  reportedSeverity: ReportedSeverity;
+  dataOrigin?: 'live' | 'historical' | 'synthetic' | 'fixture' | string;
+  observationType: ObservationType | string;
+  description?: string | null;
+  reportedSeverity?: ReportedSeverity | string;
   observedAt: string;
   receivedAt?: string;
   availableAt?: string;
   location: ObservationLocation;
   assessment?: EvidenceAssessment;
+  structuralAssessment?: StructuralAssessmentResult;
   reporterRef?: string;
   properties?: Record<string, any>;
   createdAt?: string;
   validityStatus?: ValidityStatus | string;
   flags?: string[];
+  status?: string;
 }
+
+export type ObservationItem = ObservationRecord;
 
 export interface ObservationPaginationMeta {
   total?: number;
-  limit: number;
-  cursor: string | null;
-  hasMore: boolean;
+  limit?: number;
+  cursor?: string | null;
+  hasMore?: boolean;
 }
 
 export interface ObservationListResponse {
   data: ObservationRecord[];
-  meta: {
+  meta?: {
     pagination?: ObservationPaginationMeta;
     count?: number;
+    nextCursor?: string | null;
   };
 }
 
 export interface ObservationDetailResponse {
   data: ObservationRecord;
 }
+
+export type ObservationResponse = ObservationDetailResponse;
 
 export interface ObservationGeoJsonResponse {
   type: 'FeatureCollection';
@@ -331,7 +411,7 @@ export interface ObservationGeoJsonResponse {
 
 export interface CreateObservationResponse {
   data: ObservationRecord;
-  idempotentReplay: boolean;
+  idempotentReplay?: boolean;
   locationHeader?: string;
   meta?: {
     spatialUnitAssigned?: string | null;
@@ -349,4 +429,41 @@ export interface GetObservationsOptions {
   bbox?: string | [number, number, number, number] | { minLon: number; minLat: number; maxLon: number; maxLat: number };
   format?: 'json' | 'geojson';
   useMock?: boolean;
+}
+
+// ============================================================================
+// Observation Images & Model V2 Image Intelligence
+// ============================================================================
+
+export interface ImageClassificationResult {
+  status: 'queued' | 'completed' | 'failed' | string;
+  predictedClass?: 'flooded' | 'non_flooded' | null;
+  decision?: 'flood_detected' | 'no_flood_detected' | 'uncertain' | null;
+  confidence?: number | null;
+  entropy?: number | null;
+  modelName?: string | null;
+  modelVersion?: string | null;
+}
+
+export interface ObservationImageRecord {
+  id: string;
+  observationId: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+  width?: number | null;
+  height?: number | null;
+  uploadedAt: string;
+  classification: ImageClassificationResult;
+}
+
+export interface UploadImageResponse {
+  data: ObservationImageRecord;
+}
+
+export interface ObservationImageListResponse {
+  data: ObservationImageRecord[];
+  meta?: {
+    count: number;
+  };
 }

@@ -2,8 +2,9 @@
  * Climate Witness Rev 2 — Centralized Typed API Client
  *
  * Configurable via VITE_API_BASE_URL (defaults to '/api/v1').
- * Propagates X-Request-Id and transforms server error envelopes into ApiClientError.
- * Milestone 3A: Strictly adheres to observation API contracts, idempotency headers, and cursor pagination.
+ * Propagates X-Request-Id, X-Session-ID, Idempotency-Key and transforms server error envelopes into ApiClientError.
+ * Milestone 3A & Live Integrations: Full support for Open-Meteo live weather, citizen observation intake,
+ * Model V2 ML image classification, study areas, PostGIS boundaries, and spatial grids.
  */
 
 import type {
@@ -22,7 +23,12 @@ import type {
   ObservationListResponse,
   ObservationDetailResponse,
   ObservationGeoJsonResponse,
-  GetObservationsOptions
+  GetObservationsOptions,
+  WeatherCurrentResponse,
+  WeatherForecastResponse,
+  ObservationResponse,
+  UploadImageResponse,
+  ObservationImageListResponse
 } from './types';
 import {
   mockCreateObservation,
@@ -47,23 +53,49 @@ export function isObservationMockActive(): boolean {
   if (mockObservationOverride !== null) {
     return mockObservationOverride;
   }
-  // In development, default to true until backend endpoints are mounted
+  // In development, default to true until toggled
   return import.meta.env.VITE_USE_MOCK_OBSERVATIONS !== 'false';
 }
 
+/**
+ * Polymorphic ApiClientError supporting both:
+ * - (status: number, code: string, message: string, requestId?: string, details?: unknown)
+ * - (code: string, message: string, status?: number, requestId?: string, details?: unknown)
+ */
 export class ApiClientError extends Error {
   public status: number;
   public code: string;
   public requestId?: string;
   public details?: unknown;
 
-  constructor(status: number, code: string, message: string, requestId?: string, details?: unknown) {
-    super(message);
-    this.name = 'ApiClientError';
-    this.status = status;
-    this.code = code;
-    this.requestId = requestId;
-    this.details = details;
+  constructor(
+    statusOrCode: number | string,
+    codeOrMessage: string,
+    messageOrStatus?: string | number,
+    requestId?: string,
+    details?: unknown
+  ) {
+    if (typeof statusOrCode === 'string') {
+      const code = statusOrCode;
+      const message = codeOrMessage;
+      const status = typeof messageOrStatus === 'number' ? messageOrStatus : 500;
+      super(message);
+      this.name = 'ApiClientError';
+      this.status = status;
+      this.code = code;
+      this.requestId = requestId;
+      this.details = details;
+    } else {
+      const status = statusOrCode;
+      const code = codeOrMessage;
+      const message = typeof messageOrStatus === 'string' ? messageOrStatus : `HTTP ${status}`;
+      super(message);
+      this.name = 'ApiClientError';
+      this.status = status;
+      this.code = code;
+      this.requestId = requestId;
+      this.details = details;
+    }
   }
 }
 
@@ -146,10 +178,10 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
     }
 
     if (typeof body === 'object' && body !== null) {
-      if (isReplayHeader) {
+      if (isReplayHeader && !('idempotentReplay' in body)) {
         body.idempotentReplay = true;
       }
-      if (locationHeader && !body.locationHeader) {
+      if (locationHeader && !('locationHeader' in body)) {
         body.locationHeader = locationHeader;
       }
     }
@@ -160,35 +192,62 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
       throw err;
     }
     if (err.name === 'AbortError') {
-      throw new ApiClientError(408, 'REQUEST_TIMEOUT', `Request to ${endpoint} timed out after ${timeoutMs}ms`);
+      throw new ApiClientError(
+        408,
+        'REQUEST_TIMEOUT',
+        `Request to ${endpoint} timed out after ${timeoutMs}ms`
+      );
     }
-    throw new ApiClientError(0, 'NETWORK_ERROR', err.message || 'Network connection failed');
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      err.message || 'Network request failed. Is the backend running on port 3001?'
+    );
   } finally {
     clearTimeout(timeoutId);
   }
 }
 
 /**
- * Typed Endpoint Handlers
+ * Public ApiClient Interface with exact method signatures and overloads
  */
-export const apiClient = {
-  /**
-   * Process Liveness: GET /api/v1/health
-   */
+export interface ApiClient {
+  getHealth(): Promise<HealthResponse>;
+  getReadiness(): Promise<ReadinessResponse>;
+  getStudyAreas(options?: { active?: boolean; format?: 'json' }): Promise<StudyAreaListResponse>;
+  getStudyAreasGeoJson(options?: { active?: boolean }): Promise<StudyAreaGeoJsonResponse>;
+  getStudyArea(studyAreaId: string): Promise<{ data: StudyArea }>;
+  getSpatialUnits(studyAreaId: string, options?: { limit?: number; offset?: number; bbox?: string; format?: 'json' }): Promise<SpatialUnitsResponse>;
+  getSpatialUnitsGeoJson(studyAreaId: string, options?: { limit?: number; offset?: number; bbox?: string }): Promise<SpatialUnitsGeoJsonResponse>;
+  getRainfall(options?: { variable?: string; origin?: 'historical' | 'synthetic' | 'all' | string; from?: string; to?: string; asOf?: string; bbox?: string; limit?: number; offset?: number; format?: 'json'; }): Promise<RainfallResponse>;
+  getRainfallGeoJson(options?: { variable?: string; origin?: 'historical' | 'synthetic' | 'all' | string; from?: string; to?: string; asOf?: string; bbox?: string; limit?: number; offset?: number; }): Promise<RainfallGeoJsonResponse>;
+  getCurrentWeather(lat: number, lon: number): Promise<WeatherCurrentResponse>;
+  getWeatherForecast(lat: number, lon: number, hourly?: boolean): Promise<WeatherForecastResponse>;
+  createObservation(payload: CreateObservationPayload, options?: { idempotencyKey?: string; sessionId?: string; useMock?: boolean }): Promise<any>;
+  getObservations(options: GetObservationsOptions & { format: 'geojson'; offset?: number }): Promise<ObservationGeoJsonResponse>;
+  getObservations(options?: GetObservationsOptions & { format?: 'json'; offset?: number }): Promise<ObservationListResponse>;
+  getObservations(options?: GetObservationsOptions & { offset?: number }): Promise<ObservationListResponse | ObservationGeoJsonResponse>;
+  listObservations(params?: { limit?: number; offset?: number; cursor?: string; bbox?: string | [number, number, number, number]; useMock?: boolean; format?: 'json' }): Promise<ObservationListResponse>;
+  getObservationById(observationId: string, options?: { useMock?: boolean }): Promise<ObservationDetailResponse>;
+  getObservation(id: string): Promise<ObservationResponse>;
+  uploadObservationImage(observationId: string, file: File | Blob, originalFilename?: string): Promise<UploadImageResponse>;
+  listObservationImages(observationId: string): Promise<ObservationImageListResponse>;
+  getSanitizedImageUrl(imagePath?: string | null): string;
+  getSessionId(): string;
+}
+
+/**
+ * Centralized Typed API Client
+ */
+export const apiClient: ApiClient = {
   async getHealth(): Promise<HealthResponse> {
     return apiFetch<HealthResponse>('/health');
   },
 
-  /**
-   * Dependency Readiness: GET /api/v1/ready
-   */
   async getReadiness(): Promise<ReadinessResponse> {
     return apiFetch<ReadinessResponse>('/ready');
   },
 
-  /**
-   * Study Areas List: GET /api/v1/study-areas
-   */
   async getStudyAreas(options: { active?: boolean; format?: 'json' } = {}): Promise<StudyAreaListResponse> {
     const params = new URLSearchParams();
     if (options.active !== undefined) params.append('active', String(options.active));
@@ -196,25 +255,16 @@ export const apiClient = {
     return apiFetch<StudyAreaListResponse>(`/study-areas${query}`);
   },
 
-  /**
-   * Study Areas GeoJSON: GET /api/v1/study-areas?format=geojson
-   */
   async getStudyAreasGeoJson(options: { active?: boolean } = {}): Promise<StudyAreaGeoJsonResponse> {
     const params = new URLSearchParams({ format: 'geojson' });
     if (options.active !== undefined) params.append('active', String(options.active));
     return apiFetch<StudyAreaGeoJsonResponse>(`/study-areas?${params.toString()}`);
   },
 
-  /**
-   * Single Study Area: GET /api/v1/study-areas/:studyAreaId
-   */
   async getStudyArea(studyAreaId: string): Promise<{ data: StudyArea }> {
     return apiFetch<{ data: StudyArea }>(`/study-areas/${encodeURIComponent(studyAreaId)}`);
   },
 
-  /**
-   * Spatial Units (Grid Cells): GET /api/v1/study-areas/:studyAreaId/spatial-units
-   */
   async getSpatialUnits(
     studyAreaId: string,
     options: { limit?: number; offset?: number; bbox?: string; format?: 'json' } = {}
@@ -227,9 +277,6 @@ export const apiClient = {
     return apiFetch<SpatialUnitsResponse>(`/study-areas/${encodeURIComponent(studyAreaId)}/spatial-units${query}`);
   },
 
-  /**
-   * Spatial Units GeoJSON: GET /api/v1/study-areas/:studyAreaId/spatial-units?format=geojson
-   */
   async getSpatialUnitsGeoJson(
     studyAreaId: string,
     options: { limit?: number; offset?: number; bbox?: string } = {}
@@ -241,9 +288,6 @@ export const apiClient = {
     return apiFetch<SpatialUnitsGeoJsonResponse>(`/study-areas/${encodeURIComponent(studyAreaId)}/spatial-units?${params.toString()}`);
   },
 
-  /**
-   * Environmental Rainfall: GET /api/v1/rainfall
-   */
   async getRainfall(
     options: {
       variable?: string;
@@ -270,9 +314,6 @@ export const apiClient = {
     return apiFetch<RainfallResponse>(`/rainfall${query}`);
   },
 
-  /**
-   * Environmental Rainfall GeoJSON: GET /api/v1/rainfall?format=geojson
-   */
   async getRainfallGeoJson(
     options: {
       variable?: string;
@@ -297,25 +338,31 @@ export const apiClient = {
     return apiFetch<RainfallGeoJsonResponse>(`/rainfall?${params.toString()}`);
   },
 
-  /**
-   * Citizen Observation Ingestion: POST /api/v1/observations
-   * Submits a new citizen ground observation adhering strictly to the contract:
-   * - Mandatory 'Idempotency-Key' and 'X-Session-ID' headers
-   * - Sends ONLY citizen-authorized fields (never sourceId, reporterRef, spatialUnitId, dataOrigin, etc.)
-   * - Handles 201 (creation), 200 (idempotent replay via Idempotent-Replay header), 409 (IDEMPOTENCY_KEY_REUSED)
-   */
+  async getCurrentWeather(lat: number, lon: number): Promise<WeatherCurrentResponse> {
+    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
+    return apiFetch<WeatherCurrentResponse>(`/weather/current?${params.toString()}`);
+  },
+
+  async getWeatherForecast(lat: number, lon: number, hourly: boolean = false): Promise<WeatherForecastResponse> {
+    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
+    if (hourly) params.append('hourly', 'true');
+    return apiFetch<WeatherForecastResponse>(`/weather/forecast?${params.toString()}`);
+  },
+
   async createObservation(
     payload: CreateObservationPayload,
     options: {
-      idempotencyKey: string;
+      idempotencyKey?: string;
       sessionId?: string;
       useMock?: boolean;
-    }
-  ): Promise<CreateObservationResponse> {
-    const { idempotencyKey, sessionId = getReporterSessionId(), useMock } = options;
-    const shouldMock = import.meta.env.PROD ? false : (useMock ?? isObservationMockActive());
+    } = {}
+  ): Promise<any> {
+    const sessionId = options.sessionId || this.getSessionId();
+    const idempotencyKey =
+      options.idempotencyKey ||
+      (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : '22222222-3333-4444-8555-666666666666');
+    const shouldMock = import.meta.env.PROD ? false : (options.useMock ?? isObservationMockActive());
 
-    // Defensive sanitation: Strictly ensure only citizen-authorized fields are sent
     const sanitizedPayload: CreateObservationPayload = {
       observationType: payload.observationType,
       description: payload.description !== undefined ? payload.description : null,
@@ -362,13 +409,9 @@ export const apiClient = {
     return result;
   },
 
-  /**
-   * Citizen Observations Listing: GET /api/v1/observations
-   * Supports: limit (max 200), cursor (opaque pass-through), asOf, from, to, bbox (minLon,minLat,maxLon,maxLat)
-   */
   async getObservations(
     options: GetObservationsOptions & { offset?: number } = {}
-  ): Promise<ObservationListResponse | ObservationGeoJsonResponse> {
+  ): Promise<any> {
     const shouldMock = import.meta.env.PROD ? false : (options.useMock ?? isObservationMockActive());
 
     if (shouldMock) {
@@ -392,9 +435,17 @@ export const apiClient = {
     return apiFetch<ObservationListResponse | ObservationGeoJsonResponse>(`/observations${query}`);
   },
 
-  /**
-   * Citizen Observation Detail: GET /api/v1/observations/:observationId
-   */
+  async listObservations(params: {
+    limit?: number;
+    offset?: number;
+    cursor?: string;
+    bbox?: string | [number, number, number, number];
+    useMock?: boolean;
+    format?: 'json';
+  } = {}): Promise<ObservationListResponse> {
+    return this.getObservations(params as any) as unknown as Promise<ObservationListResponse>;
+  },
+
   async getObservationById(
     observationId: string,
     options: { useMock?: boolean } = {}
@@ -408,13 +459,41 @@ export const apiClient = {
     return apiFetch<ObservationDetailResponse>(`/observations/${encodeURIComponent(observationId)}`);
   },
 
-  /**
-   * Single Observation Detail Alias
-   */
-  async getObservation(
+  async getObservation(id: string): Promise<ObservationResponse> {
+    const res = await this.getObservationById(id);
+    return res as unknown as ObservationResponse;
+  },
+
+  async uploadObservationImage(
     observationId: string,
-    options: { useMock?: boolean } = {}
-  ): Promise<ObservationDetailResponse> {
-    return this.getObservationById(observationId, options);
+    file: File | Blob,
+    originalFilename?: string
+  ): Promise<UploadImageResponse> {
+    const formData = new FormData();
+    formData.append('image', file, originalFilename || (file as File).name || 'upload.jpg');
+
+    return apiFetch<UploadImageResponse>(`/observations/${encodeURIComponent(observationId)}/images`, {
+      method: 'POST',
+      body: formData
+    });
+  },
+
+  async listObservationImages(observationId: string): Promise<ObservationImageListResponse> {
+    return apiFetch<ObservationImageListResponse>(`/observations/${encodeURIComponent(observationId)}/images`);
+  },
+
+  getSanitizedImageUrl(imagePath?: string | null): string {
+    if (!imagePath) return '';
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      return imagePath;
+    }
+    const cleanPath = imagePath.replace(/^\/+/, '');
+    return `${API_BASE_URL}/${cleanPath}`;
+  },
+
+  getSessionId(): string {
+    return getReporterSessionId();
   }
 };
+
+export default apiClient;
