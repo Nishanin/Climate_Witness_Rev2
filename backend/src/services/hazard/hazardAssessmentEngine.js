@@ -121,8 +121,11 @@ export function evaluateUnitHazard(unitData, context = {}) {
     scoreKind = 'uncalibrated_heuristic';
     evidenceSupportScore = 0.10;
     appliedRules.push('RULE_LIGHT_AMBIENT_RAIN_NO_GROUND_REPORTS');
+    const rainSnippet = ambientLiveRainMmHr > 0
+      ? `${ambientLiveRainMmHr} mm/hr live`
+      : `${maxHistoricalRainMmHr} mm/hr historical`;
     primaryExplanation =
-      `Light ambient precipitation recorded (${ambientLiveRainMmHr > 0 ? `${ambientLiveRainMmHr} mm/hr live` : `${maxHistoricalRainMmHr} mm/hr historical`}) ` +
+      `Light ambient precipitation recorded (${rainSnippet}) ` +
       'without any citizen ground reports. No active indication of significant roadway flooding; not certified safe from unmonitored hazards.';
   }
   // -------------------------------------------------------------------------
@@ -145,20 +148,22 @@ export function evaluateUnitHazard(unitData, context = {}) {
       assessmentCategory = 'urgent_review';
       evidenceSupportScore = 0.90;
       appliedRules.push('RULE_MULTI_SOURCE_CONVERGENCE_URGENT_REVIEW');
+      const imgNote = floodImageCount > 0 ? `, supported by ${floodImageCount} positive flood image classification(s)` : '';
+      const rainNote = ambientLiveRainMmHr >= 7.5 ? `, with ${ambientLiveRainMmHr} mm/hr concurrent rainfall` : '';
       primaryExplanation =
         `Urgent Review: Multi-source evidence convergence in 500m unit. ` +
         `${numVerifiedWitnesses} independent verified witness(es) reported severe flooding` +
-        `${floodImageCount > 0 ? `, supported by ${floodImageCount} positive flood image classification(s)` : ''}` +
-        `${ambientLiveRainMmHr >= 7.5 ? `, with ${ambientLiveRainMmHr} mm/hr concurrent rainfall` : ''}.`;
+        imgNote + rainNote + '.';
     } else {
       assessmentCategory = 'high_concern';
       evidenceSupportScore = 0.75;
       appliedRules.push('RULE_MULTI_WITNESS_CORROBORATION');
+      const imgNote = floodImageCount > 0 ? ` with ${floodImageCount} visual flood detection(s)` : '';
+      const rainNote = ambientLiveRainMmHr > 0 ? ` and ${ambientLiveRainMmHr} mm/hr live precipitation` : '';
       primaryExplanation =
         `High Concern: Corroborated hazard indications. ` +
         `${numVerifiedWitnesses} independent verified citizen report(s) passed structural QC` +
-        `${floodImageCount > 0 ? ` with ${floodImageCount} visual flood detection(s)` : ''}` +
-        `${ambientLiveRainMmHr > 0 ? ` and ${ambientLiveRainMmHr} mm/hr live precipitation` : ''}.`;
+        imgNote + rainNote + '.';
     }
   }
   // -------------------------------------------------------------------------
