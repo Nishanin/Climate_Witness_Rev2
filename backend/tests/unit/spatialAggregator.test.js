@@ -194,5 +194,42 @@ describe('Spatial Aggregator & Deduplication Unit Tests (spatialAggregator.js)',
       assert.ok(u2.evidenceItems.some((e) => e.evidenceId === 'weather:open-meteo:basin'));
       assert.ok(u2.evidenceItems.some((e) => e.evidenceId === 'imerg:basin-footprint'));
     });
+
+    test('tracks verified witnesses vs unverified anonymous witnesses', () => {
+      const evidence = [
+        {
+          evidenceId: 'obs:verified',
+          sourceType: 'citizen_observation',
+          spatialUnitId: 'unit-1',
+          reporterRef: 'reporter-alpha',
+          witnessIndependence: 'identified',
+          observedAt: '2026-11-06T10:05:00.000Z',
+          role: 'supporting',
+          structuralStatus: 'passed_structural_checks',
+          contribution: 0.85,
+          limitations: []
+        },
+        {
+          evidenceId: 'obs:anon',
+          sourceType: 'citizen_observation',
+          spatialUnitId: 'unit-1',
+          reporterRef: 'anon_obs_123',
+          witnessIndependence: 'unverified_anonymous',
+          observedAt: '2026-11-06T10:15:00.000Z',
+          role: 'supporting',
+          structuralStatus: 'passed_structural_checks',
+          contribution: 0.80,
+          limitations: []
+        }
+      ];
+
+      const aggMap = aggregateEvidenceBySpatialUnit(evidence, [{ id: 'unit-1' }]);
+      const u1 = aggMap.get('unit-1');
+
+      assert.equal(u1.uniqueWitnesses.size, 2);
+      assert.equal(u1.verifiedWitnesses.size, 1);
+      assert.ok(u1.verifiedWitnesses.has('reporter-alpha'));
+      assert.ok(!u1.verifiedWitnesses.has('anon_obs_123'));
+    });
   });
 });

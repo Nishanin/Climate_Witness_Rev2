@@ -383,4 +383,51 @@ describe('Deterministic Hazard Assessment Engine Unit Tests (hazardAssessmentEng
     assert.equal(dupLink.role, 'excluded');
     assert.equal(dupLink.reasonCode, 'DUPLICATE_OF_GROUP');
   });
+
+  test('Anonymous reports without verified independence cannot satisfy multi-witness corroboration (Rule 4 fallback)', () => {
+    const unitData = {
+      spatialUnitId: 'unit-anon-witnesses',
+      cellKey: 'cell_anon_witnesses',
+      geometry: null,
+      evidenceItems: [
+        {
+          evidenceId: 'obs:anon-1',
+          sourceType: 'citizen_observation',
+          observationId: 'anon-1',
+          evidenceAssessmentId: 'qc-1',
+          role: 'supporting',
+          reasonCode: 'VALID_CITIZEN_REPORT',
+          reportedSeverity: 'moderate',
+          contribution: 0.60
+        },
+        {
+          evidenceId: 'obs:anon-2',
+          sourceType: 'citizen_observation',
+          observationId: 'anon-2',
+          evidenceAssessmentId: 'qc-2',
+          role: 'supporting',
+          reasonCode: 'VALID_CITIZEN_REPORT',
+          reportedSeverity: 'moderate',
+          contribution: 0.60
+        }
+      ],
+      excludedItems: [],
+      uniqueWitnesses: new Set(['anon_obs_1', 'anon_obs_2']),
+      verifiedWitnesses: new Set(),
+      passedQcCount: 2,
+      floodImageCount: 0,
+      hasContradictingImage: false,
+      maxHistoricalRainMmHr: 0,
+      ambientLiveRainMmHr: 0
+    };
+
+    const assessment = evaluateUnitHazard(unitData, defaultContext);
+
+    assert.equal(assessment.state, 'weak_support');
+    assert.equal(assessment.assessmentCategory, 'moderate_concern');
+    assert.equal(assessment.scoreKind, 'uncalibrated_heuristic');
+    assert.equal(assessment.evidenceSupportScore, 0.45);
+    assert.ok(assessment.inputManifest.rulesApplied.includes('RULE_UNVERIFIED_ANONYMOUS_REPORTS'));
+    assert.ok(assessment.explanation.toLowerCase().includes('anonymous'));
+  });
 });

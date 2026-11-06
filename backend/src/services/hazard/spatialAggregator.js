@@ -44,6 +44,7 @@ export function aggregateEvidenceBySpatialUnit(normalizedEvidence = [], spatialU
       evidenceItems: [],
       excludedItems: [],
       uniqueWitnesses: new Set(),
+      verifiedWitnesses: new Set(),
       passedQcCount: 0,
       floodImageCount: 0,
       hasContradictingImage: false,
@@ -95,6 +96,7 @@ export function aggregateEvidenceBySpatialUnit(normalizedEvidence = [], spatialU
         evidenceItems: [],
         excludedItems: [],
         uniqueWitnesses: new Set(),
+        verifiedWitnesses: new Set(),
         passedQcCount: 0,
         floodImageCount: 0,
         hasContradictingImage: false,
@@ -143,6 +145,14 @@ export function aggregateEvidenceBySpatialUnit(normalizedEvidence = [], spatialU
 
       unitData.evidenceItems.push(independentItem);
       unitData.uniqueWitnesses.add(item.reporterRef);
+
+      const isVerified =
+        item.witnessIndependence === 'identified' ||
+        item.witnessIndependence === 'source_known' ||
+        (!item.witnessIndependence && !String(item.reporterRef).startsWith('anon_'));
+      if (isVerified) {
+        unitData.verifiedWitnesses.add(item.reporterRef);
+      }
 
       if (item.structuralStatus === 'passed_structural_checks') {
         unitData.passedQcCount += 1;

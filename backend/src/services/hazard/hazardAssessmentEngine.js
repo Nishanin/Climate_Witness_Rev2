@@ -14,6 +14,7 @@
  *   - Explicitly adheres to database check constraints in database/001_core_revised.sql
  *   - Zero reports NEVER equals absolute safety (categorized as insufficient_evidence)
  *   - Single citizen reports with ML image classification require multi-witness or sensor corroboration
+ *   - Anonymous reports with unverified independence cannot satisfy multi-witness corroboration
  */
 
 import crypto from 'node:crypto';
@@ -55,6 +56,7 @@ export function evaluateUnitHazard(unitData, context = {}) {
     evidenceItems = [],
     excludedItems = [],
     uniqueWitnesses,
+    verifiedWitnesses,
     passedQcCount,
     floodImageCount,
     hasContradictingImage,
@@ -72,6 +74,17 @@ export function evaluateUnitHazard(unitData, context = {}) {
   const configHash = computeConfigHash();
 
   const numWitnesses = uniqueWitnesses ? uniqueWitnesses.size : 0;
+  let numVerifiedWitnesses = 0;
+  if (verifiedWitnesses) {
+    numVerifiedWitnesses = verifiedWitnesses.size;
+  } else if (uniqueWitnesses) {
+    for (const w of uniqueWitnesses) {
+      if (!String(w).startsWith('anon_')) {
+        numVerifiedWitnesses += 1;
+      }
+    }
+  }
+
   const activeObservations = evidenceItems.filter((e) => e.sourceType === 'citizen_observation');
   const hasLiveWeather = evidenceItems.some((e) => e.sourceType === 'live_weather');
   const hasHistoricalRain = evidenceItems.some((e) => e.sourceType === 'historical_rainfall');
@@ -113,11 +126,12 @@ export function evaluateUnitHazard(unitData, context = {}) {
   }
   // -------------------------------------------------------------------------
   // RULE 3: CORROBORATED EVIDENCE (High Concern or Urgent Review)
-  // Multi-source convergence: 2+ independent witnesses, OR report + heavy rain (>= 7.5 mm/hr) / extreme satellite rain (>= 15.0 mm/hr)
+  // Multi-source convergence: 2+ independent verified witnesses, OR report + heavy rain (>= 7.5 mm/hr) / extreme satellite rain (>= 15.0 mm/hr)
   // Single citizen report + single ML image CANNOT independently corroborate without multi-witness or physical rain evidence (AUD-05)
+  // Anonymous reports with unverified independence CANNOT satisfy multi-witness corroboration without physical sensor evidence.
   // -------------------------------------------------------------------------
   else if (
-    (numWitnesses >= 2 && passedQcCount >= 1) ||
+    (numVerifiedWitnesses >= 2 && passedQcCount >= 1) ||
     (activeObservations.length >= 1 && passedQcCount >= 1 && (ambientLiveRainMmHr >= 7.5 || maxHistoricalRainMmHr >= 15.0))
   ) {
     state = 'corroborated';
@@ -129,14 +143,14 @@ export function evaluateUnitHazard(unitData, context = {}) {
 
     if (
       hasCriticalSeverity &&
-      ((numWitnesses >= 2 && floodImageCount >= 1) || (numWitnesses >= 2 && isTorrential) || (isTorrential && passedQcCount >= 1))
+      ((numVerifiedWitnesses >= 2 && floodImageCount >= 1) || (numVerifiedWitnesses >= 2 && isTorrential) || (isTorrential && passedQcCount >= 1))
     ) {
       assessmentCategory = 'urgent_review';
       evidenceSupportScore = 0.90;
       appliedRules.push('RULE_MULTI_SOURCE_CONVERGENCE_URGENT_REVIEW');
       primaryExplanation =
         `Urgent Review: Multi-source evidence convergence in 500m unit. ` +
-        `${numWitnesses} independent witness(es) reported severe flooding` +
+        `${numVerifiedWitnesses >= 2 ? numVerifiedWitnesses : numWitnesses} independent verified witness(es) reported severe flooding` +
         `${floodImageCount > 0 ? `, supported by ${floodImageCount} positive flood image classification(s)` : ''}` +
         `${ambientLiveRainMmHr >= 7.5 ? `, with ${ambientLiveRainMmHr} mm/hr concurrent rainfall` : ''}.`;
     } else {
@@ -145,14 +159,15 @@ export function evaluateUnitHazard(unitData, context = {}) {
       appliedRules.push('RULE_MULTI_WITNESS_CORROBORATION');
       primaryExplanation =
         `High Concern: Corroborated hazard indications. ` +
-        `${numWitnesses} independent citizen report(s) passed structural QC` +
+        `${numVerifiedWitnesses >= 2 ? numVerifiedWitnesses : numWitnesses} independent citizen report(s) passed structural QC` +
         `${floodImageCount > 0 ? ` with ${floodImageCount} visual flood detection(s)` : ''}` +
         `${ambientLiveRainMmHr > 0 ? ` and ${ambientLiveRainMmHr} mm/hr live precipitation` : ''}.`;
     }
   }
   // -------------------------------------------------------------------------
   // RULE 4: WEAK SUPPORT (Moderate Concern)
-  // Single uncorroborated report, or reports needing review, or single report + ML image, or heavy rain alone
+  // Single uncorroborated report, or reports needing review, or single report + ML image, or heavy rain alone,
+  // or multiple anonymous reports with unverified witness independence.
   // -------------------------------------------------------------------------
   else {
     state = 'weak_support';
@@ -164,8 +179,14 @@ export function evaluateUnitHazard(unitData, context = {}) {
         evidenceSupportScore = 0.55;
         appliedRules.push('RULE_SINGLE_REPORT_WITH_ML_FLOOD_IMAGE');
         primaryExplanation =
-          'Moderate Concern: Single ground observation accompanied by automated positive flood image detection. ' +
-          'Visual detection provides elevated confidence, but corroboration requires an independent witness or sensor confirmation.';
+          'Moderate Concern: Ground observation accompanied by automated positive flood image detection. ' +
+          'Visual detection provides elevated confidence, but corroboration requires an independent verified witness or sensor confirmation.';
+      } else if (numWitnesses >= 2 && numVerifiedWitnesses < 2) {
+        evidenceSupportScore = 0.45;
+        appliedRules.push('RULE_UNVERIFIED_ANONYMOUS_REPORTS');
+        primaryExplanation =
+          'Moderate Concern: Multiple citizen observations recorded, but witness independence cannot be verified (anonymous submissions). ' +
+          'Awaiting verified witness or physical sensor corroboration.';
       } else if (passedQcCount >= 1) {
         evidenceSupportScore = 0.45;
         appliedRules.push('RULE_SINGLE_UNCORROBORATED_REPORT');
@@ -237,6 +258,7 @@ export function evaluateUnitHazard(unitData, context = {}) {
       totalContradicting: evidenceItems.filter((e) => e.role === 'contradicting').length,
       totalExcluded: excludedItems.length,
       uniqueWitnesses: numWitnesses,
+      verifiedWitnesses: numVerifiedWitnesses,
       passedQcCount,
       floodImageCount
     },

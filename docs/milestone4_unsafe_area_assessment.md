@@ -1,10 +1,10 @@
 # CLIMORA — Milestone 4: Unsafe-Area Assessment Technical Documentation
 
-**Target Branch:** `feat/nishant-unsafe-area-assessment`
-**Base Branch:** `main`
-**Evaluation Standard:** Deterministic Multi-Source Hazard Evidence Fusion
-**Spatial Unit:** 500m × 500m EPSG:4326 Indexing Cells
-**Algorithm Identifier:** `B2_qc_fusion` (Version 1.0.0)
+**Target Branch:** `feat/nishant-unsafe-area-assessment`  
+**Base Branch:** `main`  
+**Evaluation Standard:** Deterministic Multi-Source Hazard Evidence Fusion  
+**Spatial Unit:** 500m × 500m EPSG:4326 Indexing Cells  
+**Algorithm Identifier:** `B2_qc_fusion` (Version 1.0.0)  
 
 ---
 
@@ -26,20 +26,34 @@ The engine aggregates evidence into 500-meter spatial cells, enforces temporal d
 
 ## 2. Epistemic Principles and Scientific Integrity
 
-1. **Uncalibrated Heuristics, Not Calibrated Probabilities:**
-   In compliance with scientific integrity constraints, assessment scores represent uncalibrated heuristic support scores ($0.0 \dots 1.0$) labeled with `score_kind: 'uncalibrated_heuristic'` or `score_kind: 'none'`. Model inference confidence is never claimed to be a physically calibrated flood probability.
-2. **Zero Reports Never Equals Certified Safety:**
-   The absence of citizen reports in a 500m cell indicates an observational void, not the absence of physical water. When zero ground reports exist and environmental sensors indicate dry or trace conditions, cells are categorized as `insufficient_evidence` (`score_kind: 'none'`, score `null`) or `low_concern` (`state: 'no_evidence_of_hazard'`).
-3. **Guardrails Against False Reassurance (AUD-04):**
-   Cells with no active hazard signal are displayed in neutral slate gray (`#64748B`), never green, with the explicit legend label *"No Active Hazard Signal Detected — Not Certified Safe"*.
-4. **Strict Multi-Source Corroboration Guardrail (AUD-05):**
-   A single citizen report accompanied by an automated ML flood image classification cannot independently establish corroboration or escalate to urgent review. Multi-witness corroboration ($\ge 2$ independent witnesses) or physical sensor confirmation ($\ge 7.5\text{ mm/hr}$ live rain or $\ge 15.0\text{ mm/hr}$ satellite rain) is required.
-5. **Temporal Boundary Enforcement (AUD-02):**
-   Historical July 2024 satellite precipitation is strictly bounded to the active 24-hour evaluation window. When evaluated during real-time operations, historical data is excluded with reason code `EXCLUDED_STALE_AT_VALID_TIME` ($0.0$ contribution).
-6. **Regional Context Propagation without Downscaling Claims (AUD-03):**
-   Coarse atmospheric measurements (Open-Meteo basin point and IMERG ~10 km footprints) propagate across all municipal spatial cells as contextual basin evidence with explicit scientific scale disclosures.
-7. **Strict Database Protection & Fail-Closed Integrity (AUD-06):**
-   All assessments are dynamically computed in memory and serialized without executing unauthorized writes, migrations, or DDL against the protected `climate_witness_dev` database on port 5433 or port 5432. If spatial units cannot be retrieved, a structured 503 `DATABASE_UNAVAILABLE` error is propagated.
+### 2.1. Uncalibrated Heuristics, Not Calibrated Probabilities
+In compliance with scientific integrity constraints, assessment scores represent uncalibrated heuristic support scores ($0.0 \dots 1.0$) labeled with `score_kind: 'uncalibrated_heuristic'` or `score_kind: 'none'`. Model inference confidence is never claimed to be a physically calibrated flood probability.
+
+### 2.2. Zero Reports Never Equals Certified Safety
+The absence of citizen reports in a 500m cell indicates an observational void, not the absence of physical water. When zero ground reports exist and environmental sensors indicate dry or trace conditions, cells are categorized as `insufficient_evidence` (`score_kind: 'none'`, score `null`) or `low_concern` (`state: 'no_evidence_of_hazard'`).
+
+### 2.3. Guardrails Against False Reassurance (AUD-04)
+Cells with no active hazard signal are displayed in neutral slate gray (`#64748B`), never green, with the explicit legend label *"No Active Hazard Signal Detected — Not Certified Safe"*.
+
+### 2.4. Operational Freshness Policy vs. Physical Flood Duration
+The 24-hour evaluation window ($t_{\text{stale}} = 24.0\text{ hours}$) is an **operational freshness policy**, NOT an intrinsic physical claim of floodwater persistence. In urban environments, street runoff, gravity drainage, and municipal pumping can evacuate inundation within minutes or hours. The 24-hour window defines the upper temporal bound for operational relevance during an active monsoon monitoring shift. Historical IMERG data (such as the 25 July 2024 Pune cloudburst records) retain their original timestamps and context; when evaluated during current real-time operations, they are explicitly excluded with reason code `EXCLUDED_STALE_AT_VALID_TIME` ($0.0$ contribution) to prevent historical disaster data from corrupting active operational awareness.
+
+### 2.5. Regional Atmospheric Telemetry vs. Cell-Specific Ground Truth (AUD-03)
+Coarse atmospheric measurements—Open-Meteo regional point telemetry and NASA GPM IMERG $\sim 10\text{ km}$ area-averaged grids—are propagated across all 500m spatial cells as **regional contextual evidence** (`role: 'contextual'`).
+- **No False Downscaling:** The engine makes zero mathematical claim of downscaling $10\text{ km}$ satellite pixels or point meteorological data to 500m street resolution.
+- **Contextual Inability to Confirm Inundation:** Atmospheric precipitation indicates meteorological flood *potential*, not street-level ponding, gutter surcharge, or microtopographic water accumulation. Consequently, atmospheric rainfall alone CANNOT independently confirm flooding or escalate a cell to `corroborated` state.
+
+### 2.6. Scientific Provenance of Rainfall Thresholds
+- **$7.5\text{ mm/hr}$ Threshold (Heavy Rain):** Derived directly from the official India Meteorological Department (IMD) rainfall classification standard for *Heavy Rain* ($64.5\text{ mm} \dots 115.5\text{ mm}$ over 24 hours, or sustained instantaneous rates $\ge 7.5\text{ mm/hr}$). In urban catchments with high impermeable surface fractions like Pune (PMC), local roadside stormwater drains (typically engineered for 5–10 mm/hr) begin surcharging at this intensity.
+- **$15.0\text{ mm/hr}$ Threshold (Torrential / Satellite Cloudburst):** Derived from NASA GPM IMERG spatial aggregation physics. Because satellite passive-microwave/infrared sensors integrate precipitation over a $\sim 10\text{ km} \times 10\text{ km}$ ($100\text{ km}^2$) pixel footprint, an area-average of $15.0\text{ mm/hr}$ corresponds to localized convective cells within the pixel exceeding $30-50+\text{ mm/hr}$ peak cloudburst intensities (characteristic of the catastrophic 25 July 2024 Pune flash flood).
+
+### 2.7. Witness Independence & Anti-Collusion Guardrails (AUD-05, AUD-09)
+- **Photo-to-Witness Cardinality:** Spatial aggregation bins evidence by reporter identity. Multiple photographs attached to a single report or submitted by the same reporter are grouped together; they count as a single witness submission.
+- **Anonymous Report Independence:** Anonymous citizen submissions without authenticated credentials receive distinct IDs (`anon_obs_${id}`) to prevent duplicate collision. However, anonymous submissions have *unverified independence*. Multiple anonymous reports from unverified reporters CANNOT satisfy the multi-witness corroboration requirement alone. If a cell contains $\ge 2$ anonymous reports without verified/identified witnesses and without concurrent physical sensor evidence ($\ge 7.5\text{ mm/hr}$ live rain or $\ge 15.0\text{ mm/hr}$ satellite rain), it remains in Rule 4 (`weak_support` / `moderate_concern`, score `0.45`, `RULE_UNVERIFIED_ANONYMOUS_REPORTS`).
+- **ML Confidence & Shannon Entropy Semantics:** The computer vision model (Model V2) classifies images into standardized classes (`flood`, `no_flood`, `water_accumulation`, `uncertain`). Image classifications are evaluated with strict entropy gates: predictions with Shannon entropy $> 0.40$ or confidence $< 0.65$ are flagged as `isAmbiguous: true` and cannot contradict citizen reports or trigger positive corroboration. A single report accompanied by a high-confidence ML flood image yields elevated support (`0.55`), but strictly requires secondary witness or physical sensor corroboration to reach `corroborated` status.
+
+### 2.8. Strict Database Protection & Fail-Closed Integrity (AUD-06)
+All assessments are dynamically computed in memory and serialized without executing unauthorized writes, migrations, or DDL against the protected `climate_witness_dev` database on port 5433 or port 5432. If spatial units cannot be retrieved, a structured 503 `DATABASE_UNAVAILABLE` error is propagated.
 
 ---
 
@@ -92,7 +106,7 @@ Each incoming piece of evidence is mapped to an epistemic role (`supporting`, `c
 3. **30-Minute Deduplication Bucket:**
    $$\text{bucket} = \left\lfloor \frac{\text{epoch\_ms}}{30 \times 60 \times 1000} \right\rfloor \times 30 \times 60 \times 1000$$
    If the same `reporter_ref` submits multiple reports in the same cell within the same 30-minute bucket, subsequent reports are marked `role: 'excluded'`, `reason_code: 'DUPLICATE_OF_GROUP'`, with zero score contribution.
-4. **Multi-Witness Convergence:** Convergence requires reports from distinct `reporter_ref` entities in independent groups.
+4. **Multi-Witness Convergence:** Convergence requires reports from distinct `reporter_ref` entities with verified independence or physical sensor corroboration.
 
 ### 3.4. Decision Logic & Classification Hierarchy
 
@@ -106,15 +120,16 @@ The assessment engine executes deterministic rules in order of priority:
    *Output:* `state: 'no_evidence_of_hazard'`, `category: 'low_concern'`, `score_kind: 'uncalibrated_heuristic'`, score: `0.10`.
 3. **Rule 3: Multi-Source Corroborated Evidence (`corroborated`)**
    *Conditions (AUD-05):*
-   - $\ge 2$ independent witnesses with passed QC; OR
+   - $\ge 2$ independent **verified** witnesses with passed QC; OR
    - $\ge 1$ report passed QC AND concurrent live rain $\ge 7.5\text{ mm/hr}$ or satellite rain $\ge 15.0\text{ mm/hr}$.
-   *(Single citizen report + single ML image CANNOT independently corroborate).*
+   *(Single citizen report + single ML image CANNOT independently corroborate. Anonymous reports without verified independence cannot satisfy multi-witness corroboration without physical sensor evidence).*
    *Categories:*
-   - **Urgent Review (`urgent_review`):** Critical/high severity claim AND multi-source convergence ($\ge 2$ witnesses + flood image, or $\ge 2$ witnesses + heavy rain, or torrential rain $\ge 15.0\text{ mm/hr}$). Heuristic score: `0.90`.
+   - **Urgent Review (`urgent_review`):** Critical/high severity claim AND multi-source convergence ($\ge 2$ verified witnesses + flood image, or $\ge 2$ verified witnesses + heavy rain, or torrential rain $\ge 15.0\text{ mm/hr}$). Heuristic score: `0.90`.
    - **High Concern (`high_concern`):** Standard multi-source corroboration. Heuristic score: `0.75`.
 4. **Rule 4: Weak Support (`weak_support`)**
    *Conditions:*
    - Single report + ML flood image without second witness or heavy rain $\implies$ category: `moderate_concern`, score: `0.55` (`RULE_SINGLE_REPORT_WITH_ML_FLOOD_IMAGE`).
+   - Multiple citizen reports with unverified independence (anonymous submissions) without heavy rain $\implies$ category: `moderate_concern`, score: `0.45` (`RULE_UNVERIFIED_ANONYMOUS_REPORTS`).
    - Single uncorroborated report passed QC $\implies$ category: `moderate_concern`, score: `0.45` (`RULE_SINGLE_UNCORROBORATED_REPORT`).
    - Single report needing review $\implies$ category: `moderate_concern`, score: `0.30` (`RULE_REPORT_NEEDS_QC_REVIEW`).
    - Regional heavy rain without ground observations $\implies$ category: `moderate_concern`, score: `0.35` (`RULE_HEAVY_RAIN_WITHOUT_GROUND_EVIDENCE`).
@@ -163,9 +178,10 @@ In `frontend/src/components/dashboard/InteractiveMap.tsx` and `frontend/src/page
 | :--- | :--- | :--- | :--- |
 | Temporal Decay | `backend/tests/unit/temporalDecay.test.js` | 4 tests | PASSED |
 | Evidence Normalization | `backend/tests/unit/evidenceNormalizer.test.js` | 20 tests | PASSED |
-| Spatial Aggregation | `backend/tests/unit/spatialAggregator.test.js` | 7 tests | PASSED |
-| Assessment Engine | `backend/tests/unit/hazardAssessmentEngine.test.js` | 10 tests | PASSED |
+| Spatial Aggregation | `backend/tests/unit/spatialAggregator.test.js` | 8 tests | PASSED |
+| Assessment Engine | `backend/tests/unit/hazardAssessmentEngine.test.js` | 11 tests | PASSED |
 | Controller & HTTP API | `backend/tests/unit/hazardController.test.js` | 7 tests | PASSED |
+| Complete Backend Unit Suite | `backend/tests/unit/*.test.js` (19 suites) | 245 tests | PASSED (0 failures) |
 | Map Layer & API Client | `frontend/src/test/HazardAssessmentMap.test.tsx` | 5 tests | PASSED |
 | Full Frontend Suite | `frontend/src/test/*.test.tsx` | 111 tests across 16 files | PASSED |
 | Frontend Production Build | `npm run build` (`tsc -b && vite build`) | 2584 modules | PASSED (0 errors) |

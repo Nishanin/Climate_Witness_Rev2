@@ -108,7 +108,9 @@ describe('NASA GPM IMERG Ingestion Adapter Unit Tests (imergAdapter.test.js)', (
   it('should verify fixture file declares synthetic provenance and authenticity note', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const fixturePath = path.resolve(process.cwd(), '../test_data/nasa_imerg_sample_20240725.json');
+    const p1 = path.resolve(process.cwd(), 'test_data/nasa_imerg_sample_20240725.json');
+    const p2 = path.resolve(process.cwd(), '../test_data/nasa_imerg_sample_20240725.json');
+    const fixturePath = fs.existsSync(p1) ? p1 : p2;
     const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
 
     assert.equal(fixture.data_origin, 'synthetic');

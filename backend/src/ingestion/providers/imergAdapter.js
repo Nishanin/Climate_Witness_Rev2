@@ -171,6 +171,23 @@ export async function ingestImergSample({ pool, filePath, payload } = {}) {
     throw new Error(`Invalid unit "${unit}" for rain_rate. Expected "mm/hr"`);
   }
 
+  // 4. Validate records structure and bounding box coordinates prior to acquiring DB connection
+  for (const record of records) {
+    if (!record.cell_id || !Array.isArray(record.bbox) || record.bbox.length !== 4) {
+      throw new Error('Malformed record: missing cell_id or invalid bbox [minLon, minLat, maxLon, maxLat]');
+    }
+
+    const [minLon, minLat, maxLon, maxLat] = record.bbox;
+    if (
+      typeof minLon !== 'number' || typeof minLat !== 'number' ||
+      typeof maxLon !== 'number' || typeof maxLat !== 'number' ||
+      minLon < -180 || maxLon > 180 || minLat < -90 || maxLat > 90 ||
+      minLon >= maxLon || minLat >= maxLat
+    ) {
+      throw new Error(`Invalid bounding box coordinates in record ${record.cell_id}: [${record.bbox.join(', ')}]`);
+    }
+  }
+
   const targetPool = pool || new Pool({
     host: env.PGHOST,
     port: env.PGPORT,
