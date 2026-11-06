@@ -475,7 +475,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    style={{ backgroundColor: '#ffffff', color: '#991b1b', borderColor: '#fca5a5' }}
+                    style={{ backgroundColor: 'rgba(239, 68, 68, 0.16)', color: '#fca5a5', borderColor: 'rgba(239, 68, 68, 0.4)' }}
                     disabled={isSubmitting}
                     onClick={() => {
                       setIdempotencyKey(generateIdempotencyKey());
@@ -495,7 +495,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                   <button
                     type="submit"
                     className="btn btn-sm"
-                    style={{ backgroundColor: '#ffffff', color: '#991b1b', borderColor: '#fca5a5' }}
+                    style={{ backgroundColor: 'rgba(239, 68, 68, 0.16)', color: '#fca5a5', borderColor: 'rgba(239, 68, 68, 0.4)' }}
                     disabled={isSubmitting}
                     aria-label="Retry (Reuses Same Idempotency Key)"
                   >
@@ -591,7 +591,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                   padding: '0.375rem 0.5rem',
                   borderRadius: 'var(--radius-sm)',
                   border: isSelected ? `2px solid ${sev.color}` : '1px solid var(--color-border)',
-                  backgroundColor: isSelected ? sev.bg : '#ffffff',
+                  backgroundColor: isSelected ? sev.bg : 'var(--color-surface-elevated, #1e293b)',
                   color: isSelected ? sev.color : 'var(--color-text-secondary)',
                   fontWeight: isSelected ? 700 : 500,
                   fontSize: '0.75rem',

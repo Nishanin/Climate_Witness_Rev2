@@ -81,18 +81,41 @@ export class HazardAssessmentService {
       }
     }
 
-    // 2. Fetch Observations (non-blocking fallback to empty if offline)
+    // 2. Fetch Observations (fail-closed if database is unavailable)
     let rawObservations = [];
-    try {
-      rawObservations = await this.observationRepo.findObservations({
-        studyAreaId: String(studyAreaId),
-        bbox,
-        from: windowStart.toISOString(),
-        to: referenceTime.toISOString(),
-        limit: 500
-      });
-    } catch {
-      rawObservations = [];
+    if (this.observationRepo) {
+      try {
+        const obsResult = await this.observationRepo.findObservations({
+          studyAreaId: String(studyAreaId),
+          bbox,
+          from: windowStart.toISOString(),
+          to: referenceTime.toISOString(),
+          limit: 500
+        });
+
+        if (Array.isArray(obsResult)) {
+          rawObservations = obsResult;
+        } else if (obsResult && Array.isArray(obsResult.items)) {
+          rawObservations = obsResult.items;
+        } else if (obsResult && Array.isArray(obsResult.rows)) {
+          rawObservations = obsResult.rows;
+        } else if (obsResult == null) {
+          rawObservations = [];
+        } else {
+          throw new AppError(
+            'REPOSITORY_CONTRACT_ERROR',
+            `Observation repository returned unrecognized structure for study area ${studyAreaId}`,
+            500
+          );
+        }
+      } catch (err) {
+        if (err instanceof AppError) throw err;
+        throw new AppError(
+          'DATABASE_UNAVAILABLE',
+          `Observation repository unavailable for study area ${studyAreaId}: ${err.message}`,
+          503
+        );
+      }
     }
 
     // 3. Fetch Live Weather for Pune core basin using { lat, lon } object signature
@@ -105,15 +128,38 @@ export class HazardAssessmentService {
 
     // 4. Fetch Historical IMERG rainfall strictly bounded to active 24h evaluation window
     let historicalRainfall = [];
-    try {
-      historicalRainfall = await this.environmentalRepo.findMeasurements({
-        bbox,
-        from: windowStart.toISOString(),
-        to: referenceTime.toISOString(),
-        limit: 200
-      });
-    } catch {
-      historicalRainfall = [];
+    if (this.environmentalRepo) {
+      try {
+        const rainResult = await this.environmentalRepo.findMeasurements({
+          bbox,
+          from: windowStart.toISOString(),
+          to: referenceTime.toISOString(),
+          limit: 200
+        });
+
+        if (Array.isArray(rainResult)) {
+          historicalRainfall = rainResult;
+        } else if (rainResult && Array.isArray(rainResult.items)) {
+          historicalRainfall = rainResult.items;
+        } else if (rainResult && Array.isArray(rainResult.rows)) {
+          historicalRainfall = rainResult.rows;
+        } else if (rainResult == null) {
+          historicalRainfall = [];
+        } else {
+          throw new AppError(
+            'REPOSITORY_CONTRACT_ERROR',
+            'Environmental repository returned unrecognized structure',
+            500
+          );
+        }
+      } catch (err) {
+        if (err instanceof AppError) throw err;
+        throw new AppError(
+          'DATABASE_UNAVAILABLE',
+          `Environmental repository unavailable: ${err.message}`,
+          503
+        );
+      }
     }
 
     // 5. Normalize all incoming evidence
@@ -237,10 +283,11 @@ export class HazardAssessmentService {
   async getSpatialUnitAssessment(studyAreaId, spatialUnitId, options = {}) {
     const res = await this.getStudyAreaAssessments(studyAreaId, {
       ...options,
+      format: 'json',
       limit: 100
     });
 
-    const assessment = res.data.find((a) => String(a.spatialUnitId) === String(spatialUnitId));
+    const assessment = res.data?.find((a) => String(a.spatialUnitId) === String(spatialUnitId));
     if (!assessment) {
       throw new AppError(
         'SPATIAL_UNIT_NOT_FOUND',

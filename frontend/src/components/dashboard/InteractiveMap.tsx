@@ -333,11 +333,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       title="Pune Municipal Corporation Geospatial Map"
       subtitle="Interactive climate and flood monitoring: municipal boundary, 500m spatial indexing, and NASA GPM IMERG satellite precipitation"
     >
-      {/* 1. Layer Controls Panel (Clean, Accessible Light Panel with High-Contrast Dark Text) */}
+      {/* 1. Layer Controls Panel (Dark-Mode Refined Surface) */}
       <div className="map-controls-panel">
         <div className="map-controls-group">
           <span className="map-controls-title">
-            <Layers size={16} color="#0284C7" aria-hidden="true" />
+            <Layers size={16} color="var(--color-primary-blue, #38bdf8)" aria-hidden="true" />
             <span>Layer Controls:</span>
           </span>
 
@@ -397,100 +397,142 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </label>
         </div>
 
-        {/* 2. Cartographic Rainfall Legend (WCAG AAA High Contrast with Dark Labels) */}
-        <div className="map-legend-group">
-          <span className="map-legend-title">Rainfall Rate Legend (mm/hr):</span>
-
-          <div className="map-legend-swatches">
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#f1f5f9', border: '1px solid #94a3b8' }}></span>
-              <span>0.0 (Dry)</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#38bdf8' }}></span>
-              <span>0.1–2.5 (Light)</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#2563eb' }}></span>
-              <span>2.5–7.5 (Mod)</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#6366f1' }}></span>
-              <span>7.5–15.0 (Heavy)</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#a855f7' }}></span>
-              <span>&gt;15.0 (Extreme)</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span
-                className="legend-color-box"
-                style={{
-                  backgroundColor: '#EF4444',
-                  borderRadius: '50%',
-                  border: '1.5px solid #FFFFFF'
-                }}
-              ></span>
-              <span>Community Report</span>
-            </span>
-          </div>
-
-          <div style={{ width: '100%', height: '1px', backgroundColor: 'rgba(0, 0, 0, 0.08)', margin: '0.25rem 0' }}></div>
-
-          <span className="map-legend-title" style={{ marginTop: '0.15rem' }}>Unsafe Area Assessment (500m):</span>
-          <div className="map-legend-swatches">
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: 'transparent', border: '1.5px dashed #94a3b8' }}></span>
-              <span>Insufficient Evidence</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#64748b' }}></span>
-              <span>No Active Hazard Signal Detected — Not Certified Safe</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#f59e0b' }}></span>
-              <span>Moderate</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#ea580c' }}></span>
-              <span>High</span>
-            </span>
-            <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#dc2626' }}></span>
-              <span>Urgent Review</span>
-            </span>
-          </div>
-
-          {selectedIntervalLabelUtc && (
-            <div className="map-interval-badge">
-              Active: {selectedDate ? `${selectedDate} ` : ''}{selectedIntervalLabelUtc}
+        {/* 2. Structured Cartographic Legend (Task 2: Responsive, Multi-Section Dark Legend) */}
+        <div className="map-legend-panel">
+          {/* Section A: Rainfall Intensity — NASA IMERG (mm/hr) */}
+          <div className="map-legend-section">
+            <div className="map-legend-section-header">
+              <span className="map-legend-title">Rainfall Intensity — NASA IMERG (mm/hr)</span>
+              <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>Rainfall Rate Legend (mm/hr):</span>
+              <span className="map-legend-subtitle">~10 km satellite precipitation rate</span>
             </div>
-          )}
+            <div className="map-legend-swatches-grid">
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#f1f5f9', border: '1px solid #94a3b8' }}></span>
+                <span>0.0 (Dry)</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#38bdf8' }}></span>
+                <span>0.1–2.5 (Light)</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#2563eb' }}></span>
+                <span>2.5–7.5 (Mod)</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#6366f1' }}></span>
+                <span>7.5–15.0 (Heavy)</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#a855f7' }}></span>
+                <span>&gt;15.0 (Extreme)</span>
+              </span>
+            </div>
+          </div>
 
-          {onOpenReport && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{
-                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                color: '#065f46',
-                borderColor: '#10b981',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.72rem',
-                padding: '2px 8px',
-                borderRadius: '4px',
-                cursor: 'pointer'
-              }}
-              onClick={onOpenReport}
-              aria-label="Report citizen flood observation"
-            >
-              <Megaphone size={12} />
-              <span>+ Report Incident</span>
-            </button>
-          )}
+          <div className="map-legend-divider" />
+
+          {/* Section B: Unsafe-Area Assessment (500m) */}
+          <div className="map-legend-section">
+            <div className="map-legend-section-header">
+              <span className="map-legend-title">Unsafe-Area Assessment</span>
+              <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>Unsafe Area Assessment (500m):</span>
+              <span className="map-legend-subtitle">500m deterministic evidence fusion</span>
+            </div>
+            <div className="map-legend-swatches-grid">
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: 'transparent', border: '1.5px dashed #94a3b8' }}></span>
+                <span>Insufficient Evidence</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#64748b' }}></span>
+                <span>No Active Hazard Signal Detected — Not Certified Safe</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#f59e0b' }}></span>
+                <span>Moderate Concern</span>
+                <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>Moderate</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#ea580c' }}></span>
+                <span>High Concern</span>
+                <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>High</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span className="legend-color-box" style={{ backgroundColor: '#dc2626' }}></span>
+                <span>Urgent Review</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="map-legend-divider" />
+
+          {/* Section C: Community Incident Reports */}
+          <div className="map-legend-section">
+            <div className="map-legend-section-header">
+              <span className="map-legend-title">Community Reports</span>
+              <span className="map-legend-subtitle">Citizen ground witnesses</span>
+            </div>
+            <div className="map-legend-swatches-grid">
+              <span className="legend-swatch-item">
+                <span
+                  className="legend-color-box"
+                  style={{
+                    backgroundColor: '#EF4444',
+                    borderRadius: '50%',
+                    border: '1.5px solid #FFFFFF'
+                  }}
+                ></span>
+                <span>Critical / High (Community Report)</span>
+                <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>Community Report</span>
+              </span>
+              <span className="legend-swatch-item">
+                <span
+                  className="legend-color-box"
+                  style={{
+                    backgroundColor: '#F59E0B',
+                    borderRadius: '50%',
+                    border: '1.5px solid #FFFFFF'
+                  }}
+                ></span>
+                <span>Moderate / Standard Severity</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Active Interval Tag & Report Action */}
+          <div className="map-legend-footer">
+            {selectedIntervalLabelUtc && (
+              <div className="map-interval-badge">
+                Active: {selectedDate ? `${selectedDate} ` : ''}{selectedIntervalLabelUtc}
+              </div>
+            )}
+
+            {onOpenReport && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{
+                  backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                  color: '#34d399',
+                  borderColor: 'rgba(16, 185, 129, 0.4)',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  fontSize: '0.75rem',
+                  padding: '4px 10px',
+                  borderRadius: 'var(--radius-md)',
+                  cursor: 'pointer'
+                }}
+                onClick={onOpenReport}
+                aria-label="Report citizen flood observation"
+              >
+                <Megaphone size={13} />
+                <span>+ Report Incident</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

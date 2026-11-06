@@ -60,8 +60,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(16, 42, 67, 0.72)',
-        backdropFilter: 'blur(4px)',
+        backgroundColor: 'rgba(11, 19, 43, 0.82)',
+        backdropFilter: 'blur(6px)',
         zIndex: 2000,
         display: 'flex',
         alignItems: 'center',
@@ -75,15 +75,15 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         tabIndex={-1}
         className="report-modal-content"
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--color-surface, #1c2541)',
           borderRadius: 'var(--radius-xl)',
-          boxShadow: 'var(--shadow-lg)',
+          boxShadow: 'var(--shadow-lg, 0 10px 25px rgba(0, 0, 0, 0.5))',
           width: '100%',
           maxWidth: '640px',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          border: '1px solid var(--color-border)',
+          border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
           outline: 'none',
           animation: 'modalSlideUp 0.2s ease-out'
         }}
@@ -92,11 +92,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         <div
           style={{
             padding: '1.125rem 1.5rem',
-            borderBottom: '1px solid var(--color-border)',
+            borderBottom: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            backgroundColor: '#f8fafc',
+            backgroundColor: 'var(--color-surface-elevated, #1e293b)',
             borderTopLeftRadius: 'var(--radius-xl)',
             borderTopRightRadius: 'var(--radius-xl)'
           }}
@@ -107,12 +107,12 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                 width: '32px',
                 height: '32px',
                 borderRadius: 'var(--radius-md)',
-                backgroundColor: '#f0fdfa',
-                color: 'var(--color-emerald)',
+                backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                color: 'var(--color-emerald, #10b981)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: '1px solid #99f6e4'
+                border: '1px solid rgba(16, 185, 129, 0.35)'
               }}
             >
               <Megaphone size={18} aria-hidden="true" />
@@ -120,11 +120,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             <div>
               <h2
                 id="report-modal-title"
-                style={{ fontSize: '1.125rem', color: 'var(--color-navy)', margin: 0, fontWeight: 700 }}
+                style={{ fontSize: '1.125rem', color: 'var(--color-text-primary, #f8fafc)', margin: 0, fontWeight: 700 }}
               >
                 Submit Ground Observation
               </h2>
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary, #94a3b8)', marginTop: '2px' }}>
                 Citizen Evidence Ingestion &bull; Pune Municipal Corporation
               </div>
             </div>
@@ -138,8 +138,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             style={{
               padding: '0.375rem',
               borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--color-border)',
-              backgroundColor: '#ffffff'
+              border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
+              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              color: 'var(--color-text-secondary, #94a3b8)',
+              cursor: 'pointer'
             }}
           >
             <X size={16} aria-hidden="true" />
@@ -147,7 +149,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
+        <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1, backgroundColor: 'var(--color-surface, #1c2541)' }}>
           <ReportForm
             boundaryGeoJson={boundaryGeoJson}
             onSuccess={handleSuccess}
@@ -160,10 +162,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           <div
             style={{
               padding: '0.375rem 1.5rem',
-              backgroundColor: '#f8fafc',
-              borderTop: '1px solid var(--color-border)',
+              backgroundColor: 'var(--color-surface-elevated, #1e293b)',
+              borderTop: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
               fontSize: '0.7rem',
-              color: 'var(--color-text-muted)',
+              color: 'var(--color-text-muted, #64748b)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between'
@@ -177,5 +179,3 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     </div>
   );
 };
-
-export default ReportModal;
