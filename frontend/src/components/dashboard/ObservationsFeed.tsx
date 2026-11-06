@@ -3,6 +3,7 @@ import { Card } from '../common/Card';
 import { apiClient } from '../../api/client';
 import type { ObservationItem } from '../../api/types';
 import { List, RefreshCw, AlertCircle, MapPin, Clock } from 'lucide-react';
+import { AiEvidenceSummary } from './AiEvidenceSummary';
 
 interface ObservationsFeedProps {
   lastUpdated?: string;
@@ -170,6 +171,10 @@ export const ObservationsFeed: React.FC<ObservationsFeedProps> = ({ refreshTrigg
               <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.4 }}>
                 {obs.description || 'Community observation report.'}
               </p>
+
+              {obs.description && obs.description.trim().length >= 3 && (
+                <AiEvidenceSummary description={obs.description} observationId={obs.id} />
+              )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', fontSize: '0.72rem', color: 'var(--color-text-muted)', paddingTop: '0.25rem' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>

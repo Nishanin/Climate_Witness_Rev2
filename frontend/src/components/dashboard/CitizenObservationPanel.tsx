@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Card } from '../common/Card';
 import { StatusBadge } from '../common/StatusBadge';
+import { AiEvidenceSummary } from './AiEvidenceSummary';
 import { apiClient, ApiClientError } from '../../api/client';
 import type {
   CreateObservationPayload,
@@ -384,6 +385,17 @@ export const CitizenObservationPanel: React.FC<CitizenObservationPanelProps> = (
               </div>
             )}
           </div>
+
+          {/* AI Evidence Summary (Nugen Intelligence) */}
+          {createdObservation.description && createdObservation.description.trim().length >= 3 && (
+            <div style={{ marginBottom: '0.75rem' }}>
+              <AiEvidenceSummary
+                description={createdObservation.description}
+                observationId={createdObservation.id}
+                autoAnalyze={false}
+              />
+            </div>
+          )}
 
           {/* Scientific Separation Note */}
           <div style={{ fontSize: '0.75rem', color: '#475569', backgroundColor: '#e2e8f0', padding: '0.5rem', borderRadius: '4px', marginBottom: '0.75rem' }}>

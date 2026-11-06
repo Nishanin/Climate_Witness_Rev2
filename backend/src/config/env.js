@@ -33,7 +33,15 @@ export const envSchema = z.object({
   IMERG_INGESTION_ENABLED: z.coerce.boolean().default(false),
   IMERG_FALLBACK_TO_FIXTURES: z.coerce.boolean().default(true),
   NASA_EARTHDATA_USERNAME: z.string().optional().default(''),
-  NASA_EARTHDATA_PASSWORD: z.string().optional().default('')
+  NASA_EARTHDATA_PASSWORD: z.string().optional().default(''),
+
+  // Nugen Intelligence AI Configuration (PCCOE Indradhanu Hackathon 2026)
+  NUGEN_API_KEY: z.string().optional().default(''),
+  NUGEN_API_URL: z.string().url().default('https://api.nugen.in/api/v3/inference/chat/completions'),
+  NUGEN_MODEL_ID: z.string().optional().default(''),
+  NUGEN_ENABLED: z.coerce.boolean().default(false),
+  NUGEN_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
+  NUGEN_MAX_TOKENS: z.coerce.number().int().min(50).max(4096).default(500)
 });
 
 /**

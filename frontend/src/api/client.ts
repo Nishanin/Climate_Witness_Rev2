@@ -31,7 +31,9 @@ import type {
   ObservationImageListResponse,
   HazardAssessmentsResponse,
   HazardAssessmentGeoJsonResponse,
-  GetHazardAssessmentsOptions
+  GetHazardAssessmentsOptions,
+  AiInterpretationResponse,
+  AiStatusResponse
 } from './types';
 import {
   mockCreateObservation,
@@ -239,6 +241,8 @@ export interface ApiClient {
   getSessionId(): string;
   getHazardAssessments(studyAreaId?: string, options?: GetHazardAssessmentsOptions): Promise<HazardAssessmentsResponse>;
   getHazardAssessmentsGeoJson(studyAreaId?: string, options?: GetHazardAssessmentsOptions): Promise<HazardAssessmentGeoJsonResponse>;
+  interpretReport(payload: { description: string; observationId?: string | number }): Promise<{ data: AiInterpretationResponse }>;
+  getAiStatus(): Promise<{ data: AiStatusResponse }>;
 }
 
 /**
@@ -526,6 +530,17 @@ export const apiClient: ApiClient = {
     if (options.activeOnly !== undefined) params.append('activeOnly', String(options.activeOnly));
 
     return apiFetch<HazardAssessmentGeoJsonResponse>(`/hazards/assessments?${params.toString()}`);
+  },
+
+  async interpretReport(payload: { description: string; observationId?: string | number }): Promise<{ data: AiInterpretationResponse }> {
+    return apiFetch<{ data: AiInterpretationResponse }>('/ai/interpret-report', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async getAiStatus(): Promise<{ data: AiStatusResponse }> {
+    return apiFetch<{ data: AiStatusResponse }>('/ai/status');
   }
 };
 

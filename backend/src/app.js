@@ -13,6 +13,7 @@ import { observationRoutes } from './routes/observationRoutes.js';
 import { imageRoutes } from './routes/imageRoutes.js';
 import { weatherRoutes } from './routes/weatherRoutes.js';
 import { hazardRoutes } from './routes/hazardRoutes.js';
+import { aiRoutes } from './routes/aiRoutes.js';
 
 /**
  * Climate Witness Express Application
@@ -55,6 +56,7 @@ export function createApp() {
   app.use('/api/v1', imageRoutes);
   app.use('/api/v1', weatherRoutes);
   app.use('/api/v1', hazardRoutes);
+  app.use('/api/v1', aiRoutes);
 
   // 5. 404 & Centralized Error Handling
   app.use(notFound);

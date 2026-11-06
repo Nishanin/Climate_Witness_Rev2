@@ -604,3 +604,42 @@ export interface GetHazardAssessmentsOptions {
   format?: 'json' | 'geojson';
   activeOnly?: boolean;
 }
+
+
+// =============================================================================
+// Nugen Intelligence AI Types (PCCOE Indradhanu Hackathon 2026)
+// =============================================================================
+
+export type NugenReportedCondition =
+  | 'flood'
+  | 'water_accumulation'
+  | 'no_flood'
+  | 'uncertain'
+  | 'not_applicable';
+
+export interface NugenInterpretationData {
+  summary: string;
+  reported_condition: NugenReportedCondition;
+  reported_impact: string | null;
+  reported_time: string | null;
+  missing_information: string[];
+  requires_human_review: boolean;
+}
+
+export interface AiInterpretationResponse {
+  status: 'completed' | 'queued' | 'error';
+  modelId: string;
+  interpretation: NugenInterpretationData;
+  disclaimer: string;
+  latencyMs: number;
+  timestamp: string;
+}
+
+export interface AiStatusResponse {
+  enabled: boolean;
+  modelConfigured: boolean;
+  modelId: string | null;
+  apiUrl: string;
+  timeoutMs: number;
+  maxTokens: number;
+}
