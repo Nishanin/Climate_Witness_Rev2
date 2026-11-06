@@ -123,17 +123,17 @@ export function evaluateUnitHazard(unitData, context = {}) {
     appliedRules.push('RULE_LIGHT_AMBIENT_RAIN_NO_GROUND_REPORTS');
     primaryExplanation =
       `Light ambient precipitation recorded (${ambientLiveRainMmHr > 0 ? `${ambientLiveRainMmHr} mm/hr live` : `${maxHistoricalRainMmHr} mm/hr historical`}) ` +
-      'without any citizen ground reports. Low probability of significant roadway flooding; not certified safe from unmonitored hazards.';
+      'without any citizen ground reports. No active indication of significant roadway flooding; not certified safe from unmonitored hazards.';
   }
   // -------------------------------------------------------------------------
   // RULE 3: CORROBORATED EVIDENCE (High Concern or Urgent Review)
   // Multi-source convergence strictly requires at least 2 independent verified witnesses
-  // whose reports passed structural QC.
+  // whose reports passed structural QC (passedQcCount >= 2).
   // Regional atmospheric rainfall telemetry and automated ML image classifications
   // CANNOT independently corroborate a single citizen report, as coarse meteorological
   // context is not independent, location-relevant physical confirmation of street-level flooding.
   // -------------------------------------------------------------------------
-  else if (numVerifiedWitnesses >= 2 && passedQcCount >= 1) {
+  else if (numVerifiedWitnesses >= 2 && passedQcCount >= 2) {
     state = 'corroborated';
     scoreKind = 'uncalibrated_heuristic';
 

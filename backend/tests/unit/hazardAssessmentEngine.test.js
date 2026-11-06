@@ -652,4 +652,53 @@ describe('Deterministic Hazard Assessment Engine Unit Tests (hazardAssessmentEng
     assert.ok(assessment.inputManifest.rulesApplied.includes('RULE_UNVERIFIED_ANONYMOUS_REPORTS'));
     assert.ok(assessment.explanation.toLowerCase().includes('anonymous'));
   });
+
+  test('Two verified witnesses where only one passed QC cannot satisfy Rule 3 corroboration or urgent_review (Rule 4 fallback)', () => {
+    const unitData = {
+      spatialUnitId: 'unit-one-qc-pass',
+      cellKey: 'cell_one_qc_pass',
+      geometry: null,
+      evidenceItems: [
+        {
+          evidenceId: 'obs:1',
+          sourceType: 'citizen_observation',
+          observationId: '1',
+          evidenceAssessmentId: 'qc-1',
+          role: 'supporting',
+          reasonCode: 'VALID_CITIZEN_REPORT',
+          reportedSeverity: 'critical',
+          structuralStatus: 'passed_structural_checks',
+          contribution: 0.85
+        },
+        {
+          evidenceId: 'obs:2',
+          sourceType: 'citizen_observation',
+          observationId: '2',
+          evidenceAssessmentId: 'qc-2',
+          role: 'contextual',
+          reasonCode: 'UNVERIFIED_NEEDS_REVIEW',
+          reportedSeverity: 'high',
+          structuralStatus: 'needs_review',
+          contribution: 0.40
+        }
+      ],
+      excludedItems: [],
+      uniqueWitnesses: new Set(['w1', 'w2']),
+      verifiedWitnesses: new Set(['w1', 'w2']),
+      passedQcCount: 1, // Only 1 passed QC!
+      floodImageCount: 1,
+      hasContradictingImage: false,
+      maxHistoricalRainMmHr: 0,
+      ambientLiveRainMmHr: 18.0 // Torrential rain
+    };
+
+    const assessment = evaluateUnitHazard(unitData, defaultContext);
+
+    // Must NOT bypass to urgent_review or corroborated!
+    assert.equal(assessment.state, 'weak_support');
+    assert.notEqual(assessment.state, 'corroborated');
+    assert.equal(assessment.assessmentCategory, 'moderate_concern');
+    assert.notEqual(assessment.assessmentCategory, 'urgent_review');
+    assert.notEqual(assessment.assessmentCategory, 'high_concern');
+  });
 });

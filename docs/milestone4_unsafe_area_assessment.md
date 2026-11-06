@@ -184,9 +184,9 @@ In `frontend/src/components/dashboard/InteractiveMap.tsx` and `frontend/src/page
 | Temporal Decay | `backend/tests/unit/temporalDecay.test.js` | 4 tests | PASSED |
 | Evidence Normalization | `backend/tests/unit/evidenceNormalizer.test.js` | 21 tests | PASSED |
 | Spatial Aggregation | `backend/tests/unit/spatialAggregator.test.js` | 9 tests | PASSED |
-| Assessment Engine | `backend/tests/unit/hazardAssessmentEngine.test.js` | 16 tests | PASSED |
+| Assessment Engine | `backend/tests/unit/hazardAssessmentEngine.test.js` | 17 tests | PASSED |
 | Controller & HTTP API | `backend/tests/unit/hazardController.test.js` | 7 tests | PASSED |
-| Complete Backend Unit Suite | `backend/tests/unit/*.test.js` (19 suites) | 252 tests | PASSED (0 failures) |
+| Complete Backend Unit Suite | `backend/tests/unit/*.test.js` (19 suites) | 253 tests | PASSED (0 failures) |
 | Map Layer & API Client | `frontend/src/test/HazardAssessmentMap.test.tsx` | 5 tests | PASSED |
 | Full Frontend Suite | `frontend/src/test/*.test.tsx` | 111 tests across 16 files | PASSED |
 | Frontend Production Build | `npm run build` (`tsc -b && vite build`) | 2584 modules | PASSED (0 errors) |
