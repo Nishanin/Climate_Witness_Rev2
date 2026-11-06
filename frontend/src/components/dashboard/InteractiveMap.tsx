@@ -267,11 +267,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         };
       case 'low_concern':
         return {
-          color: '#10B981',
+          color: '#64748B',
           weight: 1.2,
-          opacity: 0.80,
-          fillColor: '#10B981',
-          fillOpacity: 0.25
+          opacity: 0.75,
+          fillColor: '#64748B',
+          fillOpacity: 0.12
         };
       case 'insufficient_evidence':
       default:
@@ -293,7 +293,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         urgent_review: { label: 'Urgent Review', color: '#DC2626' },
         high_concern: { label: 'High Concern', color: '#EA580C' },
         moderate_concern: { label: 'Moderate Concern', color: '#F59E0B' },
-        low_concern: { label: 'Low Concern', color: '#10B981' },
+        low_concern: { label: 'No Active Hazard Signal Detected — Not Certified Safe', color: '#64748B' },
         insufficient_evidence: { label: 'Insufficient Evidence', color: '#64748B' }
       };
 
@@ -444,8 +444,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <span>Insufficient Evidence</span>
             </span>
             <span className="legend-swatch-item">
-              <span className="legend-color-box" style={{ backgroundColor: '#10b981' }}></span>
-              <span>Low</span>
+              <span className="legend-color-box" style={{ backgroundColor: '#64748b' }}></span>
+              <span>No Active Hazard Signal Detected — Not Certified Safe</span>
             </span>
             <span className="legend-swatch-item">
               <span className="legend-color-box" style={{ backgroundColor: '#f59e0b' }}></span>

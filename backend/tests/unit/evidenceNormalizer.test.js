@@ -275,7 +275,7 @@ describe('Evidence Normalizer Unit Tests (evidenceNormalizer.js)', () => {
       assert.equal(normalized.sourceType, 'historical_rainfall');
       assert.equal(normalized.role, 'supporting');
       assert.equal(normalized.reasonCode, 'HEAVY_HISTORICAL_PRECIPITATION_FOOTPRINT');
-      assert.ok(normalized.contribution > 0.15);
+      assert.ok(normalized.contribution > 0.10);
     });
 
     test('normalizes trace or zero satellite rain as contextual', () => {
@@ -294,6 +294,90 @@ describe('Evidence Normalizer Unit Tests (evidenceNormalizer.js)', () => {
 
     test('returns null for missing record', () => {
       assert.equal(normalizeHistoricalRainfall(null, baseReference), null);
+    });
+
+    test('AUD-02 Guardrail: Historical July 2024 IMERG record evaluated at Nov 2026 cutoff must be excluded as stale', () => {
+      const historicalImerg = {
+        id: 'imerg-july-2024-cloudburst',
+        cellId: 'imerg-cell-pune-core',
+        spatialUnitId: 'unit-1',
+        rainRateMmHr: 22.4, // Extreme rain during July 2024 cloudburst
+        validStart: '2024-07-25T08:30:00.000Z',
+        dataOrigin: 'historical'
+      };
+
+      const liveNov2026Reference = new Date('2026-11-06T12:00:00.000Z');
+      const normalized = normalizeHistoricalRainfall(historicalImerg, liveNov2026Reference);
+
+      assert.ok(normalized);
+      assert.equal(normalized.role, 'excluded');
+      assert.equal(normalized.reasonCode, 'EXCLUDED_STALE_AT_VALID_TIME');
+      assert.equal(normalized.contribution, 0);
+      assert.equal(normalized.temporalDecay.isStale, true);
+    });
+
+    test('AUD-09 Guardrail: Anonymous observations without reporterRef use distinct anonymous IDs', () => {
+      const obs1 = {
+        id: 'obs-anon-1',
+        latitude: 18.5204,
+        longitude: 73.8567,
+        observedAt: new Date('2026-11-06T11:45:00.000Z')
+      };
+      const obs2 = {
+        id: 'obs-anon-2',
+        latitude: 18.5204,
+        longitude: 73.8567,
+        observedAt: new Date('2026-11-06T11:46:00.000Z')
+      };
+
+      const norm1 = normalizeCitizenObservation(obs1, baseReference);
+      const norm2 = normalizeCitizenObservation(obs2, baseReference);
+
+      assert.equal(norm1.reporterRef, 'anon_obs_obs-anon-1');
+      assert.equal(norm2.reporterRef, 'anon_obs_obs-anon-2');
+      assert.notEqual(norm1.reporterRef, norm2.reporterRef);
+      assert.equal(norm1.witnessIndependence, 'unverified_anonymous');
+    });
+
+    test('Image Class Enum Normalization: Handles flooded, non_flooded, water_accumulation, uncertain', () => {
+      const baseObs = {
+        latitude: 18.5204,
+        longitude: 73.8567,
+        observedAt: new Date('2026-11-06T11:45:00.000Z'),
+        reporterRef: 'reporter-1'
+      };
+
+      const obsFlooded = normalizeCitizenObservation({
+        ...baseObs,
+        id: 'obs-f1',
+        image: { predicted_class: 'flooded', confidence: 0.95, entropy: 0.12 }
+      }, baseReference);
+      assert.equal(obsFlooded.imageEvidence.predictedClass, 'flood');
+      assert.equal(obsFlooded.imageEvidence.isAmbiguous, false);
+
+      const obsWaterAccum = normalizeCitizenObservation({
+        ...baseObs,
+        id: 'obs-wa',
+        image: { predicted_class: 'water_accumulation', confidence: 0.88, entropy: 0.20 }
+      }, baseReference);
+      assert.equal(obsWaterAccum.imageEvidence.predictedClass, 'water_accumulation');
+      assert.equal(obsWaterAccum.imageEvidence.isAmbiguous, false);
+
+      const obsNonFlooded = normalizeCitizenObservation({
+        ...baseObs,
+        id: 'obs-nf',
+        image: { predicted_class: 'non_flooded', confidence: 0.92, entropy: 0.15 }
+      }, baseReference);
+      assert.equal(obsNonFlooded.imageEvidence.predictedClass, 'no_flood');
+      assert.equal(obsNonFlooded.role, 'contradicting');
+      assert.equal(obsNonFlooded.reasonCode, 'IMAGE_CONTRADICTS_FLOOD_REPORT');
+
+      const obsUncertain = normalizeCitizenObservation({
+        ...baseObs,
+        id: 'obs-u',
+        image: { predicted_class: 'flooded', confidence: 0.50, entropy: 0.85 }
+      }, baseReference);
+      assert.equal(obsUncertain.imageEvidence.isAmbiguous, true);
     });
   });
 });

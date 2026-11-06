@@ -36,7 +36,17 @@ export function normalizeCitizenObservation(obs, referenceTime = new Date(), opt
   const lat = obs.location?.latitude ?? obs.latitude;
   const lon = obs.location?.longitude ?? obs.longitude;
   const spatialUnitId = obs.spatialUnitId ? String(obs.spatialUnitId) : null;
-  const reporterRef = obs.reporterRef ? String(obs.reporterRef) : (obs.sourceId ? String(obs.sourceId) : 'anon');
+
+  // Reporter Reference & Witness Independence (AUD-09: unique fallback prevents anonymous collision)
+  const reporterRef = obs.reporterRef
+    ? String(obs.reporterRef)
+    : (obs.sourceId
+      ? String(obs.sourceId)
+      : (obs.sessionId ? `anon_session_${obs.sessionId}` : `anon_obs_${obsId}`));
+
+  const witnessIndependence = obs.reporterRef
+    ? 'identified'
+    : (obs.sourceId ? 'source_known' : (obs.sessionId ? 'anonymous_session' : 'unverified_anonymous'));
 
   // 1. Coordinate check
   if (!isValidCoordinate(lat, lon)) {
@@ -52,6 +62,7 @@ export function normalizeCitizenObservation(obs, referenceTime = new Date(), opt
       location: null,
       spatialUnitId,
       reporterRef,
+      witnessIndependence,
       observedAt: obs.observedAt ? new Date(obs.observedAt).toISOString() : null,
       temporalDecay: { weight: 0, freshness: 'invalid', isStale: true },
       qualityScore: 0,
@@ -84,6 +95,7 @@ export function normalizeCitizenObservation(obs, referenceTime = new Date(), opt
       location: validLocation,
       spatialUnitId,
       reporterRef,
+      witnessIndependence,
       observedAt: new Date(obs.observedAt).toISOString(),
       temporalDecay: temporal,
       qualityScore: 0,
@@ -116,6 +128,7 @@ export function normalizeCitizenObservation(obs, referenceTime = new Date(), opt
       location: validLocation,
       spatialUnitId,
       reporterRef,
+      witnessIndependence,
       observedAt: new Date(obs.observedAt).toISOString(),
       temporalDecay: temporal,
       qualityScore,
@@ -128,19 +141,36 @@ export function normalizeCitizenObservation(obs, referenceTime = new Date(), opt
     };
   }
 
-  // 4. Attached Image Classification Evaluation (Model V2 ML inference)
+  // 4. Attached Image Classification Evaluation (Model V2 ML inference & Class Enum Standardization)
   let imageEvidence = null;
   const image = obs.image || (Array.isArray(obs.images) && obs.images[0]) || null;
-  if (image && (image.classification || image.predicted_class)) {
+  if (image && (image.classification || image.predicted_class || image.predictedClass)) {
     const cls = image.classification || image;
-    const predictedClass = cls.predicted_class || cls.predictedClass;
+    let rawClass = cls.predicted_class || cls.predictedClass || cls.class || '';
+    if (typeof rawClass === 'string') rawClass = rawClass.toLowerCase().trim();
+
+    let predictedClass = 'uncertain';
+    if (rawClass === 'flooded' || rawClass === 'flood' || rawClass === 'flood_detected') {
+      predictedClass = 'flood';
+    } else if (rawClass === 'non_flooded' || rawClass === 'no_flood' || rawClass === 'no_flood_detected') {
+      predictedClass = 'no_flood';
+    } else if (rawClass === 'water_accumulation' || rawClass === 'accumulation') {
+      predictedClass = 'water_accumulation';
+    } else if (rawClass === 'not_applicable' || rawClass === 'n/a') {
+      predictedClass = 'not_applicable';
+    }
+
     const confidence = typeof cls.confidence === 'number' ? cls.confidence : null;
     const entropy = typeof cls.entropy === 'number' ? cls.entropy : null;
-    const isAmbiguous = (entropy !== null && entropy > 0.40) || (confidence !== null && confidence < 0.70);
+    const isAmbiguous =
+      (entropy !== null && entropy > 0.40) ||
+      (confidence !== null && confidence < 0.65) ||
+      predictedClass === 'uncertain';
 
     imageEvidence = {
       imageId: String(image.id || 'img-1'),
       predictedClass,
+      rawClass,
       confidence,
       entropy,
       isAmbiguous,
@@ -160,10 +190,14 @@ export function normalizeCitizenObservation(obs, referenceTime = new Date(), opt
   }
 
   // Image modifier: Contradicting visual evidence (no_flood with high confidence)
-  if (imageEvidence && imageEvidence.predictedClass === 'non_flooded' && !imageEvidence.isAmbiguous) {
+  if (imageEvidence && imageEvidence.predictedClass === 'no_flood' && !imageEvidence.isAmbiguous) {
     role = 'contradicting';
     reasonCode = 'IMAGE_CONTRADICTS_FLOOD_REPORT';
     roleFactor = -0.50;
+  } else if (imageEvidence && (imageEvidence.predictedClass === 'flood' || imageEvidence.predictedClass === 'water_accumulation') && !imageEvidence.isAmbiguous) {
+    roleFactor = 1.15; // Visual confirmation elevates confidence
+  } else if (imageEvidence && (imageEvidence.isAmbiguous || imageEvidence.predictedClass === 'uncertain' || imageEvidence.predictedClass === 'not_applicable')) {
+    roleFactor = 0.85; // Ambiguity slightly dampens weight
   }
 
   // Severity scaling (severity reflects citizen claim, not ground truth probability)
@@ -192,6 +226,7 @@ export function normalizeCitizenObservation(obs, referenceTime = new Date(), opt
     location: validLocation,
     spatialUnitId,
     reporterRef,
+    witnessIndependence,
     observedAt: new Date(obs.observedAt).toISOString(),
     temporalDecay: temporal,
     qualityScore,
@@ -247,7 +282,7 @@ export function normalizeLiveWeather(weather, referenceTime = new Date()) {
   }
 
   return {
-    evidenceId: `weather:open-meteo:${Number(weather.latitude).toFixed(2)},${Number(weather.longitude).toFixed(2)}`,
+    evidenceId: `weather:open-meteo:${Number(weather.latitude || 18.52).toFixed(2)},${Number(weather.longitude || 73.85).toFixed(2)}`,
     sourceType: 'live_weather',
     sourceRecordId: 'open-meteo-basin-telemetry',
     observationId: null,
@@ -268,19 +303,98 @@ export function normalizeLiveWeather(weather, referenceTime = new Date()) {
 }
 
 /**
- * Normalizes a NASA GPM IMERG satellite precipitation estimate.
+ * Normalizes a NASA GPM IMERG satellite precipitation estimate with temporal cutoff enforcement.
  *
  * @param {object} record Environmental measurement row
+ * @param {Date | string | number} [referenceTime=new Date()] Evaluation reference timestamp
  * @returns {object} Normalized IMERG evidence item
  */
-export function normalizeHistoricalRainfall(record) {
+export function normalizeHistoricalRainfall(record, referenceTime = new Date()) {
   if (!record) return null;
 
   const rawVal = record.value ?? record.rainRateMmHr;
   const value = typeof rawVal === 'number' ? rawVal : parseFloat(rawVal || '0');
   const measurementId = String(record.id || 'meas-1');
   const spatialUnitId = record.spatialUnitId ? String(record.spatialUnitId) : null;
+  const measuredAt =
+    record.validStart ||
+    record.valid_start ||
+    record.measuredAt ||
+    record.observedAt ||
+    record.timestamp ||
+    record.availableAt;
 
+  // Temporal validation: exclude measurements outside the active 24-hour evaluation window (AUD-02)
+  if (measuredAt) {
+    const temporal = calculateTemporalDecay(measuredAt, referenceTime, {
+      halfLifeHours: 3.0,
+      maxActiveAgeHours: 24.0
+    });
+
+    if (temporal.isStale || temporal.isFuture) {
+      return {
+        evidenceId: `imerg:${measurementId}`,
+        sourceType: 'historical_rainfall',
+        sourceRecordId: measurementId,
+        observationId: null,
+        evidenceAssessmentId: null,
+        measurementId,
+        spatialUnitId,
+        role: 'excluded',
+        reasonCode: temporal.reasonCode || 'EXCLUDED_STALE_AT_VALID_TIME',
+        rainRateMmHr: value,
+        dataOrigin: record.dataOrigin || 'historical',
+        temporalDecay: temporal,
+        contribution: 0,
+        limitations: [
+          'Historical satellite precipitation record outside active 24-hour evaluation window; excluded from active live hazard contribution.'
+        ]
+      };
+    }
+
+    // Within active window: apply half-life decay
+    let role = 'contextual';
+    let reasonCode = 'COARSE_RAIN_CONTEXT';
+    let baseContribution = 0.0;
+
+    if (value >= 15.0) {
+      role = 'supporting';
+      reasonCode = 'EXTREME_HISTORICAL_PRECIPITATION_FOOTPRINT';
+      baseContribution = 0.30;
+    } else if (value >= 7.5) {
+      role = 'supporting';
+      reasonCode = 'HEAVY_HISTORICAL_PRECIPITATION_FOOTPRINT';
+      baseContribution = 0.20;
+    } else if (value >= 2.5) {
+      role = 'contextual';
+      reasonCode = 'MODERATE_HISTORICAL_PRECIPITATION_FOOTPRINT';
+      baseContribution = 0.10;
+    }
+
+    const contribution = Number((baseContribution * temporal.weight).toFixed(4));
+
+    return {
+      evidenceId: `imerg:${measurementId}`,
+      sourceType: 'historical_rainfall',
+      sourceRecordId: measurementId,
+      observationId: null,
+      evidenceAssessmentId: null,
+      measurementId,
+      spatialUnitId,
+      role,
+      reasonCode,
+      rainRateMmHr: value,
+      dataOrigin: record.dataOrigin || 'historical',
+      temporalDecay: temporal,
+      contribution,
+      limitations: [
+        'NASA GPM IMERG satellite precipitation estimate (~10 km regional resolution).',
+        'Atmospheric precipitation pattern; does not measure micro-drainage water accumulation or localized street flooding.'
+      ]
+    };
+  }
+
+  // Fallback when timestamp is completely missing
   let role = 'contextual';
   let reasonCode = 'COARSE_RAIN_CONTEXT';
   let contribution = 0.0;

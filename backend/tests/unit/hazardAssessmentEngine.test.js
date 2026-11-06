@@ -163,7 +163,7 @@ describe('Deterministic Hazard Assessment Engine Unit Tests (hazardAssessmentEng
     assert.ok(assessment.inputManifest.rulesApplied.includes('RULE_MULTI_WITNESS_CORROBORATION'));
   });
 
-  test('Rule 3 Escalation (Corroborated / Urgent Review): Critical severity + positive ML flood image', () => {
+  test('Rule 3 Escalation (Corroborated / Urgent Review): Critical severity + 2 witnesses + positive ML flood image', () => {
     const unitData = {
       spatialUnitId: 'unit-urgent',
       cellKey: 'cell_urgent',
@@ -179,11 +179,22 @@ describe('Deterministic Hazard Assessment Engine Unit Tests (hazardAssessmentEng
           reportedSeverity: 'critical',
           independenceGroup: 'grp:w1:1000',
           contribution: 0.95
+        },
+        {
+          evidenceId: 'obs:2',
+          sourceType: 'citizen_observation',
+          observationId: '2',
+          evidenceAssessmentId: 'qc-2',
+          role: 'supporting',
+          reasonCode: 'VALID_CITIZEN_REPORT',
+          reportedSeverity: 'high',
+          independenceGroup: 'grp:w2:1000',
+          contribution: 0.85
         }
       ],
       excludedItems: [],
-      uniqueWitnesses: new Set(['w1']),
-      passedQcCount: 1,
+      uniqueWitnesses: new Set(['w1', 'w2']),
+      passedQcCount: 2,
       floodImageCount: 1,
       hasContradictingImage: false,
       maxHistoricalRainMmHr: 0,
@@ -197,6 +208,77 @@ describe('Deterministic Hazard Assessment Engine Unit Tests (hazardAssessmentEng
     assert.equal(assessment.scoreKind, 'uncalibrated_heuristic');
     assert.equal(assessment.evidenceSupportScore, 0.90);
     assert.ok(assessment.inputManifest.rulesApplied.includes('RULE_MULTI_SOURCE_CONVERGENCE_URGENT_REVIEW'));
+  });
+
+  test('AUD-05 Guardrail: Single report + ML flood image without second witness or heavy rain yields weak_support (moderate_concern, score 0.55)', () => {
+    const unitData = {
+      spatialUnitId: 'unit-single-ml',
+      cellKey: 'cell_single_ml',
+      geometry: null,
+      evidenceItems: [
+        {
+          evidenceId: 'obs:1',
+          sourceType: 'citizen_observation',
+          observationId: '1',
+          evidenceAssessmentId: 'qc-1',
+          role: 'supporting',
+          reasonCode: 'VALID_CITIZEN_REPORT',
+          reportedSeverity: 'critical',
+          contribution: 0.80
+        }
+      ],
+      excludedItems: [],
+      uniqueWitnesses: new Set(['w1']),
+      passedQcCount: 1,
+      floodImageCount: 1,
+      hasContradictingImage: false,
+      maxHistoricalRainMmHr: 0,
+      ambientLiveRainMmHr: 0
+    };
+
+    const assessment = evaluateUnitHazard(unitData, defaultContext);
+
+    assert.equal(assessment.state, 'weak_support');
+    assert.equal(assessment.assessmentCategory, 'moderate_concern');
+    assert.equal(assessment.scoreKind, 'uncalibrated_heuristic');
+    assert.equal(assessment.evidenceSupportScore, 0.55);
+    assert.ok(assessment.inputManifest.rulesApplied.includes('RULE_SINGLE_REPORT_WITH_ML_FLOOD_IMAGE'));
+    assert.ok(assessment.explanation.includes('automated positive flood image detection'));
+  });
+
+  test('Rule 3 Sensor Corroboration: Single report + heavy live rain (>= 7.5 mm/hr) yields corroborated (high_concern, score 0.75)', () => {
+    const unitData = {
+      spatialUnitId: 'unit-sensor-corroborated',
+      cellKey: 'cell_sensor_corroborated',
+      geometry: null,
+      evidenceItems: [
+        {
+          evidenceId: 'obs:1',
+          sourceType: 'citizen_observation',
+          observationId: '1',
+          evidenceAssessmentId: 'qc-1',
+          role: 'supporting',
+          reasonCode: 'VALID_CITIZEN_REPORT',
+          reportedSeverity: 'moderate',
+          contribution: 0.60
+        }
+      ],
+      excludedItems: [],
+      uniqueWitnesses: new Set(['w1']),
+      passedQcCount: 1,
+      floodImageCount: 0,
+      hasContradictingImage: false,
+      maxHistoricalRainMmHr: 0,
+      ambientLiveRainMmHr: 8.5
+    };
+
+    const assessment = evaluateUnitHazard(unitData, defaultContext);
+
+    assert.equal(assessment.state, 'corroborated');
+    assert.equal(assessment.assessmentCategory, 'high_concern');
+    assert.equal(assessment.scoreKind, 'uncalibrated_heuristic');
+    assert.equal(assessment.evidenceSupportScore, 0.75);
+    assert.ok(assessment.inputManifest.rulesApplied.includes('RULE_MULTI_WITNESS_CORROBORATION'));
   });
 
   test('Deterministic execution: Same inputs yield identical assessment output', () => {

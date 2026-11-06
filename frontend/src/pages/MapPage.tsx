@@ -4,7 +4,7 @@ import { InteractiveMap } from '../components/dashboard/InteractiveMap';
 import { apiClient } from '../api/client';
 import type { DashboardDataState } from '../hooks/useDashboardData';
 import type { ObservationRecord } from '../api/types';
-import { MapPin, Info } from 'lucide-react';
+import { MapPin, Info, AlertTriangle } from 'lucide-react';
 
 export const MapPage: React.FC<DashboardDataState> = ({
   boundaryGeoJson,
@@ -30,6 +30,7 @@ export const MapPage: React.FC<DashboardDataState> = ({
   togglePlay,
   observations: propObservations,
   hazardAssessmentsGeoJson,
+  hazardError,
   focusedLocation,
   openReportModal
 }) => {
@@ -88,6 +89,30 @@ export const MapPage: React.FC<DashboardDataState> = ({
           </span>
         </div>
       </div>
+
+      {/* Hazard layer warning banner (AUD-08) */}
+      {hazardError && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            backgroundColor: 'rgba(245, 158, 11, 0.12)',
+            border: '1px solid #F59E0B',
+            borderRadius: '8px',
+            padding: '0.65rem 1rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.6rem',
+            fontSize: '0.8rem',
+            color: '#F59E0B'
+          }}
+        >
+          <AlertTriangle size={16} color="#F59E0B" style={{ flexShrink: 0 }} />
+          <span>
+            <strong>Hazard Layer Unavailable:</strong> Unsafe-area assessment layer is currently unavailable. Base map and community reports remain active.
+          </span>
+        </div>
+      )}
 
       {/* Primary Dominant Map Canvas occupying majority of viewport */}
       <div style={{ width: '100%' }}>

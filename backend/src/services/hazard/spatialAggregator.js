@@ -52,11 +52,40 @@ export function aggregateEvidenceBySpatialUnit(normalizedEvidence = [], spatialU
     });
   }
 
-  // 2. Bin evidence items and assign independence groups
+  // 2. Identify regional / basin-wide environmental telemetry (without specific spatial unit assignment)
+  let regionalAmbientLiveRain = 0;
+  let regionalMaxHistoricalRain = 0;
+  const regionalEnvironmentalItems = [];
+
+  for (const item of normalizedEvidence) {
+    if (item.role === 'excluded') continue;
+
+    const isUnassigned = !item.spatialUnitId || item.spatialUnitId === 'unassigned';
+    if (isUnassigned && item.sourceType === 'live_weather') {
+      const livePrecip = item.precipitationMm ?? item.precipitationRateMmHr ?? 0;
+      if (livePrecip > regionalAmbientLiveRain) {
+        regionalAmbientLiveRain = livePrecip;
+      }
+      regionalEnvironmentalItems.push(item);
+    } else if (isUnassigned && item.sourceType === 'historical_rainfall') {
+      const rain = item.rainRateMmHr ?? item.value ?? 0;
+      if (rain > regionalMaxHistoricalRain) {
+        regionalMaxHistoricalRain = rain;
+      }
+      regionalEnvironmentalItems.push(item);
+    }
+  }
+
+  // 3. Bin evidence items and assign independence groups
   const seenReporterBuckets = new Map(); // key: `${spatialUnitId}:${reporterRef}:${bucket}` -> first evidenceId
 
   for (const item of normalizedEvidence) {
     const unitId = item.spatialUnitId ? String(item.spatialUnitId) : 'unassigned';
+
+    // If unit is unassigned and is regional environmental telemetry, it was already collected
+    if (unitId === 'unassigned' && (item.sourceType === 'live_weather' || item.sourceType === 'historical_rainfall')) {
+      continue;
+    }
 
     if (!unitMap.has(unitId)) {
       unitMap.set(unitId, {
@@ -82,7 +111,7 @@ export function aggregateEvidenceBySpatialUnit(normalizedEvidence = [], spatialU
       continue;
     }
 
-    // Citizen Observation Deduplication check
+    // Citizen Observation Deduplication check (AUD-09)
     if (item.sourceType === 'citizen_observation') {
       const bucket = get30MinuteBucket(item.observedAt);
       const dedupKey = `${unitId}:${item.reporterRef}:${bucket}`;
@@ -121,13 +150,19 @@ export function aggregateEvidenceBySpatialUnit(normalizedEvidence = [], spatialU
 
       if (
         item.imageEvidence &&
-        (item.imageEvidence.predictedClass === 'flooded' || item.imageEvidence.predictedClass === 'flood') &&
+        (item.imageEvidence.predictedClass === 'flood' ||
+          item.imageEvidence.predictedClass === 'flooded' ||
+          item.imageEvidence.predictedClass === 'water_accumulation') &&
         !item.imageEvidence.isAmbiguous
       ) {
         unitData.floodImageCount += 1;
       }
 
-      if (item.imageEvidence && item.imageEvidence.predictedClass === 'non_flooded' && !item.imageEvidence.isAmbiguous) {
+      if (
+        item.imageEvidence &&
+        (item.imageEvidence.predictedClass === 'no_flood' || item.imageEvidence.predictedClass === 'non_flooded') &&
+        !item.imageEvidence.isAmbiguous
+      ) {
         unitData.hasContradictingImage = true;
       }
     } else if (item.sourceType === 'historical_rainfall') {
@@ -144,6 +179,35 @@ export function aggregateEvidenceBySpatialUnit(normalizedEvidence = [], spatialU
       }
     } else {
       unitData.evidenceItems.push(item);
+    }
+  }
+
+  // 4. Associate regional basin environmental context with all study area units (AUD-03)
+  for (const unit of spatialUnits) {
+    const unitId = String(unit.id);
+    const unitData = unitMap.get(unitId);
+    if (!unitData) continue;
+
+    if (regionalAmbientLiveRain > unitData.ambientLiveRainMmHr) {
+      unitData.ambientLiveRainMmHr = regionalAmbientLiveRain;
+    }
+    if (regionalMaxHistoricalRain > unitData.maxHistoricalRainMmHr) {
+      unitData.maxHistoricalRainMmHr = regionalMaxHistoricalRain;
+    }
+
+    for (const regItem of regionalEnvironmentalItems) {
+      const alreadyAttached = unitData.evidenceItems.some((e) => e.evidenceId === regItem.evidenceId);
+      if (!alreadyAttached) {
+        unitData.evidenceItems.push({
+          ...regItem,
+          spatialUnitId: unitId,
+          role: 'contextual',
+          limitations: [
+            ...regItem.limitations,
+            'Regional basin telemetry; not downscaled to 500m cell resolution.'
+          ]
+        });
+      }
     }
   }
 

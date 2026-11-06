@@ -1,3 +1,4 @@
+import { MapPage } from '../pages/MapPage';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { InteractiveMap } from '../components/dashboard/InteractiveMap';
@@ -151,7 +152,7 @@ describe('Milestone 4 — Unsafe Area Assessment Map Layer & API Client', () => 
     // Legend elements
     expect(screen.getByText('Unsafe Area Assessment (500m):')).toBeInTheDocument();
     expect(screen.getByText('Insufficient Evidence')).toBeInTheDocument();
-    expect(screen.getByText('Low')).toBeInTheDocument();
+    expect(screen.getByText(/No Active Hazard Signal Detected/i)).toBeInTheDocument();
     expect(screen.getByText('Moderate')).toBeInTheDocument();
     expect(screen.getByText('High')).toBeInTheDocument();
     expect(screen.getByText('Urgent Review')).toBeInTheDocument();
@@ -217,5 +218,41 @@ describe('Milestone 4 — Unsafe Area Assessment Map Layer & API Client', () => 
     expect(calledUrl).toContain('/hazards/assessments');
     expect(calledUrl).toContain('format=geojson');
     expect(res.type).toBe('FeatureCollection');
+  });
+  it('renders accessible warning notice in MapPage when hazard layer encounters an error (AUD-08)', () => {
+    const defaultState: any = {
+      boundaryGeoJson: null,
+      spatialUnitsGeoJson: null,
+      rainfallRecords: [],
+      rainfallMeta: null,
+      rainfallGeoJson: null,
+      loading: false,
+      rainfallLoading: false,
+      refresh: vi.fn(),
+      selectedOrigin: 'historical',
+      selectedDate: '2024-07-25',
+      selectedSlotIndex: 0,
+      selectedIntervalLabelUtc: '00:00 – 00:29 UTC',
+      selectedIntervalLabelIst: '05:30 – 05:59 IST',
+      isPlaying: false,
+      studyAreaError: null,
+      setSelectedOrigin: vi.fn(),
+      setSelectedDate: vi.fn(),
+      setSelectedSlotIndex: vi.fn(),
+      nextSlot: vi.fn(),
+      prevSlot: vi.fn(),
+      togglePlay: vi.fn(),
+      observations: [],
+      hazardAssessmentsGeoJson: null,
+      hazardError: 'Database connection offline',
+      focusedLocation: null,
+      openReportModal: vi.fn()
+    };
+
+    render(<MapPage {...defaultState} />);
+
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.getByText(/Unsafe-area assessment layer is currently unavailable/i)).toBeInTheDocument();
+    expect(screen.getByText(/Base map and community reports remain active/i)).toBeInTheDocument();
   });
 });

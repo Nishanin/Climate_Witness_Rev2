@@ -22,6 +22,10 @@ export class HazardAssessmentService {
   constructor(options = {}) {
     this.cacheTtlMs = options.cacheTtlMs || 30 * 1000; // 30s cache
     this.cache = new Map();
+    this.studyAreaRepo = options.studyAreaRepository || studyAreaRepository;
+    this.observationRepo = options.observationRepository || observationRepository;
+    this.environmentalRepo = options.environmentalRepository || environmentalRepository;
+    this.weatherSvc = options.weatherService || weatherService;
   }
 
   /**
@@ -35,6 +39,8 @@ export class HazardAssessmentService {
    * @param {string} [options.asOf] Cutoff timestamp
    * @param {string} [options.format='json'] 'json' or 'geojson'
    * @param {boolean} [options.activeOnly=false] Only return units with active concern
+   * @param {Array<object>} [options.spatialUnits] Optional injected spatial units for unit tests
+   * @param {number} [options.totalUnits] Optional count of injected spatial units
    * @returns {Promise<object>}
    */
   async getStudyAreaAssessments(studyAreaId, options = {}) {
@@ -48,68 +54,61 @@ export class HazardAssessmentService {
     } = options;
 
     const referenceTime = asOf ? new Date(asOf) : new Date();
+    const windowStart = new Date(referenceTime.getTime() - 24 * 60 * 60 * 1000);
 
-    // 1. Fetch Spatial Units for the study area (with graceful offline fallback)
+    // 1. Fetch Spatial Units for the study area (fail-closed if database is unavailable)
     let spatialUnits = [];
     let totalUnits = 0;
-    try {
-      spatialUnits = await studyAreaRepository.findSpatialUnits(String(studyAreaId), {
-        limit,
-        offset,
-        bbox
-      });
-      totalUnits = await studyAreaRepository.countSpatialUnits(String(studyAreaId), { bbox });
-    } catch {
-      // Graceful fallback when database is disconnected in test environments
-      spatialUnits = [
-        {
-          id: '1',
-          cellKey: 'cell_pune_core',
-          studyAreaId: String(studyAreaId),
-          geometry: {
-            type: 'Polygon',
-            coordinates: [
-              [
-                [73.850, 18.515],
-                [73.860, 18.515],
-                [73.860, 18.525],
-                [73.850, 18.525],
-                [73.850, 18.515]
-              ]
-            ]
-          }
-        }
-      ];
-      totalUnits = spatialUnits.length;
+
+    if (Array.isArray(options.spatialUnits)) {
+      spatialUnits = options.spatialUnits;
+      totalUnits = typeof options.totalUnits === 'number' ? options.totalUnits : spatialUnits.length;
+    } else {
+      try {
+        spatialUnits = await this.studyAreaRepo.findSpatialUnits(String(studyAreaId), {
+          limit,
+          offset,
+          bbox
+        });
+        totalUnits = await this.studyAreaRepo.countSpatialUnits(String(studyAreaId), { bbox });
+      } catch (err) {
+        if (err instanceof AppError) throw err;
+        throw new AppError(
+          'DATABASE_UNAVAILABLE',
+          `Spatial unit service unavailable for study area ${studyAreaId}: ${err.message}`,
+          503
+        );
+      }
     }
 
-    // 2. Fetch Observations (non-blocking / safe fallback)
+    // 2. Fetch Observations (non-blocking fallback to empty if offline)
     let rawObservations = [];
     try {
-      rawObservations = await observationRepository.findObservations({
+      rawObservations = await this.observationRepo.findObservations({
         studyAreaId: String(studyAreaId),
         bbox,
+        from: windowStart.toISOString(),
         to: referenceTime.toISOString(),
         limit: 500
       });
     } catch {
-      // If DB is offline in unit tests, graceful fallback to empty observations
       rawObservations = [];
     }
 
-    // 3. Fetch Live Weather for Pune core basin (non-blocking fallback)
+    // 3. Fetch Live Weather for Pune core basin using { lat, lon } object signature
     let liveWeather = null;
     try {
-      liveWeather = await weatherService.getCurrentWeather(18.5204, 73.8567);
+      liveWeather = await this.weatherSvc.getCurrentWeather({ lat: 18.5204, lon: 73.8567 });
     } catch {
       liveWeather = null;
     }
 
-    // 4. Fetch Historical IMERG rainfall (non-blocking fallback)
+    // 4. Fetch Historical IMERG rainfall strictly bounded to active 24h evaluation window
     let historicalRainfall = [];
     try {
-      historicalRainfall = await environmentalRepository.findMeasurements({
+      historicalRainfall = await this.environmentalRepo.findMeasurements({
         bbox,
+        from: windowStart.toISOString(),
         to: referenceTime.toISOString(),
         limit: 200
       });
@@ -131,11 +130,11 @@ export class HazardAssessmentService {
     }
 
     for (const rain of historicalRainfall) {
-      const normRain = normalizeHistoricalRainfall(rain);
+      const normRain = normalizeHistoricalRainfall(rain, referenceTime);
       if (normRain) normalizedEvidence.push(normRain);
     }
 
-    // 6. Aggregate by 500m Spatial Units
+    // 6. Aggregate by 500m Spatial Units (associates ambient weather/IMERG across study area)
     const aggregatedUnits = aggregateEvidenceBySpatialUnit(normalizedEvidence, spatialUnits);
 
     // 7. Run Deterministic Assessment Engine for each unit
@@ -148,6 +147,7 @@ export class HazardAssessmentService {
       const assessment = evaluateUnitHazard(unitData, {
         studyAreaId: String(studyAreaId),
         validAt: referenceTime,
+        windowStart,
         evidenceCutoffAt: referenceTime
       });
 

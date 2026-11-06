@@ -13,6 +13,7 @@
  *   - Strictly outputs uncalibrated heuristic scores, NEVER calibrated flood probabilities
  *   - Explicitly adheres to database check constraints in database/001_core_revised.sql
  *   - Zero reports NEVER equals absolute safety (categorized as insufficient_evidence)
+ *   - Single citizen reports with ML image classification require multi-witness or sensor corroboration
  */
 
 import crypto from 'node:crypto';
@@ -108,33 +109,36 @@ export function evaluateUnitHazard(unitData, context = {}) {
     appliedRules.push('RULE_LIGHT_AMBIENT_RAIN_NO_GROUND_REPORTS');
     primaryExplanation =
       `Light ambient precipitation recorded (${ambientLiveRainMmHr > 0 ? `${ambientLiveRainMmHr} mm/hr live` : `${maxHistoricalRainMmHr} mm/hr historical`}) ` +
-      'without any citizen ground reports. Low probability of significant roadway flooding.';
+      'without any citizen ground reports. Low probability of significant roadway flooding; not certified safe from unmonitored hazards.';
   }
   // -------------------------------------------------------------------------
   // RULE 3: CORROBORATED EVIDENCE (High Concern or Urgent Review)
-  // Multi-source convergence: 2+ independent witnesses, OR report + heavy rain, OR report + ML flood image
+  // Multi-source convergence: 2+ independent witnesses, OR report + heavy rain (>= 7.5 mm/hr) / extreme satellite rain (>= 15.0 mm/hr)
+  // Single citizen report + single ML image CANNOT independently corroborate without multi-witness or physical rain evidence (AUD-05)
   // -------------------------------------------------------------------------
   else if (
     (numWitnesses >= 2 && passedQcCount >= 1) ||
-    (activeObservations.length >= 1 && passedQcCount >= 1 && (ambientLiveRainMmHr >= 5.0 || maxHistoricalRainMmHr >= 15.0)) ||
-    (activeObservations.length >= 1 && floodImageCount >= 1 && !hasContradictingImage)
+    (activeObservations.length >= 1 && passedQcCount >= 1 && (ambientLiveRainMmHr >= 7.5 || maxHistoricalRainMmHr >= 15.0))
   ) {
     state = 'corroborated';
     scoreKind = 'uncalibrated_heuristic';
 
     // Check for critical escalation (urgent review)
     const hasCriticalSeverity = activeObservations.some((o) => o.reportedSeverity === 'critical' || o.reportedSeverity === 'high');
-    const isTorrential = ambientLiveRainMmHr >= 15.0 || floodImageCount >= 2;
+    const isTorrential = ambientLiveRainMmHr >= 15.0;
 
-    if (hasCriticalSeverity && (floodImageCount >= 1 || numWitnesses >= 2 || isTorrential)) {
+    if (
+      hasCriticalSeverity &&
+      ((numWitnesses >= 2 && floodImageCount >= 1) || (numWitnesses >= 2 && isTorrential) || (isTorrential && passedQcCount >= 1))
+    ) {
       assessmentCategory = 'urgent_review';
       evidenceSupportScore = 0.90;
       appliedRules.push('RULE_MULTI_SOURCE_CONVERGENCE_URGENT_REVIEW');
       primaryExplanation =
         `Urgent Review: Multi-source evidence convergence in 500m unit. ` +
         `${numWitnesses} independent witness(es) reported severe flooding` +
-        `${floodImageCount > 0 ? `, verified by ${floodImageCount} positive flood image classification(s)` : ''}` +
-        `${ambientLiveRainMmHr >= 5.0 ? `, with ${ambientLiveRainMmHr} mm/hr concurrent rainfall` : ''}.`;
+        `${floodImageCount > 0 ? `, supported by ${floodImageCount} positive flood image classification(s)` : ''}` +
+        `${ambientLiveRainMmHr >= 7.5 ? `, with ${ambientLiveRainMmHr} mm/hr concurrent rainfall` : ''}.`;
     } else {
       assessmentCategory = 'high_concern';
       evidenceSupportScore = 0.75;
@@ -148,7 +152,7 @@ export function evaluateUnitHazard(unitData, context = {}) {
   }
   // -------------------------------------------------------------------------
   // RULE 4: WEAK SUPPORT (Moderate Concern)
-  // Single uncorroborated report, or reports needing review, or heavy rain alone
+  // Single uncorroborated report, or reports needing review, or single report + ML image, or heavy rain alone
   // -------------------------------------------------------------------------
   else {
     state = 'weak_support';
@@ -156,12 +160,23 @@ export function evaluateUnitHazard(unitData, context = {}) {
     scoreKind = 'uncalibrated_heuristic';
 
     if (activeObservations.length >= 1) {
-      evidenceSupportScore = passedQcCount >= 1 ? 0.45 : 0.30;
-      appliedRules.push(passedQcCount >= 1 ? 'RULE_SINGLE_UNCORROBORATED_REPORT' : 'RULE_REPORT_NEEDS_QC_REVIEW');
-      primaryExplanation =
-        passedQcCount >= 1
-          ? 'Moderate Concern: Single ground observation passed format validation. Awaiting secondary independent witness or sensor corroboration.'
-          : 'Moderate Concern: Ground observation flagged as needing manual review by structural validation engine. Uncorroborated signal.';
+      if (floodImageCount >= 1 && !hasContradictingImage) {
+        evidenceSupportScore = 0.55;
+        appliedRules.push('RULE_SINGLE_REPORT_WITH_ML_FLOOD_IMAGE');
+        primaryExplanation =
+          'Moderate Concern: Single ground observation accompanied by automated positive flood image detection. ' +
+          'Visual detection provides elevated confidence, but corroboration requires an independent witness or sensor confirmation.';
+      } else if (passedQcCount >= 1) {
+        evidenceSupportScore = 0.45;
+        appliedRules.push('RULE_SINGLE_UNCORROBORATED_REPORT');
+        primaryExplanation =
+          'Moderate Concern: Single ground observation passed format validation. Awaiting secondary independent witness or sensor corroboration.';
+      } else {
+        evidenceSupportScore = 0.30;
+        appliedRules.push('RULE_REPORT_NEEDS_QC_REVIEW');
+        primaryExplanation =
+          'Moderate Concern: Ground observation flagged as needing manual review by structural validation engine. Uncorroborated signal.';
+      }
     } else {
       evidenceSupportScore = 0.35;
       appliedRules.push('RULE_HEAVY_RAIN_WITHOUT_GROUND_EVIDENCE');

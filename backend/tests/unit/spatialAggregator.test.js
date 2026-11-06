@@ -152,5 +152,47 @@ describe('Spatial Aggregator & Deduplication Unit Tests (spatialAggregator.js)',
       assert.equal(u1.maxHistoricalRainMmHr, 12.0);
       assert.equal(u1.evidenceItems.length, 2);
     });
+    test('AUD-03 Guardrail: Regional ambient weather and satellite rain without spatialUnitId propagate to all units as contextual evidence', () => {
+      const evidence = [
+        {
+          evidenceId: 'weather:open-meteo:basin',
+          sourceType: 'live_weather',
+          spatialUnitId: null, // Regional basin telemetry
+          precipitationMm: 11.2,
+          role: 'supporting',
+          contribution: 0.25,
+          limitations: ['Regional basin telemetry']
+        },
+        {
+          evidenceId: 'imerg:basin-footprint',
+          sourceType: 'historical_rainfall',
+          spatialUnitId: null, // Regional satellite footprint
+          rainRateMmHr: 18.0,
+          role: 'supporting',
+          contribution: 0.30,
+          limitations: ['Regional satellite footprint']
+        }
+      ];
+
+      const spatialUnits = [
+        { id: 'unit-1', cellKey: 'cell_01' },
+        { id: 'unit-2', cellKey: 'cell_02' }
+      ];
+
+      const aggMap = aggregateEvidenceBySpatialUnit(evidence, spatialUnits);
+
+      const u1 = aggMap.get('unit-1');
+      const u2 = aggMap.get('unit-2');
+
+      assert.equal(u1.ambientLiveRainMmHr, 11.2);
+      assert.equal(u1.maxHistoricalRainMmHr, 18.0);
+      assert.ok(u1.evidenceItems.some((e) => e.evidenceId === 'weather:open-meteo:basin'));
+      assert.ok(u1.evidenceItems.some((e) => e.evidenceId === 'imerg:basin-footprint'));
+
+      assert.equal(u2.ambientLiveRainMmHr, 11.2);
+      assert.equal(u2.maxHistoricalRainMmHr, 18.0);
+      assert.ok(u2.evidenceItems.some((e) => e.evidenceId === 'weather:open-meteo:basin'));
+      assert.ok(u2.evidenceItems.some((e) => e.evidenceId === 'imerg:basin-footprint'));
+    });
   });
 });
