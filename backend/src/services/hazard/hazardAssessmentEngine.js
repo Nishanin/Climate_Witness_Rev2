@@ -13,7 +13,8 @@
  *   - Strictly outputs uncalibrated heuristic scores, NEVER calibrated flood probabilities
  *   - Explicitly adheres to database check constraints in database/001_core_revised.sql
  *   - Zero reports NEVER equals absolute safety (categorized as insufficient_evidence)
- *   - Single citizen reports with ML image classification require multi-witness or sensor corroboration
+ *   - Multi-source corroboration strictly requires >= 2 independent verified witnesses
+ *   - Regional atmospheric rainfall and ML image classifications cannot independently corroborate a single report
  *   - Anonymous reports with unverified independence cannot satisfy multi-witness corroboration
  */
 
@@ -126,14 +127,13 @@ export function evaluateUnitHazard(unitData, context = {}) {
   }
   // -------------------------------------------------------------------------
   // RULE 3: CORROBORATED EVIDENCE (High Concern or Urgent Review)
-  // Multi-source convergence: 2+ independent verified witnesses, OR report + heavy rain (>= 7.5 mm/hr) / extreme satellite rain (>= 15.0 mm/hr)
-  // Single citizen report + single ML image CANNOT independently corroborate without multi-witness or physical rain evidence (AUD-05)
-  // Anonymous reports with unverified independence CANNOT satisfy multi-witness corroboration without physical sensor evidence.
+  // Multi-source convergence strictly requires at least 2 independent verified witnesses
+  // whose reports passed structural QC.
+  // Regional atmospheric rainfall telemetry and automated ML image classifications
+  // CANNOT independently corroborate a single citizen report, as coarse meteorological
+  // context is not independent, location-relevant physical confirmation of street-level flooding.
   // -------------------------------------------------------------------------
-  else if (
-    (numVerifiedWitnesses >= 2 && passedQcCount >= 1) ||
-    (activeObservations.length >= 1 && passedQcCount >= 1 && (ambientLiveRainMmHr >= 7.5 || maxHistoricalRainMmHr >= 15.0))
-  ) {
+  else if (numVerifiedWitnesses >= 2 && passedQcCount >= 1) {
     state = 'corroborated';
     scoreKind = 'uncalibrated_heuristic';
 
@@ -141,16 +141,13 @@ export function evaluateUnitHazard(unitData, context = {}) {
     const hasCriticalSeverity = activeObservations.some((o) => o.reportedSeverity === 'critical' || o.reportedSeverity === 'high');
     const isTorrential = ambientLiveRainMmHr >= 15.0;
 
-    if (
-      hasCriticalSeverity &&
-      ((numVerifiedWitnesses >= 2 && floodImageCount >= 1) || (numVerifiedWitnesses >= 2 && isTorrential) || (isTorrential && passedQcCount >= 1))
-    ) {
+    if (hasCriticalSeverity && (floodImageCount >= 1 || isTorrential)) {
       assessmentCategory = 'urgent_review';
       evidenceSupportScore = 0.90;
       appliedRules.push('RULE_MULTI_SOURCE_CONVERGENCE_URGENT_REVIEW');
       primaryExplanation =
         `Urgent Review: Multi-source evidence convergence in 500m unit. ` +
-        `${numVerifiedWitnesses >= 2 ? numVerifiedWitnesses : numWitnesses} independent verified witness(es) reported severe flooding` +
+        `${numVerifiedWitnesses} independent verified witness(es) reported severe flooding` +
         `${floodImageCount > 0 ? `, supported by ${floodImageCount} positive flood image classification(s)` : ''}` +
         `${ambientLiveRainMmHr >= 7.5 ? `, with ${ambientLiveRainMmHr} mm/hr concurrent rainfall` : ''}.`;
     } else {
@@ -159,15 +156,20 @@ export function evaluateUnitHazard(unitData, context = {}) {
       appliedRules.push('RULE_MULTI_WITNESS_CORROBORATION');
       primaryExplanation =
         `High Concern: Corroborated hazard indications. ` +
-        `${numVerifiedWitnesses >= 2 ? numVerifiedWitnesses : numWitnesses} independent citizen report(s) passed structural QC` +
+        `${numVerifiedWitnesses} independent verified citizen report(s) passed structural QC` +
         `${floodImageCount > 0 ? ` with ${floodImageCount} visual flood detection(s)` : ''}` +
         `${ambientLiveRainMmHr > 0 ? ` and ${ambientLiveRainMmHr} mm/hr live precipitation` : ''}.`;
     }
   }
   // -------------------------------------------------------------------------
   // RULE 4: WEAK SUPPORT (Moderate Concern)
-  // Single uncorroborated report, or reports needing review, or single report + ML image, or heavy rain alone,
-  // or multiple anonymous reports with unverified witness independence.
+  // Evaluated when evidence is insufficient for corroboration:
+  // - Single report with concurrent regional rain (rain indicates potential, not confirmed flooding)
+  // - Single report with ML flood image (ML cannot act as independent witness)
+  // - Multiple anonymous reports with unverified independence
+  // - Single uncorroborated report passed QC
+  // - Single report needing QC review
+  // - Regional heavy rain alone without ground observations
   // -------------------------------------------------------------------------
   else {
     state = 'weak_support';
@@ -175,18 +177,32 @@ export function evaluateUnitHazard(unitData, context = {}) {
     scoreKind = 'uncalibrated_heuristic';
 
     if (activeObservations.length >= 1) {
-      if (floodImageCount >= 1 && !hasContradictingImage) {
+      const hasSignificantRain = ambientLiveRainMmHr >= 7.5 || maxHistoricalRainMmHr >= 15.0;
+
+      if (hasSignificantRain && floodImageCount >= 1 && !hasContradictingImage) {
+        evidenceSupportScore = 0.60;
+        appliedRules.push('RULE_SINGLE_REPORT_WITH_RAIN_AND_IMAGE');
+        primaryExplanation =
+          'Moderate Concern: Single ground observation coincides with regional rainfall and positive ML flood image detection. ' +
+          'Regional rain indicates flood potential and ML provides visual support, but neither constitutes independent physical confirmation of street-level flooding. Awaiting secondary independent ground witness.';
+      } else if (hasSignificantRain) {
+        evidenceSupportScore = 0.55;
+        appliedRules.push('RULE_SINGLE_REPORT_WITH_REGIONAL_RAIN');
+        primaryExplanation =
+          `Moderate Concern: Single ground observation coincides with significant regional atmospheric precipitation (${ambientLiveRainMmHr || maxHistoricalRainMmHr} mm/hr). ` +
+          'Regional rain indicates potential runoff but does NOT provide independent confirmation of localized street flooding. Awaiting secondary independent ground witness.';
+      } else if (floodImageCount >= 1 && !hasContradictingImage) {
         evidenceSupportScore = 0.55;
         appliedRules.push('RULE_SINGLE_REPORT_WITH_ML_FLOOD_IMAGE');
         primaryExplanation =
           'Moderate Concern: Ground observation accompanied by automated positive flood image detection. ' +
-          'Visual detection provides elevated confidence, but corroboration requires an independent verified witness or sensor confirmation.';
+          'Visual detection provides elevated confidence, but automated classification cannot act as an independent witness. Corroboration requires an independent verified witness.';
       } else if (numWitnesses >= 2 && numVerifiedWitnesses < 2) {
         evidenceSupportScore = 0.45;
         appliedRules.push('RULE_UNVERIFIED_ANONYMOUS_REPORTS');
         primaryExplanation =
           'Moderate Concern: Multiple citizen observations recorded, but witness independence cannot be verified (anonymous submissions). ' +
-          'Awaiting verified witness or physical sensor corroboration.';
+          'Awaiting verified witness corroboration.';
       } else if (passedQcCount >= 1) {
         evidenceSupportScore = 0.45;
         appliedRules.push('RULE_SINGLE_UNCORROBORATED_REPORT');
@@ -271,8 +287,9 @@ export function evaluateUnitHazard(unitData, context = {}) {
 
   const limitations = [
     'Assessment scores are uncalibrated deterministic heuristics, NOT scientifically validated flood probabilities.',
-    'Atmospheric rainfall reflects coarse regional satellite/station telemetry and does NOT measure localized street gutter depths.',
-    'Citizen reports are witness evidence and do not constitute independent ground truth until sensor- or multi-witness-corroborated.',
+    'Rainfall thresholds (7.5 mm/hr, 15.0 mm/hr) are provisional engineering heuristics, NOT scientifically validated or locally calibrated flood thresholds.',
+    'Atmospheric rainfall reflects coarse regional satellite/station telemetry and does NOT measure localized street gutter depths or confirm surface ponding.',
+    'Citizen reports are witness evidence and do not constitute independent ground truth until verified-multi-witness corroborated.',
     'Absence of citizen observations must never be interpreted as certified safety from flood hazard.'
   ];
 

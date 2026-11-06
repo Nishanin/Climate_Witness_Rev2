@@ -379,5 +379,26 @@ describe('Evidence Normalizer Unit Tests (evidenceNormalizer.js)', () => {
       }, baseReference);
       assert.equal(obsUncertain.imageEvidence.isAmbiguous, true);
     });
+
+    test('observation with multiple attached photos produces single evidence item referencing primary photo', () => {
+      const obs = {
+        id: 'obs-multi-photo',
+        latitude: 18.5204,
+        longitude: 73.8567,
+        reporterRef: 'witness-multi',
+        observedAt: new Date('2026-11-06T11:45:00.000Z'),
+        images: [
+          { id: 'img-1', predicted_class: 'flood', confidence: 0.95, entropy: 0.10 },
+          { id: 'img-2', predicted_class: 'flood', confidence: 0.92, entropy: 0.12 },
+          { id: 'img-3', predicted_class: 'water_accumulation', confidence: 0.88, entropy: 0.20 }
+        ]
+      };
+
+      const normalized = normalizeCitizenObservation(obs, baseReference);
+      assert.equal(normalized.evidenceId, 'obs:obs-multi-photo');
+      assert.equal(normalized.reporterRef, 'witness-multi');
+      assert.equal(normalized.imageEvidence.imageId, 'img-1');
+      assert.equal(normalized.imageEvidence.predictedClass, 'flood');
+    });
   });
 });

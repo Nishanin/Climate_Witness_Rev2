@@ -43,14 +43,19 @@ Coarse atmospheric measurements—Open-Meteo regional point telemetry and NASA G
 - **No False Downscaling:** The engine makes zero mathematical claim of downscaling $10\text{ km}$ satellite pixels or point meteorological data to 500m street resolution.
 - **Contextual Inability to Confirm Inundation:** Atmospheric precipitation indicates meteorological flood *potential*, not street-level ponding, gutter surcharge, or microtopographic water accumulation. Consequently, atmospheric rainfall alone CANNOT independently confirm flooding or escalate a cell to `corroborated` state.
 
-### 2.6. Scientific Provenance of Rainfall Thresholds
-- **$7.5\text{ mm/hr}$ Threshold (Heavy Rain):** Derived directly from the official India Meteorological Department (IMD) rainfall classification standard for *Heavy Rain* ($64.5\text{ mm} \dots 115.5\text{ mm}$ over 24 hours, or sustained instantaneous rates $\ge 7.5\text{ mm/hr}$). In urban catchments with high impermeable surface fractions like Pune (PMC), local roadside stormwater drains (typically engineered for 5–10 mm/hr) begin surcharging at this intensity.
-- **$15.0\text{ mm/hr}$ Threshold (Torrential / Satellite Cloudburst):** Derived from NASA GPM IMERG spatial aggregation physics. Because satellite passive-microwave/infrared sensors integrate precipitation over a $\sim 10\text{ km} \times 10\text{ km}$ ($100\text{ km}^2$) pixel footprint, an area-average of $15.0\text{ mm/hr}$ corresponds to localized convective cells within the pixel exceeding $30-50+\text{ mm/hr}$ peak cloudburst intensities (characteristic of the catastrophic 25 July 2024 Pune flash flood).
+### 2.6. Provisional Engineering Heuristics for Atmospheric Rain Thresholds
+The atmospheric precipitation screening values ($7.5\text{ mm/hr}$ and $15.0\text{ mm/hr}$) are **provisional engineering heuristics** implemented as operational software screening parameters:
+- **Retraction of False Mathematical Derivation:** An earlier draft incorrectly claimed $7.5\text{ mm/hr}$ was mathematically derived from the IMD 24-hour Heavy Rain category ($64.5\text{ mm} \dots 115.5\text{ mm}$). That claim has been retracted; dividing $64.5\text{ mm}$ across 24 hours yields $\sim 2.69\text{ mm/hr}$, which does not equal $7.5\text{ mm/hr}$.
+- **Uncalibrated Heuristics:** These thresholds have not been calibrated against local Pune hydraulic stream gauges or calibrated hydrodynamic overland-flow models. They are provisional software thresholds:
+  - $7.5\text{ mm/hr}$: Provisional engineering trigger for notable atmospheric precipitation.
+  - $15.0\text{ mm/hr}$: Provisional engineering trigger for high-intensity atmospheric precipitation.
+- **Epistemic Limitation:** Regional atmospheric rainfall indicates meteorological potential, not localized street gutter surcharge or microtopographic water accumulation. Consequently, atmospheric rain cannot independently corroborate citizen reports or confirm localized inundation.
 
 ### 2.7. Witness Independence & Anti-Collusion Guardrails (AUD-05, AUD-09)
 - **Photo-to-Witness Cardinality:** Spatial aggregation bins evidence by reporter identity. Multiple photographs attached to a single report or submitted by the same reporter are grouped together; they count as a single witness submission.
-- **Anonymous Report Independence:** Anonymous citizen submissions without authenticated credentials receive distinct IDs (`anon_obs_${id}`) to prevent duplicate collision. However, anonymous submissions have *unverified independence*. Multiple anonymous reports from unverified reporters CANNOT satisfy the multi-witness corroboration requirement alone. If a cell contains $\ge 2$ anonymous reports without verified/identified witnesses and without concurrent physical sensor evidence ($\ge 7.5\text{ mm/hr}$ live rain or $\ge 15.0\text{ mm/hr}$ satellite rain), it remains in Rule 4 (`weak_support` / `moderate_concern`, score `0.45`, `RULE_UNVERIFIED_ANONYMOUS_REPORTS`).
-- **ML Confidence & Shannon Entropy Semantics:** The computer vision model (Model V2) classifies images into standardized classes (`flood`, `no_flood`, `water_accumulation`, `uncertain`). Image classifications are evaluated with strict entropy gates: predictions with Shannon entropy $> 0.40$ or confidence $< 0.65$ are flagged as `isAmbiguous: true` and cannot contradict citizen reports or trigger positive corroboration. A single report accompanied by a high-confidence ML flood image yields elevated support (`0.55`), but strictly requires secondary witness or physical sensor corroboration to reach `corroborated` status.
+- **Corroboration Strictness:** A single citizen report coinciding with regional rainfall or accompanied by an ML image classification CANNOT be labeled `corroborated`. Multi-source corroboration strictly requires at least $\ge 2$ independent verified witnesses whose reports passed structural QC.
+- **Anonymous Report Independence:** Anonymous citizen submissions without authenticated credentials receive distinct IDs (`anon_obs_${id}`) to prevent duplicate collision. However, anonymous submissions have *unverified independence*. Multiple anonymous reports from unverified reporters CANNOT satisfy the multi-witness corroboration requirement alone. If a cell contains $\ge 2$ anonymous reports without verified/identified witnesses, it remains in Rule 4 (`weak_support` / `moderate_concern`, score `0.45`, `RULE_UNVERIFIED_ANONYMOUS_REPORTS`).
+- **ML Confidence & Shannon Entropy Semantics:** The computer vision model (Model V2) classifies images into standardized classes (`flood`, `no_flood`, `water_accumulation`, `uncertain`). Image classifications are evaluated with strict entropy gates: predictions with Shannon entropy $> 0.40$ or confidence $< 0.65$ are flagged as `isAmbiguous: true` and cannot contradict citizen reports or trigger positive corroboration. A single report accompanied by a high-confidence ML flood image yields elevated support (`0.55`), but strictly requires secondary verified witness corroboration to reach `corroborated` status.
 
 ### 2.8. Strict Database Protection & Fail-Closed Integrity (AUD-06)
 All assessments are dynamically computed in memory and serialized without executing unauthorized writes, migrations, or DDL against the protected `climate_witness_dev` database on port 5433 or port 5432. If spatial units cannot be retrieved, a structured 503 `DATABASE_UNAVAILABLE` error is propagated.
@@ -106,7 +111,7 @@ Each incoming piece of evidence is mapped to an epistemic role (`supporting`, `c
 3. **30-Minute Deduplication Bucket:**
    $$\text{bucket} = \left\lfloor \frac{\text{epoch\_ms}}{30 \times 60 \times 1000} \right\rfloor \times 30 \times 60 \times 1000$$
    If the same `reporter_ref` submits multiple reports in the same cell within the same 30-minute bucket, subsequent reports are marked `role: 'excluded'`, `reason_code: 'DUPLICATE_OF_GROUP'`, with zero score contribution.
-4. **Multi-Witness Convergence:** Convergence requires reports from distinct `reporter_ref` entities with verified independence or physical sensor corroboration.
+4. **Multi-Witness Convergence:** Convergence requires reports from at least 2 distinct `reporter_ref` entities with verified independence.
 
 ### 3.4. Decision Logic & Classification Hierarchy
 
@@ -119,17 +124,17 @@ The assessment engine executes deterministic rules in order of priority:
    *Condition:* Zero citizen observations AND sensor/weather data confirms light/dry ambient conditions ($< 2.5\text{ mm/hr}$).
    *Output:* `state: 'no_evidence_of_hazard'`, `category: 'low_concern'`, `score_kind: 'uncalibrated_heuristic'`, score: `0.10`.
 3. **Rule 3: Multi-Source Corroborated Evidence (`corroborated`)**
-   *Conditions (AUD-05):*
-   - $\ge 2$ independent **verified** witnesses with passed QC; OR
-   - $\ge 1$ report passed QC AND concurrent live rain $\ge 7.5\text{ mm/hr}$ or satellite rain $\ge 15.0\text{ mm/hr}$.
-   *(Single citizen report + single ML image CANNOT independently corroborate. Anonymous reports without verified independence cannot satisfy multi-witness corroboration without physical sensor evidence).*
+   *Condition:* $\ge 2$ independent **verified** witnesses with passed QC.
+   *(Regional atmospheric rainfall and ML image classifications CANNOT independently corroborate a single citizen report).*
    *Categories:*
-   - **Urgent Review (`urgent_review`):** Critical/high severity claim AND multi-source convergence ($\ge 2$ verified witnesses + flood image, or $\ge 2$ verified witnesses + heavy rain, or torrential rain $\ge 15.0\text{ mm/hr}$). Heuristic score: `0.90`.
-   - **High Concern (`high_concern`):** Standard multi-source corroboration. Heuristic score: `0.75`.
+   - **Urgent Review (`urgent_review`):** Critical/high severity claim AND multi-source convergence ($\ge 2$ verified witnesses + flood image, or $\ge 2$ verified witnesses + torrential rain $\ge 15.0\text{ mm/hr}$). Heuristic score: `0.90`.
+   - **High Concern (`high_concern`):** Standard multi-source corroboration ($\ge 2$ verified witnesses with passed QC). Heuristic score: `0.75`.
 4. **Rule 4: Weak Support (`weak_support`)**
    *Conditions:*
+   - Single report + regional heavy rain + ML flood image $\implies$ category: `moderate_concern`, score: `0.60` (`RULE_SINGLE_REPORT_WITH_RAIN_AND_IMAGE`).
+   - Single report + regional heavy rain ($\ge 7.5\text{ mm/hr}$ live or $\ge 15.0\text{ mm/hr}$ satellite) $\implies$ category: `moderate_concern`, score: `0.55` (`RULE_SINGLE_REPORT_WITH_REGIONAL_RAIN`).
    - Single report + ML flood image without second witness or heavy rain $\implies$ category: `moderate_concern`, score: `0.55` (`RULE_SINGLE_REPORT_WITH_ML_FLOOD_IMAGE`).
-   - Multiple citizen reports with unverified independence (anonymous submissions) without heavy rain $\implies$ category: `moderate_concern`, score: `0.45` (`RULE_UNVERIFIED_ANONYMOUS_REPORTS`).
+   - Multiple citizen reports with unverified independence (anonymous submissions) without verified witnesses $\implies$ category: `moderate_concern`, score: `0.45` (`RULE_UNVERIFIED_ANONYMOUS_REPORTS`).
    - Single uncorroborated report passed QC $\implies$ category: `moderate_concern`, score: `0.45` (`RULE_SINGLE_UNCORROBORATED_REPORT`).
    - Single report needing review $\implies$ category: `moderate_concern`, score: `0.30` (`RULE_REPORT_NEEDS_QC_REVIEW`).
    - Regional heavy rain without ground observations $\implies$ category: `moderate_concern`, score: `0.35` (`RULE_HEAVY_RAIN_WITHOUT_GROUND_EVIDENCE`).
@@ -177,11 +182,11 @@ In `frontend/src/components/dashboard/InteractiveMap.tsx` and `frontend/src/page
 | Component | Test File | Test Count | Result |
 | :--- | :--- | :--- | :--- |
 | Temporal Decay | `backend/tests/unit/temporalDecay.test.js` | 4 tests | PASSED |
-| Evidence Normalization | `backend/tests/unit/evidenceNormalizer.test.js` | 20 tests | PASSED |
-| Spatial Aggregation | `backend/tests/unit/spatialAggregator.test.js` | 8 tests | PASSED |
-| Assessment Engine | `backend/tests/unit/hazardAssessmentEngine.test.js` | 11 tests | PASSED |
+| Evidence Normalization | `backend/tests/unit/evidenceNormalizer.test.js` | 21 tests | PASSED |
+| Spatial Aggregation | `backend/tests/unit/spatialAggregator.test.js` | 9 tests | PASSED |
+| Assessment Engine | `backend/tests/unit/hazardAssessmentEngine.test.js` | 16 tests | PASSED |
 | Controller & HTTP API | `backend/tests/unit/hazardController.test.js` | 7 tests | PASSED |
-| Complete Backend Unit Suite | `backend/tests/unit/*.test.js` (19 suites) | 245 tests | PASSED (0 failures) |
+| Complete Backend Unit Suite | `backend/tests/unit/*.test.js` (19 suites) | 252 tests | PASSED (0 failures) |
 | Map Layer & API Client | `frontend/src/test/HazardAssessmentMap.test.tsx` | 5 tests | PASSED |
 | Full Frontend Suite | `frontend/src/test/*.test.tsx` | 111 tests across 16 files | PASSED |
 | Frontend Production Build | `npm run build` (`tsc -b && vite build`) | 2584 modules | PASSED (0 errors) |

@@ -231,5 +231,47 @@ describe('Spatial Aggregator & Deduplication Unit Tests (spatialAggregator.js)',
       assert.ok(u1.verifiedWitnesses.has('reporter-alpha'));
       assert.ok(!u1.verifiedWitnesses.has('anon_obs_123'));
     });
+
+    test('multiple photographs from one report count as one witness', () => {
+      const evidence = [
+        {
+          evidenceId: 'obs:rep1:img1',
+          sourceType: 'citizen_observation',
+          observationId: 'obs-1',
+          spatialUnitId: 'unit-1',
+          reporterRef: 'witness-alpha',
+          witnessIndependence: 'identified',
+          observedAt: '2026-11-06T10:05:00.000Z',
+          role: 'supporting',
+          structuralStatus: 'passed_structural_checks',
+          imageEvidence: { imageId: 'img-1', predictedClass: 'flood', isAmbiguous: false },
+          contribution: 0.85,
+          limitations: []
+        },
+        {
+          evidenceId: 'obs:rep1:img2',
+          sourceType: 'citizen_observation',
+          observationId: 'obs-1',
+          spatialUnitId: 'unit-1',
+          reporterRef: 'witness-alpha',
+          witnessIndependence: 'identified',
+          observedAt: '2026-11-06T10:06:00.000Z',
+          role: 'supporting',
+          structuralStatus: 'passed_structural_checks',
+          imageEvidence: { imageId: 'img-2', predictedClass: 'flood', isAmbiguous: false },
+          contribution: 0.85,
+          limitations: []
+        }
+      ];
+
+      const aggMap = aggregateEvidenceBySpatialUnit(evidence, [{ id: 'unit-1' }]);
+      const u1 = aggMap.get('unit-1');
+
+      assert.equal(u1.uniqueWitnesses.size, 1);
+      assert.equal(u1.verifiedWitnesses.size, 1);
+      assert.equal(u1.evidenceItems.length, 1);
+      assert.equal(u1.excludedItems.length, 1);
+      assert.equal(u1.excludedItems[0].reasonCode, 'DUPLICATE_OF_GROUP');
+    });
   });
 });
