@@ -20,6 +20,23 @@ function sanitizeString(text) {
 }
 
 /**
+ * Normalizes nullable string fields, converting string "null" / "none" to actual null.
+ *
+ * @param {any} val
+ * @returns {string | null}
+ */
+function sanitizeNullableString(val) {
+  if (val === null || val === undefined) return null;
+  if (typeof val !== 'string') return null;
+  const clean = val.replace(/<[^>]*>/g, '').trim();
+  const lower = clean.toLowerCase();
+  if (lower === 'null' || lower === 'none' || lower === 'n/a' || lower === '') {
+    return null;
+  }
+  return clean.slice(0, 500);
+}
+
+/**
  * Strict Zod schema for Nugen structured interpretation output.
  */
 export const nugenInterpretationSchema = z.object({
@@ -34,17 +51,11 @@ export const nugenInterpretationSchema = z.object({
     })
   }),
   reported_impact: z
-    .string()
-    .max(500, 'Reported impact exceeds 500 characters')
-    .nullable()
-    .optional()
-    .transform((val) => (val ? sanitizeString(val) : null)),
+    .union([z.string(), z.null(), z.undefined()])
+    .transform(sanitizeNullableString),
   reported_time: z
-    .string()
-    .max(200, 'Reported time exceeds 200 characters')
-    .nullable()
-    .optional()
-    .transform((val) => (val ? sanitizeString(val) : null)),
+    .union([z.string(), z.null(), z.undefined()])
+    .transform(sanitizeNullableString),
   missing_information: z
     .array(z.string().max(200).transform(sanitizeString))
     .max(15)
@@ -63,19 +74,26 @@ export function extractJsonFromModelOutput(rawText) {
     throw new Error('Model output is empty or non-string');
   }
 
-  const trimmed = rawText.trim();
+  let trimmed = rawText.trim();
 
   // 1. Check for ```json ... ``` or ``` ... ```
   const codeBlockMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
   if (codeBlockMatch && codeBlockMatch[1]) {
-    return codeBlockMatch[1].trim();
+    trimmed = codeBlockMatch[1].trim();
   }
 
-  // 2. Check for outermost { ... }
+  // 2. Locate opening brace
   const firstBrace = trimmed.indexOf('{');
+  if (firstBrace !== -1) {
+    trimmed = trimmed.slice(firstBrace);
+  }
+
+  // 3. Locate closing brace or complete truncated ending
   const lastBrace = trimmed.lastIndexOf('}');
-  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-    return trimmed.slice(firstBrace, lastBrace + 1);
+  if (lastBrace !== -1 && lastBrace > 0) {
+    trimmed = trimmed.slice(0, lastBrace + 1);
+  } else if (!trimmed.endsWith('}')) {
+    trimmed = trimmed.replace(/,\s*$/, '') + '\n}';
   }
 
   return trimmed;
@@ -132,3 +150,4 @@ export function createFallbackInterpretation(rawDescription, reason = 'Automated
     requires_human_review: true
   };
 }
+

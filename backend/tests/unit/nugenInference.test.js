@@ -332,8 +332,18 @@ describe('AI Route & Controller Integration Tests (/api/v1/ai)', () => {
   it('GET /api/v1/ai/status returns 200 with service configuration', async () => {
     const res = await request(app).get('/api/v1/ai/status');
     assert.equal(res.status, 200);
-    assert.equal(res.body.data.enabled, false); // Disabled by default in test env
+    assert.equal(typeof res.body.data.enabled, 'boolean');
     assert.equal(res.body.data.apiKey, undefined);
+  });
+
+  it('POST /api/v1/ai/interpret-report rejects non-JSON Content-Type with 400 INVALID_CONTENT_TYPE', async () => {
+    const res = await request(app)
+      .post('/api/v1/ai/interpret-report')
+      .set('Content-Type', 'text/plain')
+      .send(JSON.stringify({ description: 'Significant water accumulation on road' }));
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'INVALID_CONTENT_TYPE');
+    assert.equal(res.body.error.message, 'Request Content-Type must be application/json');
   });
 
   it('POST /api/v1/ai/interpret-report rejects missing description with 400', async () => {
@@ -342,6 +352,7 @@ describe('AI Route & Controller Integration Tests (/api/v1/ai)', () => {
       .send({});
     assert.equal(res.status, 400);
     assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    assert.ok(res.body.error.message.includes('description'));
   });
 
   it('POST /api/v1/ai/interpret-report rejects description < 3 characters with 400', async () => {
@@ -350,14 +361,191 @@ describe('AI Route & Controller Integration Tests (/api/v1/ai)', () => {
       .send({ description: 'hi' });
     assert.equal(res.status, 400);
     assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    assert.ok(res.body.error.message.includes('description'));
+  });
+
+  it('POST /api/v1/ai/interpret-report rejects invalid observationId type with 400 VALIDATION_ERROR', async () => {
+    const res = await request(app)
+      .post('/api/v1/ai/interpret-report')
+      .send({ description: 'Valid water report', observationId: true });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    assert.ok(res.body.error.message.includes('observationId'));
+  });
+
+  it('POST /api/v1/ai/interpret-report accepts exact frontend payload with string observationId', async () => {
+    const originalEnabled = nugenInferenceService.enabled;
+    const originalApiKey = nugenInferenceService.apiKey;
+    const originalModelId = nugenInferenceService.modelId;
+    const originalFetch = nugenInferenceService.fetchImpl;
+
+    try {
+      nugenInferenceService.enabled = true;
+      nugenInferenceService.apiKey = 'mock-key';
+      nugenInferenceService.modelId = 'mock-aligned-model';
+      nugenInferenceService.fetchImpl = async () => ({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  summary: 'Localized ponding reported on Shivaji Road.',
+                  reported_condition: 'water_accumulation',
+                  reported_impact: 'Buses rerouted',
+                  reported_time: '15 minutes ago',
+                  missing_information: ['Gutter status'],
+                  requires_human_review: false
+                })
+              }
+            }
+          ]
+        })
+      });
+
+      const res = await request(app)
+        .post('/api/v1/ai/interpret-report')
+        .send({
+          description: 'Water is accumulating outside society gate.',
+          observationId: 'obs-pmc-001'
+        });
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.data.status, 'completed');
+      assert.equal(res.body.data.interpretation.reported_condition, 'water_accumulation');
+    } finally {
+      nugenInferenceService.enabled = originalEnabled;
+      nugenInferenceService.apiKey = originalApiKey;
+      nugenInferenceService.modelId = originalModelId;
+      nugenInferenceService.fetchImpl = originalFetch;
+    }
+  });
+
+  it('POST /api/v1/ai/interpret-report accepts observationId: null and snake_case observation_id', async () => {
+    const originalEnabled = nugenInferenceService.enabled;
+    const originalApiKey = nugenInferenceService.apiKey;
+    const originalModelId = nugenInferenceService.modelId;
+    const originalFetch = nugenInferenceService.fetchImpl;
+
+    try {
+      nugenInferenceService.enabled = true;
+      nugenInferenceService.apiKey = 'mock-key';
+      nugenInferenceService.modelId = 'mock-aligned-model';
+      nugenInferenceService.fetchImpl = async () => ({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  summary: 'Water accumulation on street.',
+                  reported_condition: 'water_accumulation',
+                  reported_impact: null,
+                  reported_time: null,
+                  missing_information: [],
+                  requires_human_review: true
+                })
+              }
+            }
+          ]
+        })
+      });
+
+      const resNull = await request(app)
+        .post('/api/v1/ai/interpret-report')
+        .send({
+          description: 'Water accumulation on street.',
+          observationId: null
+        });
+      assert.equal(resNull.status, 200);
+
+      const resSnake = await request(app)
+        .post('/api/v1/ai/interpret-report')
+        .send({
+          description: 'Water accumulation on street.',
+          observation_id: 'obs-123'
+        });
+      assert.equal(resSnake.status, 200);
+    } finally {
+      nugenInferenceService.enabled = originalEnabled;
+      nugenInferenceService.apiKey = originalApiKey;
+      nugenInferenceService.modelId = originalModelId;
+      nugenInferenceService.fetchImpl = originalFetch;
+    }
+  });
+
+  it('POST /api/v1/ai/interpret-report handles upstream Nugen timeout with 504 NUGEN_TIMEOUT', async () => {
+    const originalEnabled = nugenInferenceService.enabled;
+    const originalApiKey = nugenInferenceService.apiKey;
+    const originalModelId = nugenInferenceService.modelId;
+    const originalFetch = nugenInferenceService.fetchImpl;
+
+    try {
+      nugenInferenceService.enabled = true;
+      nugenInferenceService.apiKey = 'mock-key';
+      nugenInferenceService.modelId = 'mock-aligned-model';
+      nugenInferenceService.fetchImpl = async () => {
+        const err = new Error('The operation was aborted');
+        err.name = 'AbortError';
+        throw err;
+      };
+
+      const res = await request(app)
+        .post('/api/v1/ai/interpret-report')
+        .send({ description: 'Significant water accumulation on road' });
+
+      assert.equal(res.status, 504);
+      assert.equal(res.body.error.code, 'NUGEN_TIMEOUT');
+    } finally {
+      nugenInferenceService.enabled = originalEnabled;
+      nugenInferenceService.apiKey = originalApiKey;
+      nugenInferenceService.modelId = originalModelId;
+      nugenInferenceService.fetchImpl = originalFetch;
+    }
+  });
+
+  it('POST /api/v1/ai/interpret-report handles upstream Nugen HTTP 500 with 502 NUGEN_UPSTREAM_ERROR', async () => {
+    const originalEnabled = nugenInferenceService.enabled;
+    const originalApiKey = nugenInferenceService.apiKey;
+    const originalModelId = nugenInferenceService.modelId;
+    const originalFetch = nugenInferenceService.fetchImpl;
+
+    try {
+      nugenInferenceService.enabled = true;
+      nugenInferenceService.apiKey = 'mock-key';
+      nugenInferenceService.modelId = 'mock-aligned-model';
+      nugenInferenceService.fetchImpl = async () => ({
+        ok: false,
+        status: 500,
+        text: async () => 'Internal Server Error'
+      });
+
+      const res = await request(app)
+        .post('/api/v1/ai/interpret-report')
+        .send({ description: 'Significant water accumulation on road' });
+
+      assert.equal(res.status, 502);
+      assert.equal(res.body.error.code, 'NUGEN_UPSTREAM_ERROR');
+    } finally {
+      nugenInferenceService.enabled = originalEnabled;
+      nugenInferenceService.apiKey = originalApiKey;
+      nugenInferenceService.modelId = originalModelId;
+      nugenInferenceService.fetchImpl = originalFetch;
+    }
   });
 
   it('POST /api/v1/ai/interpret-report returns 503 NUGEN_DISABLED when disabled', async () => {
-    const res = await request(app)
-      .post('/api/v1/ai/interpret-report')
-      .send({ description: 'Heavy water accumulation along Shivaji Nagar' });
-    assert.equal(res.status, 503);
-    assert.equal(res.body.error.code, 'NUGEN_DISABLED');
+    const originalEnabled = nugenInferenceService.enabled;
+    try {
+      nugenInferenceService.enabled = false;
+      const res = await request(app)
+        .post('/api/v1/ai/interpret-report')
+        .send({ description: 'Heavy water accumulation along Shivaji Nagar' });
+      assert.equal(res.status, 503);
+      assert.equal(res.body.error.code, 'NUGEN_DISABLED');
+    } finally {
+      nugenInferenceService.enabled = originalEnabled;
+    }
   });
 
   it('POST /api/v1/ai/interpret-report returns 200 when service is enabled with mock inference', async () => {

@@ -6,6 +6,7 @@
 import { nugenInferenceService } from '../services/nugen/nugenInferenceService.js';
 import { interpretReportSchema } from '../validators/aiValidator.js';
 import { observationRepository } from '../repositories/observationRepository.js';
+import { AppError } from '../middleware/errorHandler.js';
 
 export const aiController = {
   /**
@@ -18,15 +19,27 @@ export const aiController = {
    */
   async interpretReport(req, res, next) {
     try {
-      const payload = interpretReportSchema.parse(req.body);
+      if (req.method === 'POST' && !req.is('application/json')) {
+        throw new AppError(
+          'INVALID_CONTENT_TYPE',
+          'Request Content-Type must be application/json',
+          400
+        );
+      }
 
-      // If observationId is provided, verify existence
-      if (payload.observationId && observationRepository) {
+      const payload = interpretReportSchema.parse(req.body);
+      const rawObsId = payload.observationId || payload.observation_id || null;
+
+      // If observationId is a numeric ID, check repository for stored description fallback
+      if (rawObsId && /^\d+$/.test(String(rawObsId).trim()) && observationRepository) {
         try {
-          const obs = await observationRepository.findObservationById(payload.observationId);
-          // If description was empty or omitted from body, adopt observation's stored description
-          if (!payload.description && obs?.description) {
-            payload.description = obs.description;
+          const findFn = observationRepository.findById || observationRepository.findObservationById;
+          if (typeof findFn === 'function') {
+            const obs = await findFn.call(observationRepository, rawObsId);
+            // If description was empty or omitted from body, adopt observation's stored description
+            if (!payload.description && obs?.description) {
+              payload.description = obs.description;
+            }
           }
         } catch {
           // Non-blocking: proceed with caller's explicit description
@@ -34,7 +47,7 @@ export const aiController = {
       }
 
       const result = await nugenInferenceService.interpretObservationText(payload.description, {
-        observationId: payload.observationId
+        observationId: rawObsId
       });
 
       return res.status(200).json({
@@ -66,3 +79,4 @@ export const aiController = {
 };
 
 export default aiController;
+

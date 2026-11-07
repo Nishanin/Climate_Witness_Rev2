@@ -56,6 +56,13 @@ export const AiEvidenceSummary: React.FC<AiEvidenceSummaryProps> = ({
           setError('AI interpretation request timed out. Please try again.');
         } else if (err.code === 'NUGEN_RATE_LIMIT') {
           setError('AI rate limit reached. Please wait a moment before retrying.');
+        } else if (err.code === 'VALIDATION_ERROR') {
+          const detailStr = Array.isArray(err.details) && err.details.length > 0
+            ? err.details.map((d: any) => d.path ? `${d.path}: ${d.message}` : d.message).join(', ')
+            : '';
+          setError(detailStr ? `Validation error (${detailStr})` : (err.message || 'Invalid request payload or parameters.'));
+        } else if (err.code === 'INVALID_CONTENT_TYPE') {
+          setError('Request error: Content-Type must be application/json.');
         } else {
           setError(err.message || 'AI evidence extraction failed.');
         }
@@ -420,3 +427,4 @@ export const AiEvidenceSummary: React.FC<AiEvidenceSummaryProps> = ({
 };
 
 export default AiEvidenceSummary;
+

@@ -16,5 +16,9 @@ export const interpretReportSchema = z.object({
     .max(2000, 'description cannot exceed 2000 characters'),
   observationId: z
     .union([z.string().min(1), z.number().int().positive()])
-    .optional()
+    .nullish(),
+  observation_id: z
+    .union([z.string().min(1), z.number().int().positive()])
+    .nullish()
 });
+

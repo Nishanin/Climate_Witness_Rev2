@@ -14,8 +14,16 @@ import { validateNugenResponse } from './nugenResponseValidator.js';
 export class NugenInferenceService {
   constructor(options = {}) {
     this.apiKey = options.apiKey !== undefined ? options.apiKey : env.NUGEN_API_KEY;
-    this.apiUrl = options.apiUrl || env.NUGEN_API_URL || 'https://api.nugen.in/api/v3/inference/chat/completions';
-    this.modelId = options.modelId !== undefined ? options.modelId : env.NUGEN_MODEL_ID;
+    let rawUrl = options.apiUrl || env.NUGEN_API_URL || 'https://api.nugen.in/api/v3/inference/chat/completions';
+    if (rawUrl.includes('/chat/completions/') && !rawUrl.endsWith('/chat/completions')) {
+      rawUrl = rawUrl.replace(/\/chat\/completions\/.*$/, '/chat/completions');
+    }
+    this.apiUrl = rawUrl;
+    let rawModel = options.modelId !== undefined ? options.modelId : env.NUGEN_MODEL_ID;
+    if (typeof rawModel === 'string') {
+      rawModel = rawModel.replace(/^["']|["']$/g, '');
+    }
+    this.modelId = rawModel;
     this.enabled = options.enabled !== undefined ? Boolean(options.enabled) : Boolean(env.NUGEN_ENABLED);
     this.timeoutMs = options.timeoutMs || env.NUGEN_TIMEOUT_MS || 30000;
     this.maxTokens = options.maxTokens || env.NUGEN_MAX_TOKENS || 500;
@@ -206,3 +214,4 @@ export class NugenInferenceService {
 
 export const nugenInferenceService = new NugenInferenceService();
 export default nugenInferenceService;
+

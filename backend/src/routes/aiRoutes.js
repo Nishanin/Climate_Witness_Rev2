@@ -12,3 +12,4 @@ aiRoutes.post('/ai/interpret-report', aiController.interpretReport);
 aiRoutes.get('/ai/status', aiController.getStatus);
 
 export default aiRoutes;
+

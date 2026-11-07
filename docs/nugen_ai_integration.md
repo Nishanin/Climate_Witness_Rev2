@@ -177,3 +177,4 @@ When the newly rotated Nugen API key and aligned model ID are ready:
    cd frontend && npm run dev
    ```
 4. Access `http://localhost:5173` and click **"Analyze with AI"** on any community report in the **Recent Community Reports** feed or after submitting a report.
+
