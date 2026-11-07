@@ -806,5 +806,252 @@ describe('Observation Service Unit Tests (observationService.test.js)', () => {
       assert.equal(typeof result.checks, 'object');
     });
   });
-});
+  describe('Observation Deletion & Redaction (deleteObservation & redactObservation)', () => {
+    it('should throw UNAUTHORIZED if neither session ID nor admin is provided', async () => {
+      const service = new ObservationService();
+      await assert.rejects(
+        () => service.deleteObservation('101', null, false),
+        (err) => {
+          assert.equal(err.code, 'UNAUTHORIZED');
+          assert.equal(err.statusCode, 401);
+          return true;
+        }
+      );
+    });
 
+    it('should throw NOT_FOUND if observation does not exist', async () => {
+      const mockRepo = {
+        redactObservation: async () => ({ found: false, authorized: false, redacted: false })
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      await assert.rejects(
+        () => service.deleteObservation('999', validSession, false),
+        (err) => {
+          assert.equal(err.code, 'NOT_FOUND');
+          assert.equal(err.statusCode, 404);
+          return true;
+        }
+      );
+    });
+
+    it('should throw FORBIDDEN if caller is not the owner and not admin', async () => {
+      const mockRepo = {
+        redactObservation: async () => ({ found: true, authorized: false, redacted: false })
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      await assert.rejects(
+        () => service.deleteObservation('101', validSession, false),
+        (err) => {
+          assert.equal(err.code, 'FORBIDDEN');
+          assert.equal(err.statusCode, 403);
+          return true;
+        }
+      );
+    });
+
+    it('should successfully soft-delete when caller is owner', async () => {
+      const mockRepo = {
+        redactObservation: async (id, reporterRef, isAdmin) => {
+          assert.equal(id, '101');
+          assert.ok(reporterRef);
+          assert.equal(isAdmin, false);
+          return { found: true, authorized: true, redacted: true, id: '101' };
+        }
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      const res = await service.deleteObservation('101', validSession, false);
+      assert.deepEqual(res, { id: '101', deleted: true });
+    });
+
+    it('should successfully soft-delete when caller is admin', async () => {
+      const mockRepo = {
+        redactObservation: async (id, reporterRef, isAdmin) => {
+          assert.equal(id, '101');
+          assert.equal(isAdmin, true);
+          return { found: true, authorized: true, redacted: true, id: '101' };
+        }
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      const res = await service.deleteObservation('101', null, true);
+      assert.deepEqual(res, { id: '101', deleted: true });
+    });
+
+    it('ObservationRepository.redactObservation: handles non-existent record, already redacted, and successful redaction', async () => {
+      // 1. Non-existent record
+      const repo1 = new ObservationRepository({
+        query: async () => ({ rows: [] })
+      });
+      const res1 = await repo1.redactObservation('999', 'ref123', false);
+      assert.equal(res1.found, false);
+      assert.equal(res1.redacted, false);
+
+      // 2. Already redacted
+      const repo2 = new ObservationRepository({
+        query: async (sql) => {
+          if (sql.includes('SELECT id, reporter_ref, redacted_at')) {
+            return { rows: [{ id: '101', reporter_ref: 'ref123', redacted_at: new Date() }] };
+          }
+          return { rows: [] };
+        }
+      });
+      const res2 = await repo2.redactObservation('101', 'ref123', false);
+      assert.equal(res2.found, true);
+      assert.equal(res2.authorized, true);
+      assert.equal(res2.alreadyRedacted, true);
+
+      // 3. Unauthorized caller
+      const repo3 = new ObservationRepository({
+        query: async (sql) => {
+          if (sql.includes('SELECT id, reporter_ref, redacted_at')) {
+            return { rows: [{ id: '101', reporter_ref: 'owner_ref', redacted_at: null }] };
+          }
+          return { rows: [] };
+        }
+      });
+      const res3 = await repo3.redactObservation('101', 'different_ref', false);
+      assert.equal(res3.found, true);
+      assert.equal(res3.authorized, false);
+      assert.equal(res3.redacted, false);
+
+      // 4. Authorized owner caller
+      const repo4 = new ObservationRepository({
+        query: async (sql) => {
+          if (sql.includes('SELECT id, reporter_ref, redacted_at')) {
+            return { rows: [{ id: '101', reporter_ref: 'owner_ref', redacted_at: null }] };
+          }
+          if (sql.includes('UPDATE observations')) {
+            return { rows: [{ id: '101', redacted_at: new Date() }] };
+          }
+          return { rows: [] };
+        }
+      });
+      const res4 = await repo4.redactObservation('101', 'owner_ref', false);
+      assert.equal(res4.found, true);
+      assert.equal(res4.authorized, true);
+      assert.equal(res4.redacted, true);
+    });
+  });
+  describe('Observation Description Update (updateObservation)', () => {
+    it('should throw UNAUTHORIZED if neither session ID nor admin is provided for update', async () => {
+      const service = new ObservationService();
+      await assert.rejects(
+        () => service.updateObservation('101', { description: 'Updated' }, null, false),
+        (err) => {
+          assert.equal(err.code, 'UNAUTHORIZED');
+          assert.equal(err.statusCode, 401);
+          return true;
+        }
+      );
+    });
+
+    it('should throw NOT_FOUND if observation does not exist for update', async () => {
+      const mockRepo = {
+        updateObservation: async () => ({ found: false, authorized: false, observation: null })
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      await assert.rejects(
+        () => service.updateObservation('999', { description: 'Updated' }, validSession, false),
+        (err) => {
+          assert.equal(err.code, 'NOT_FOUND');
+          assert.equal(err.statusCode, 404);
+          return true;
+        }
+      );
+    });
+
+    it('should throw FORBIDDEN if caller is not the owner and not admin for update', async () => {
+      const mockRepo = {
+        updateObservation: async () => ({ found: true, authorized: false, observation: null })
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      await assert.rejects(
+        () => service.updateObservation('101', { description: 'Updated' }, validSession, false),
+        (err) => {
+          assert.equal(err.code, 'FORBIDDEN');
+          assert.equal(err.statusCode, 403);
+          return true;
+        }
+      );
+    });
+
+    it('should successfully update observation description when caller is owner', async () => {
+      const mockRepo = {
+        updateObservation: async (id, data, reporterRef, isAdmin) => {
+          assert.equal(id, '101');
+          assert.ok(reporterRef);
+          assert.equal(isAdmin, false);
+          return { found: true, authorized: true, observation: { id: '101', description: data.description } };
+        }
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      const res = await service.updateObservation('101', { description: 'Updated by owner' }, validSession, false);
+      assert.deepEqual(res, { id: '101', description: 'Updated by owner' });
+    });
+
+    it('should successfully update observation description when caller is admin', async () => {
+      const mockRepo = {
+        updateObservation: async (id, data, reporterRef, isAdmin) => {
+          assert.equal(id, '101');
+          assert.equal(isAdmin, true);
+          return { found: true, authorized: true, observation: { id: '101', description: data.description } };
+        }
+      };
+      const service = new ObservationService({ observationRepository: mockRepo });
+      const res = await service.updateObservation('101', { description: 'Updated by admin' }, null, true);
+      assert.deepEqual(res, { id: '101', description: 'Updated by admin' });
+    });
+
+    it('ObservationRepository.updateObservation: handles non-existent record, unauthorized, and successful update', async () => {
+      // 1. Non-existent record
+      const repo1 = new ObservationRepository({
+        query: async () => ({ rows: [] })
+      });
+      const res1 = await repo1.updateObservation('999', { description: 'Test' }, 'ref123', false);
+      assert.equal(res1.found, false);
+
+      // 2. Unauthorized caller
+      const repo2 = new ObservationRepository({
+        query: async (sql) => {
+          if (sql.includes('SELECT id, reporter_ref, redacted_at')) {
+            return { rows: [{ id: '101', reporter_ref: 'owner_ref', redacted_at: null }] };
+          }
+          return { rows: [] };
+        }
+      });
+      const res2 = await repo2.updateObservation('101', { description: 'Test' }, 'different_ref', false);
+      assert.equal(res2.found, true);
+      assert.equal(res2.authorized, false);
+
+      // 3. Authorized caller
+      const repo3 = new ObservationRepository({
+        query: async (sql) => {
+          if (sql.includes('SELECT id, reporter_ref, redacted_at')) {
+            return { rows: [{ id: '101', reporter_ref: 'owner_ref', redacted_at: null }] };
+          }
+          if (sql.includes('UPDATE observations')) {
+            return { rows: [{
+              id: '101',
+              source_id: '1',
+              study_area_id: '1',
+              data_origin: 'live',
+              observation_type: 'flood_report',
+              description: 'Updated description',
+              reported_severity: 'high',
+              observed_at: new Date(),
+              received_at: new Date(),
+              available_at: new Date(),
+              latitude: 18.5204,
+              longitude: 73.8567,
+              location_method: 'gps'
+            }] };
+          }
+          return { rows: [] };
+        }
+      });
+      const res3 = await repo3.updateObservation('101', { description: 'Updated description' }, 'owner_ref', false);
+      assert.equal(res3.found, true);
+      assert.equal(res3.authorized, true);
+      assert.equal(res3.observation.description, 'Updated description');
+    });
+  });
+});

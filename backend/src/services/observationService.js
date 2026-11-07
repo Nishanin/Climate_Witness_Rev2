@@ -299,6 +299,89 @@ export class ObservationService {
     }
     return sanitizeObservation(obs);
   }
+  /**
+   * Updates an observation description.
+   * Requires caller to be the original reporter (matching HMAC of X-Session-ID) or admin.
+   *
+   * @param {string} id Observation ID
+   * @param {{ description?: string | null }} data Updated fields
+   * @param {string} [sessionId] Caller session ID
+   * @param {boolean} [isAdmin=false] Whether caller is admin
+   * @returns {Promise<object>}
+   */
+  async updateObservation(id, data, sessionId, isAdmin = false) {
+    if (!id) {
+      throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
+    }
+
+    let reporterRef = null;
+    if (sessionId) {
+      try {
+        reporterRef = deriveReporterRef(sessionId);
+      } catch {
+        // Leave as null if cannot derive
+      }
+    }
+
+    if (!isAdmin && !reporterRef) {
+      throw new AppError('UNAUTHORIZED', 'X-Session-ID or administrative authorization is required to update an observation', 401);
+    }
+
+    const result = await this.observationRepo.updateObservation(id, data, reporterRef, isAdmin);
+
+    if (!result.found) {
+      throw new AppError('NOT_FOUND', `Observation with ID "${id}" was not found`, 404, { id });
+    }
+
+    if (!result.authorized) {
+      throw new AppError('FORBIDDEN', 'You do not have permission to update this observation. Only the reporter or an administrator may update it.', 403, { id });
+    }
+
+    return sanitizeObservation(result.observation);
+  }
+
+  /**
+   * Soft-deletes (redacts) an observation by setting redacted_at = NOW().
+   * Requires caller to be the original reporter (matching HMAC of X-Session-ID) or admin.
+   *
+   * @param {string} id Observation ID
+   * @param {string} [sessionId] Caller session ID
+   * @param {boolean} [isAdmin=false] Whether caller is admin
+   * @returns {Promise<{ id: string; deleted: boolean }>}
+   */
+  async deleteObservation(id, sessionId, isAdmin = false) {
+    if (!id) {
+      throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
+    }
+
+    let reporterRef = null;
+    if (sessionId) {
+      try {
+        reporterRef = deriveReporterRef(sessionId);
+      } catch {
+        // Leave as null if cannot derive
+      }
+    }
+
+    if (!isAdmin && !reporterRef) {
+      throw new AppError('UNAUTHORIZED', 'X-Session-ID or administrative authorization is required to delete an observation', 401);
+    }
+
+    const result = await this.observationRepo.redactObservation(id, reporterRef, isAdmin);
+
+    if (!result.found) {
+      throw new AppError('NOT_FOUND', `Observation with ID "${id}" was not found`, 404, { id });
+    }
+
+    if (!result.authorized) {
+      throw new AppError('FORBIDDEN', 'You do not have permission to delete this observation. Only the reporter or an administrator may redact it.', 403, { id });
+    }
+
+    return {
+      id: result.id,
+      deleted: true
+    };
+  }
 }
 
 export const observationService = new ObservationService();

@@ -329,4 +329,194 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       }
     });
   });
+  describe('DELETE /api/v1/observations/:observationId Soft Deletion & Authorization', () => {
+    it('should reject unauthenticated delete request with 401 UNAUTHORIZED', async () => {
+      const res = await request(app)
+        .delete('/api/v1/observations/101')
+        .expect(401);
+
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    });
+
+    it('should delete observation successfully when requester is owner (matching session ID)', async () => {
+      const originalDelete = observationService.deleteObservation;
+      observationService.deleteObservation = async (id, sessionId, isAdmin) => {
+        assert.equal(id, '101');
+        assert.equal(sessionId, validSession);
+        return { id: '101', deleted: true };
+      };
+
+      try {
+        const res = await request(app)
+          .delete('/api/v1/observations/101')
+          .set('X-Session-ID', validSession)
+          .expect(200);
+
+        assert.equal(res.body.data.id, '101');
+        assert.equal(res.body.data.deleted, true);
+      } finally {
+        observationService.deleteObservation = originalDelete;
+      }
+    });
+
+    it('should delete observation successfully when requester is admin', async () => {
+      const originalDelete = observationService.deleteObservation;
+      observationService.deleteObservation = async (id, sessionId, isAdmin) => {
+        assert.equal(id, '101');
+        assert.equal(isAdmin, true);
+        return { id: '101', deleted: true };
+      };
+
+      try {
+        const res = await request(app)
+          .delete('/api/v1/observations/101')
+          .set('X-Admin-Role', 'true')
+          .expect(200);
+
+        assert.equal(res.body.data.id, '101');
+        assert.equal(res.body.data.deleted, true);
+      } finally {
+        observationService.deleteObservation = originalDelete;
+      }
+    });
+
+    it('should reject unauthorized delete request with 403 FORBIDDEN', async () => {
+      const originalDelete = observationService.deleteObservation;
+      observationService.deleteObservation = async () => {
+        throw new AppError('FORBIDDEN', 'You do not have permission to delete this observation', 403);
+      };
+
+      try {
+        const res = await request(app)
+          .delete('/api/v1/observations/101')
+          .set('X-Session-ID', 'unauthorized-session-id')
+          .expect(403);
+
+        assert.equal(res.body.error.code, 'FORBIDDEN');
+      } finally {
+        observationService.deleteObservation = originalDelete;
+      }
+    });
+
+    it('should return 404 NOT_FOUND for non-existent observation', async () => {
+      const originalDelete = observationService.deleteObservation;
+      observationService.deleteObservation = async (id) => {
+        throw new AppError('NOT_FOUND', `Observation with ID "${id}" was not found`, 404);
+      };
+
+      try {
+        const res = await request(app)
+          .delete('/api/v1/observations/999')
+          .set('X-Session-ID', validSession)
+          .expect(404);
+
+        assert.equal(res.body.error.code, 'NOT_FOUND');
+      } finally {
+        observationService.deleteObservation = originalDelete;
+      }
+    });
+  });
+  describe('PATCH /api/v1/observations/:observationId Update & Authorization', () => {
+    it('should reject unauthenticated patch request with 401 UNAUTHORIZED', async () => {
+      const res = await request(app)
+        .patch('/api/v1/observations/101')
+        .send({ description: 'New description' })
+        .expect(401);
+
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    });
+
+    it('should update observation successfully when requester is owner (matching session ID)', async () => {
+      const originalUpdate = observationService.updateObservation;
+      observationService.updateObservation = async (id, data, sessionId, isAdmin) => {
+        assert.equal(id, '101');
+        assert.equal(sessionId, validSession);
+        assert.equal(data.description, 'Updated street description');
+        return { id: '101', description: data.description };
+      };
+
+      try {
+        const res = await request(app)
+          .patch('/api/v1/observations/101')
+          .set('X-Session-ID', validSession)
+          .send({ description: 'Updated street description' })
+          .expect(200);
+
+        assert.equal(res.body.data.id, '101');
+        assert.equal(res.body.data.description, 'Updated street description');
+      } finally {
+        observationService.updateObservation = originalUpdate;
+      }
+    });
+
+    it('should update observation successfully when requester is admin', async () => {
+      const originalUpdate = observationService.updateObservation;
+      observationService.updateObservation = async (id, data, sessionId, isAdmin) => {
+        assert.equal(id, '101');
+        assert.equal(isAdmin, true);
+        return { id: '101', description: data.description };
+      };
+
+      try {
+        const res = await request(app)
+          .patch('/api/v1/observations/101')
+          .set('X-Admin-Role', 'true')
+          .send({ description: 'Municipal officer update' })
+          .expect(200);
+
+        assert.equal(res.body.data.id, '101');
+        assert.equal(res.body.data.description, 'Municipal officer update');
+      } finally {
+        observationService.updateObservation = originalUpdate;
+      }
+    });
+
+    it('should reject unauthorized patch request with 403 FORBIDDEN', async () => {
+      const originalUpdate = observationService.updateObservation;
+      observationService.updateObservation = async () => {
+        throw new AppError('FORBIDDEN', 'You do not have permission to update this observation', 403);
+      };
+
+      try {
+        const res = await request(app)
+          .patch('/api/v1/observations/101')
+          .set('X-Session-ID', 'unauthorized-session-id')
+          .send({ description: 'Unauthorized attempt' })
+          .expect(403);
+
+        assert.equal(res.body.error.code, 'FORBIDDEN');
+      } finally {
+        observationService.updateObservation = originalUpdate;
+      }
+    });
+
+    it('should return 404 NOT_FOUND for non-existent observation', async () => {
+      const originalUpdate = observationService.updateObservation;
+      observationService.updateObservation = async (id) => {
+        throw new AppError('NOT_FOUND', `Observation with ID "${id}" was not found`, 404);
+      };
+
+      try {
+        const res = await request(app)
+          .patch('/api/v1/observations/999')
+          .set('X-Session-ID', validSession)
+          .send({ description: 'Update missing' })
+          .expect(404);
+
+        assert.equal(res.body.error.code, 'NOT_FOUND');
+      } finally {
+        observationService.updateObservation = originalUpdate;
+      }
+    });
+
+    it('should return 400 VALIDATION_ERROR when description exceeds 2000 characters', async () => {
+      const res = await request(app)
+        .patch('/api/v1/observations/101')
+        .set('X-Session-ID', validSession)
+        .send({ description: 'a'.repeat(2001) })
+        .expect(400);
+
+      assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    });
+  });
 });

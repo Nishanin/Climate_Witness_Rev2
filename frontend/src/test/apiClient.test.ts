@@ -653,5 +653,174 @@ describe('Centralized Typed API Client (apiClient)', () => {
 
       setObservationMockMode(null);
     });
+
+    it('interpretReport should send POST to /ai/interpret-report with Content-Type application/json', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({
+          data: {
+            status: 'completed',
+            modelId: 'model_01m6s18yd1pk9sze',
+            interpretation: {
+              summary: 'Water accumulation on roadway',
+              reported_condition: 'water_accumulation',
+              reported_impact: null,
+              reported_time: null,
+              missing_information: [],
+              requires_human_review: false
+            },
+            disclaimer: 'test disclaimer',
+            latencyMs: 120,
+            timestamp: new Date().toISOString()
+          }
+        }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      const payload = {
+        description: 'Water is collecting on a residential road.',
+        observationId: 'obs-pmc-001'
+      };
+
+      const result = await apiClient.interpretReport(payload);
+      expect(result.data.status).toBe('completed');
+      expect(result.data.modelId).toBe('model_01m6s18yd1pk9sze');
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, requestInit] = fetchSpy.mock.calls[0];
+      expect(url).toContain('/ai/interpret-report');
+      expect(requestInit?.method).toBe('POST');
+      expect((requestInit?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+      expect(JSON.parse(requestInit?.body as string)).toEqual(payload);
+    });
+
+    it('getAiStatus should send GET to /ai/status', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({
+          data: {
+            enabled: true,
+            modelConfigured: true,
+            modelId: 'model_01m6s18yd1pk9sze',
+            apiUrl: 'https://api.nugen.in/api/v3/inference/chat/completions',
+            timeoutMs: 30000,
+            maxTokens: 500
+          }
+        }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      const result = await apiClient.getAiStatus();
+      expect(result.data.enabled).toBe(true);
+      expect(result.data.modelId).toBe('model_01m6s18yd1pk9sze');
+
+      const [url] = fetchSpy.mock.calls[0];
+      expect(url).toContain('/ai/status');
+    });
+  });
+  describe('Observation Deletion (deleteObservation)', () => {
+    it('deleteObservation sends DELETE to /observations/:id with X-Session-ID and X-Admin-Role', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { id: 'obs-test-101', deleted: true } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      const result = await apiClient.deleteObservation('obs-test-101', {
+        sessionId: 'test-session-uuid',
+        isAdmin: true,
+        useMock: false
+      });
+
+      expect(result.data.id).toBe('obs-test-101');
+      expect(result.data.deleted).toBe(true);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, requestInit] = fetchSpy.mock.calls[0];
+      expect(url).toContain('/observations/obs-test-101');
+      expect(requestInit?.method).toBe('DELETE');
+      expect((requestInit?.headers as Record<string, string>)['X-Session-ID']).toBe('test-session-uuid');
+      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBe('true');
+    });
+
+    it('deleteObservation with mock adapter deletes record from in-memory mock', async () => {
+      setObservationMockMode(true);
+
+      // Create an observation first in mock
+      const created = await apiClient.createObservation({
+        observationType: 'flood_report',
+        reportedSeverity: 'moderate',
+        observedAt: new Date().toISOString(),
+        location: { latitude: 18.5204, longitude: 73.8567, method: 'pin_drop' }
+      }, { useMock: true });
+
+      const newId = created.data.id;
+
+      // Delete it
+      const deleteRes = await apiClient.deleteObservation(newId, { useMock: true });
+      expect(deleteRes.data.id).toBe(newId);
+      expect(deleteRes.data.deleted).toBe(true);
+
+      // Verify it's no longer found
+      await expect(apiClient.getObservationById(newId, { useMock: true })).rejects.toThrow(ApiClientError);
+
+      setObservationMockMode(null);
+    });
+  });
+  describe('Observation Description Update (updateObservation)', () => {
+    it('updateObservation sends PATCH to /observations/:id with X-Session-ID and JSON body', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { id: 'obs-test-101', description: 'Updated text' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      const result = await apiClient.updateObservation('obs-test-101', {
+        description: 'Updated text'
+      }, {
+        sessionId: 'test-session-uuid',
+        isAdmin: true,
+        useMock: false
+      });
+
+      expect(result.data.id).toBe('obs-test-101');
+      expect(result.data.description).toBe('Updated text');
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, requestInit] = fetchSpy.mock.calls[0];
+      expect(url).toContain('/observations/obs-test-101');
+      expect(requestInit?.method).toBe('PATCH');
+      expect((requestInit?.headers as Record<string, string>)['X-Session-ID']).toBe('test-session-uuid');
+      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBe('true');
+      expect(JSON.parse(requestInit?.body as string)).toEqual({ description: 'Updated text' });
+    });
+
+    it('updateObservation with mock adapter updates record description in-memory', async () => {
+      setObservationMockMode(true);
+
+      const created = await apiClient.createObservation({
+        observationType: 'flood_report',
+        reportedSeverity: 'moderate',
+        description: 'Initial text',
+        observedAt: new Date().toISOString(),
+        location: { latitude: 18.5204, longitude: 73.8567, method: 'pin_drop' }
+      }, { useMock: true });
+
+      const newId = created.data.id;
+
+      // Update description
+      const updated = await apiClient.updateObservation(newId, { description: 'Patched text' }, { useMock: true });
+      expect(updated.data.description).toBe('Patched text');
+
+      // Verify fetched detail reflects update
+      const fetched = await apiClient.getObservationById(newId, { useMock: true });
+      expect(fetched.data.description).toBe('Patched text');
+
+      setObservationMockMode(null);
+    });
   });
 });

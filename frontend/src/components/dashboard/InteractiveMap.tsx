@@ -6,6 +6,7 @@ import { Card } from '../common/Card';
 import { LoadingSpinner } from '../common/FeedbackStates';
 import { getRainfallColor } from '../../utils/rainfallColors';
 import type { ObservationItem, ObservationRecord } from '../../api/types';
+import { isObservationMockActive } from '../../api/client';
 
 interface InteractiveMapProps {
   boundaryGeoJson: any | null;
@@ -393,7 +394,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               aria-label="Toggle citizen witness reports layer"
               className="map-layer-checkbox"
             />
-            <span>Community Reports {observations && observations.length > 0 ? `(${observations.length})` : ''}</span>
+            <span>
+              Community Reports ({observations ? observations.length : 0})
+              {isObservationMockActive() && (
+                <span style={{ fontSize: '0.68rem', marginLeft: '0.35rem', color: '#FCD34D', fontWeight: 600 }}>
+                  [Demo]
+                </span>
+              )}
+            </span>
           </label>
         </div>
 

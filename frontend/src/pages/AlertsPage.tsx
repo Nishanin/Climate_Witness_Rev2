@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Bell,
   AlertTriangle,
@@ -6,11 +6,17 @@ import {
   MapPin,
   Calendar,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  Trash2,
+  Pencil,
+  Shield,
+  X,
+  Info
 } from 'lucide-react';
-import { apiClient } from '../api/client';
+import { apiClient, isObservationMockActive } from '../api/client';
+import { getReporterSessionId } from '../utils/session';
 
-interface AlertItem {
+export interface AlertItem {
   id: string;
   title: string;
   location: string;
@@ -18,6 +24,8 @@ interface AlertItem {
   description: string;
   severity: 'low' | 'moderate' | 'high' | 'info';
   source: string;
+  type: 'weather' | 'community_report';
+  observationId?: string;
 }
 
 export const AlertsPage: React.FC = () => {
@@ -25,7 +33,42 @@ export const AlertsPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchAlerts = async () => {
+  // Administrative / Officer mode toggle for municipal management
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [userSessionId] = useState<string>(() => getReporterSessionId());
+
+  // Session-dismissed weather advisory IDs
+  const [dismissedWeatherAlerts, setDismissedWeatherAlerts] = useState<string[]>(() => {
+    try {
+      const stored = sessionStorage.getItem('climora_dismissed_alerts');
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Deletion confirmation modal & status feedback
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    alert: AlertItem | null;
+  }>({ isOpen: false, alert: null });
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  // Edit note modal state
+  const [editModal, setEditModal] = useState<{
+    isOpen: boolean;
+    alert: AlertItem | null;
+    description: string;
+  }>({ isOpen: false, alert: null, description: '' });
+  const [isUpdating, setIsUpdating] = useState<boolean>(false);
+
+  const [actionNotice, setActionNotice] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  const isMock = isObservationMockActive();
+
+  const fetchAlerts = useCallback(async () => {
     setLoading(true);
     setError(null);
     const alertList: AlertItem[] = [];
@@ -38,7 +81,7 @@ export const AlertsPage: React.FC = () => {
           const precip = weather.current.precipitation || 0;
           const wind = weather.current.wind_speed_10m || 0;
 
-          if (precip > 5.0) {
+          if (precip > 5.0 && !dismissedWeatherAlerts.includes('weather-precip-active')) {
             alertList.push({
               id: 'weather-precip-active',
               title: 'Active Rainfall Advisory',
@@ -46,9 +89,10 @@ export const AlertsPage: React.FC = () => {
               timestamp: weather.current.time || new Date().toISOString(),
               description: `Precipitation detected at ${precip} mm/h with winds at ${wind} km/h. Monitor low-lying intersections and river underpasses.`,
               severity: precip > 15 ? 'high' : 'moderate',
-              source: 'Open-Meteo Atmospheric Telemetry'
+              source: 'Open-Meteo Atmospheric Telemetry',
+              type: 'weather'
             });
-          } else if (wind > 35) {
+          } else if (wind > 35 && !dismissedWeatherAlerts.includes('weather-wind-active')) {
             alertList.push({
               id: 'weather-wind-active',
               title: 'High Wind Advisory',
@@ -56,7 +100,8 @@ export const AlertsPage: React.FC = () => {
               timestamp: weather.current.time || new Date().toISOString(),
               description: `Elevated wind speeds recorded at ${wind} km/h. Watch for falling branches or dislodged street infrastructure.`,
               severity: 'moderate',
-              source: 'Open-Meteo Atmospheric Telemetry'
+              source: 'Open-Meteo Atmospheric Telemetry',
+              type: 'weather'
             });
           }
         }
@@ -64,11 +109,11 @@ export const AlertsPage: React.FC = () => {
         console.warn('Weather telemetry unavailable for alerts:', weatherErr);
       }
 
-      // 2. Check verified community incident reports from database
+      // 2. Check verified community incident reports from backend/database
       try {
-        const obsRes = await apiClient.listObservations({ limit: 10 });
+        const obsRes = await apiClient.listObservations({ limit: 20 });
         if (obsRes?.data && obsRes.data.length > 0) {
-          obsRes.data.forEach((obs) => {
+          obsRes.data.forEach((obs: any) => {
             if (obs.reportedSeverity === 'high' || obs.reportedSeverity === 'critical') {
               alertList.push({
                 id: `obs-${obs.id}`,
@@ -77,7 +122,9 @@ export const AlertsPage: React.FC = () => {
                 timestamp: obs.observedAt,
                 description: obs.description || 'Community member reported significant roadway waterlogging or hazard.',
                 severity: obs.reportedSeverity === 'critical' ? 'high' : 'moderate',
-                source: 'Community Witness Report'
+                source: 'Community Witness Report',
+                type: 'community_report',
+                observationId: obs.id
               });
             }
           });
@@ -87,16 +134,115 @@ export const AlertsPage: React.FC = () => {
       }
 
       setAlerts(alertList);
-    } catch (err: any) {
+    } catch {
       setError('Alert information is temporarily unavailable. Please check official municipal channels for emergency announcements.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [dismissedWeatherAlerts]);
 
   useEffect(() => {
     fetchAlerts();
-  }, []);
+  }, [fetchAlerts]);
+
+
+  const handlePromptEdit = (alert: AlertItem) => {
+    setActionNotice(null);
+    setEditModal({
+      isOpen: true,
+      alert,
+      description: alert.description
+    });
+  };
+
+  const handleConfirmEdit = async () => {
+    const targetAlert = editModal.alert;
+    if (!targetAlert || !targetAlert.observationId) return;
+
+    setIsUpdating(true);
+    try {
+      await apiClient.updateObservation(
+        targetAlert.observationId,
+        { description: editModal.description.trim() },
+        { sessionId: userSessionId, isAdmin }
+      );
+
+      // Update state locally
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === targetAlert.id ? { ...a, description: editModal.description.trim() } : a
+        )
+      );
+
+      setActionNotice({
+        type: 'success',
+        message: `Observation #${targetAlert.observationId} updated successfully.`
+      });
+      setEditModal({ isOpen: false, alert: null, description: '' });
+    } catch (err: any) {
+      setActionNotice({
+        type: 'error',
+        message: err.message || 'Failed to update observation description.'
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  // Request deletion confirmation
+  const handlePromptDelete = (alert: AlertItem) => {
+    setActionNotice(null);
+    setConfirmModal({ isOpen: true, alert });
+  };
+
+  // Perform confirmed deletion / dismissal
+  const handleConfirmDelete = async () => {
+    const targetAlert = confirmModal.alert;
+    if (!targetAlert) return;
+
+    setIsDeleting(true);
+
+    try {
+      if (targetAlert.type === 'community_report' && targetAlert.observationId) {
+        // Soft delete through backend API (author HMAC session check or admin role)
+        await apiClient.deleteObservation(targetAlert.observationId, {
+          sessionId: userSessionId,
+          isAdmin
+        });
+
+        // Remove immediately from UI state
+        setAlerts((prev) => prev.filter((a) => a.id !== targetAlert.id));
+        setActionNotice({
+          type: 'success',
+          message: `Observation #${targetAlert.observationId} successfully redacted. The record has been soft-deleted and removed from the active hazard feed.`
+        });
+      } else if (targetAlert.type === 'weather') {
+        // Dismiss atmospheric weather advisory for session
+        const updated = [...dismissedWeatherAlerts, targetAlert.id];
+        setDismissedWeatherAlerts(updated);
+        try {
+          sessionStorage.setItem('climora_dismissed_alerts', JSON.stringify(updated));
+        } catch {
+          // ignore session storage quota issues
+        }
+        setAlerts((prev) => prev.filter((a) => a.id !== targetAlert.id));
+        setActionNotice({
+          type: 'success',
+          message: 'Weather advisory dismissed for this session.'
+        });
+      }
+
+      setConfirmModal({ isOpen: false, alert: null });
+    } catch (err: any) {
+      setActionNotice({
+        type: 'error',
+        message: err.message || 'Deletion request failed. You may not be authorized to delete this record.'
+      });
+      setConfirmModal({ isOpen: false, alert: null });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const getSeverityStyle = (severity: AlertItem['severity']) => {
     switch (severity) {
@@ -135,36 +281,108 @@ export const AlertsPage: React.FC = () => {
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 600, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
             <Bell size={14} />
             <span>Civic Environmental Awareness</span>
+            {isMock && (
+              <span
+                style={{
+                  marginLeft: '0.5rem',
+                  fontSize: '0.65rem',
+                  padding: '2px 6px',
+                  borderRadius: '4px',
+                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                  color: '#FCD34D',
+                  border: '1px solid rgba(245, 158, 11, 0.3)',
+                  fontWeight: 700
+                }}
+              >
+                Demonstration Fixture Mode
+              </span>
+            )}
           </div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-text-primary, #F8FAFC)', margin: 0 }}>
             Alerts & Community Updates
           </h2>
-          <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginTop: '0.25rem', margin: 0 }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary, #94A3B8)', marginTop: '0.25rem', margin: 0 }}>
             Verified environmental advisories and community reports for the Pune Municipal Corporation area
           </p>
         </div>
 
-        <button
-          onClick={fetchAlerts}
-          disabled={loading}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            padding: '0.45rem 0.85rem',
-            borderRadius: '6px',
-            backgroundColor: 'var(--color-surface-elevated)',
-            border: '1px solid var(--color-border)',
-            color: 'var(--color-text-primary)',
-            fontSize: '0.8rem',
-            cursor: loading ? 'not-allowed' : 'pointer'
-          }}
-          aria-label="Refresh alerts"
-        >
-          <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-          <span>Refresh</span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          {/* Admin Role Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsAdmin((prev) => !prev)}
+            aria-pressed={isAdmin}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.45rem 0.85rem',
+              borderRadius: '6px',
+              backgroundColor: isAdmin ? 'rgba(6, 182, 212, 0.15)' : 'var(--color-surface-elevated, #1E293B)',
+              border: isAdmin ? '1px solid #06B6D4' : '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
+              color: isAdmin ? '#06B6D4' : 'var(--color-text-secondary, #94A3B8)',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+            title="Toggle municipal administrator deletion authorization"
+          >
+            <Shield size={13} />
+            <span>{isAdmin ? 'Admin Mode (Active)' : 'Enable Admin Mode'}</span>
+          </button>
+
+          {/* Refresh Button */}
+          <button
+            onClick={fetchAlerts}
+            disabled={loading}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.45rem 0.85rem',
+              borderRadius: '6px',
+              backgroundColor: 'var(--color-surface-elevated, #1E293B)',
+              border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
+              color: 'var(--color-text-primary, #F8FAFC)',
+              fontSize: '0.8rem',
+              cursor: loading ? 'not-allowed' : 'pointer'
+            }}
+            aria-label="Refresh alerts"
+          >
+            <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
+
+      {/* Action Notification Banner */}
+      {actionNotice && (
+        <div
+          role="status"
+          style={{
+            padding: '0.75rem 1rem',
+            borderRadius: '8px',
+            backgroundColor: actionNotice.type === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+            border: actionNotice.type === 'success' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(239, 68, 68, 0.4)',
+            color: actionNotice.type === 'success' ? '#34D399' : '#F87171',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontSize: '0.825rem'
+          }}
+        >
+          <span>{actionNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => setActionNotice(null)}
+            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '2px' }}
+            aria-label="Dismiss message"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* Official Advisory Banner */}
       <div
@@ -179,14 +397,14 @@ export const AlertsPage: React.FC = () => {
         }}
       >
         <ShieldCheck size={20} color="#06B6D4" style={{ flexShrink: 0 }} />
-        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', lineHeight: 1.45 }}>
+        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary, #94A3B8)', lineHeight: 1.45 }}>
           <strong style={{ color: '#F8FAFC' }}>Municipal Notice:</strong> CLIMORA provides neighborhood situational awareness. For binding evacuation orders or life-safety emergencies, follow official directives from the <strong>Pune Municipal Corporation (PMC: 101 / 112)</strong> and the <strong>National Disaster Management Authority (NDMA)</strong>.
         </div>
       </div>
 
       {/* Alerts Content */}
       {loading ? (
-        <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
+        <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--color-text-muted, #64748B)', fontSize: '0.9rem' }}>
           Checking environmental telemetry and community reports...
         </div>
       ) : error ? (
@@ -194,14 +412,14 @@ export const AlertsPage: React.FC = () => {
           style={{
             padding: '1.5rem',
             borderRadius: '8px',
-            backgroundColor: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
+            backgroundColor: 'var(--color-surface, #1E293B)',
+            border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
             textAlign: 'center',
-            color: 'var(--color-text-secondary)'
+            color: 'var(--color-text-secondary, #94A3B8)'
           }}
         >
           <AlertTriangle size={28} color="#F59E0B" style={{ margin: '0 auto 0.75rem auto', display: 'block' }} />
-          <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '0.35rem' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary, #F8FAFC)', marginBottom: '0.35rem' }}>
             Alert Information Unavailable
           </h3>
           <p style={{ fontSize: '0.825rem', maxWidth: '500px', margin: '0 auto' }}>
@@ -213,8 +431,8 @@ export const AlertsPage: React.FC = () => {
           style={{
             padding: '3rem 1.5rem',
             borderRadius: '10px',
-            backgroundColor: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
+            backgroundColor: 'var(--color-surface, #1E293B)',
+            border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
             textAlign: 'center',
             display: 'flex',
             flexDirection: 'column',
@@ -236,10 +454,10 @@ export const AlertsPage: React.FC = () => {
           >
             <CheckCircle2 size={24} />
           </div>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--color-text-primary)', margin: 0 }}>
-            No Active Alerts for This Area
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--color-text-primary, #F8FAFC)', margin: 0 }}>
+            No Active Alerts for This Area (0)
           </h3>
-          <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', maxWidth: '480px', margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary, #94A3B8)', maxWidth: '480px', margin: 0, lineHeight: 1.5 }}>
             Current meteorological conditions and community reports are within normal parameters across Pune Municipal Corporation. Check back during active weather events.
           </p>
         </div>
@@ -247,42 +465,97 @@ export const AlertsPage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
           {alerts.map((alert) => {
             const style = getSeverityStyle(alert.severity);
+            const canManage = isAdmin || alert.type === 'weather';
+
             return (
               <div
                 key={alert.id}
                 style={{
                   padding: '1.25rem',
                   borderRadius: '8px',
-                  backgroundColor: 'var(--color-surface)',
+                  backgroundColor: 'var(--color-surface, #1E293B)',
                   border: style.border,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '0.625rem'
+                  gap: '0.625rem',
+                  position: 'relative'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <AlertTriangle size={18} color={alert.severity === 'high' ? '#EF4444' : '#F59E0B'} />
-                    <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary)', margin: 0 }}>
+                    <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary, #F8FAFC)', margin: 0 }}>
                       {alert.title}
                     </h3>
                   </div>
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: '4px',
-                      backgroundColor: style.badgeBg,
-                      color: style.badgeColor,
-                      textTransform: 'uppercase'
-                    }}
-                  >
-                    {style.label}
-                  </span>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '4px',
+                        backgroundColor: style.badgeBg,
+                        color: style.badgeColor,
+                        textTransform: 'uppercase'
+                      }}
+                    >
+                      {style.label}
+                    </span>
+
+                    {/* Actions */}
+                    {alert.type === 'community_report' && (
+                        <button
+                          type="button"
+                          onClick={() => handlePromptEdit(alert)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            padding: '3px 8px',
+                            borderRadius: '4px',
+                            border: '1px solid rgba(6, 182, 212, 0.4)',
+                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                            color: '#38BDF8',
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                          aria-label={`Edit description for ${alert.title}`}
+                        >
+                          <Pencil size={11} />
+                          <span>Edit</span>
+                        </button>
+                      )}
+                      
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => handlePromptDelete(alert)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          padding: '3px 8px',
+                          borderRadius: '4px',
+                          border: '1px solid rgba(239, 68, 68, 0.4)',
+                          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                          color: '#FCA5A5',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                        aria-label={`Delete or dismiss ${alert.title}`}
+                      >
+                        <Trash2 size={12} />
+                        <span>{alert.type === 'community_report' ? 'Delete Report' : 'Dismiss'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary, #94A3B8)', margin: 0, lineHeight: 1.5 }}>
                   {alert.description}
                 </p>
 
@@ -293,9 +566,9 @@ export const AlertsPage: React.FC = () => {
                     gap: '1.25rem',
                     flexWrap: 'wrap',
                     fontSize: '0.75rem',
-                    color: 'var(--color-text-muted)',
+                    color: 'var(--color-text-muted, #64748B)',
                     paddingTop: '0.5rem',
-                    borderTop: '1px solid var(--color-border)'
+                    borderTop: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))'
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -309,10 +582,248 @@ export const AlertsPage: React.FC = () => {
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                     <span>Source: {alert.source}</span>
                   </span>
+                  {alert.observationId && (
+                    <span style={{ color: 'var(--color-text-muted, #64748B)' }}>
+                      ID: <code>{alert.observationId}</code>
+                    </span>
+                  )}
                 </div>
               </div>
             );
           })}
+        </div>
+      )}
+
+      
+      {/* Edit Description Modal */}
+      {editModal.isOpen && editModal.alert && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-edit-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(11, 19, 43, 0.85)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 3000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem'
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#1E293B',
+              borderRadius: '12px',
+              border: '1px solid rgba(6, 182, 212, 0.3)',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+              maxWidth: '520px',
+              width: '100%',
+              padding: '1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#06B6D4' }}>
+              <Pencil size={20} />
+              <h3 id="confirm-edit-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#F8FAFC' }}>
+                Update Ground Observation Note
+              </h3>
+            </div>
+
+            <p style={{ fontSize: '0.825rem', color: '#94A3B8', margin: 0 }}>
+              Updating observation <strong>#{editModal.alert.observationId}</strong> ({editModal.alert.title}). The database trigger strictly permits updating description and properties while preserving spatio-temporal audit history.
+            </p>
+
+            <textarea
+              value={editModal.description}
+              onChange={(e) => setEditModal((prev) => ({ ...prev, description: e.target.value }))}
+              rows={4}
+              maxLength={2000}
+              style={{
+                width: '100%',
+                padding: '0.625rem',
+                borderRadius: '6px',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                backgroundColor: '#0F172A',
+                color: '#F8FAFC',
+                fontSize: '0.8125rem',
+                fontFamily: 'inherit',
+                resize: 'vertical'
+              }}
+            />
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <button
+                type="button"
+                onClick={() => setEditModal({ isOpen: false, alert: null, description: '' })}
+                disabled={isUpdating}
+                style={{
+                  padding: '0.45rem 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'transparent',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: '#CBD5E1',
+                  fontSize: '0.8rem',
+                  cursor: isUpdating ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmEdit}
+                disabled={isUpdating}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.45rem 1.25rem',
+                  borderRadius: '6px',
+                  background: 'linear-gradient(135deg, #06B6D4 0%, #0891B2 100%)',
+                  border: '1px solid #22D3EE',
+                  color: '#FFFFFF',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  cursor: isUpdating ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {isUpdating ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {confirmModal.isOpen && confirmModal.alert && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(11, 19, 43, 0.85)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 3000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem'
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#1E293B',
+              borderRadius: '12px',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+              maxWidth: '480px',
+              width: '100%',
+              padding: '1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#EF4444' }}>
+              <AlertTriangle size={22} />
+              <h3 id="confirm-delete-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#F8FAFC' }}>
+                Confirm {confirmModal.alert.type === 'community_report' ? 'Report Soft-Deletion' : 'Advisory Dismissal'}
+              </h3>
+            </div>
+
+            <p style={{ fontSize: '0.85rem', color: '#CBD5E1', margin: 0, lineHeight: 1.5 }}>
+              {confirmModal.alert.type === 'community_report' ? (
+                <>
+                  Are you sure you want to delete observation{' '}
+                  <strong style={{ color: '#F8FAFC' }}>#{confirmModal.alert.observationId}</strong> (
+                  {confirmModal.alert.title})? This will soft-delete (redact) the report in the database, preserving audit integrity while removing it from the public risk map and alerts list.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to dismiss the advisory{' '}
+                  <strong style={{ color: '#F8FAFC' }}>{confirmModal.alert.title}</strong>? It will remain hidden for this browsing session.
+                </>
+              )}
+            </p>
+
+            <div
+              style={{
+                padding: '0.625rem 0.75rem',
+                backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                borderRadius: '6px',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                fontSize: '0.75rem',
+                color: '#94A3B8',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem'
+              }}
+            >
+              <Info size={14} color="#06B6D4" style={{ flexShrink: 0 }} />
+              <span>
+                {confirmModal.alert.type === 'community_report'
+                  ? 'Audit preservation policy: Physical record is retained with a redaction timestamp.'
+                  : 'Dismissal applies to the current active session.'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+              <button
+                type="button"
+                onClick={() => setConfirmModal({ isOpen: false, alert: null })}
+                disabled={isDeleting}
+                style={{
+                  padding: '0.45rem 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'transparent',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: '#CBD5E1',
+                  fontSize: '0.8rem',
+                  cursor: isDeleting ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.45rem 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: '#DC2626',
+                  border: '1px solid #EF4444',
+                  color: '#FFFFFF',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  cursor: isDeleting ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {isDeleting ? (
+                  <>
+                    <RefreshCw size={13} style={{ animation: 'spin 1s linear infinite' }} />
+                    <span>Processing...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={13} />
+                    <span>Confirm Delete</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -321,8 +832,8 @@ export const AlertsPage: React.FC = () => {
         style={{
           padding: '1.25rem',
           borderRadius: '8px',
-          backgroundColor: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
+          backgroundColor: 'var(--color-surface, #1E293B)',
+          border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
           display: 'flex',
           flexDirection: 'column',
           gap: '0.5rem'
@@ -330,11 +841,11 @@ export const AlertsPage: React.FC = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <Calendar size={16} color="#38BDF8" />
-          <h4 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--color-text-primary)', margin: 0 }}>
+          <h4 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--color-text-primary, #F8FAFC)', margin: 0 }}>
             Historical Extreme Weather Benchmark: July 2024 Monsoon
           </h4>
         </div>
-        <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary, #94A3B8)', margin: 0, lineHeight: 1.5 }}>
           CLIMORA archives NASA GPM IMERG satellite precipitation records from the historic 22–26 July 2024 cloudburst over Pune. You can inspect this event on the <strong>Risk Map</strong> to understand spatial rainfall patterns across the 15 municipal wards.
         </p>
       </div>

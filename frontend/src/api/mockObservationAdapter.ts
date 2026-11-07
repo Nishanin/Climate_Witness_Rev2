@@ -394,3 +394,47 @@ export async function mockGetObservationById(observationId: string): Promise<Obs
 
   return { data: record };
 }
+
+/**
+ * Mock implementation of DELETE /api/v1/observations/:observationId
+ */
+export async function mockDeleteObservation(observationId: string): Promise<{ data: { id: string; deleted: boolean } }> {
+  await new Promise((resolve) => setTimeout(resolve, 80));
+
+  if (simulatedFailureMode === 'network') {
+    throw new ApiClientError(0, 'NETWORK_ERROR', 'Network connection failed: Unable to delete observation');
+  }
+
+  const idx = memoryObservations.findIndex((obs) => obs.id === observationId);
+  if (idx === -1) {
+    throw new ApiClientError(404, 'NOT_FOUND', `Observation '${observationId}' not found.`);
+  }
+
+  memoryObservations.splice(idx, 1);
+  return { data: { id: observationId, deleted: true } };
+}
+
+/**
+ * Mock implementation of PATCH /api/v1/observations/:observationId
+ */
+export async function mockUpdateObservation(
+  observationId: string,
+  payload: { description?: string | null }
+): Promise<{ data: ObservationRecord }> {
+  await new Promise((resolve) => setTimeout(resolve, 80));
+
+  if (simulatedFailureMode === 'network') {
+    throw new ApiClientError(0, 'NETWORK_ERROR', 'Network connection failed: Unable to update observation');
+  }
+
+  const record = memoryObservations.find((obs) => obs.id === observationId);
+  if (!record) {
+    throw new ApiClientError(404, 'NOT_FOUND', `Observation '${observationId}' not found.`);
+  }
+
+  if (payload.description !== undefined) {
+    record.description = payload.description;
+  }
+
+  return { data: record };
+}

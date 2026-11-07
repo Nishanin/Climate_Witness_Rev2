@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '../common/Card';
-import { apiClient } from '../../api/client';
+import { apiClient, isObservationMockActive } from '../../api/client';
 import type { ObservationItem } from '../../api/types';
 import { List, RefreshCw, AlertCircle, MapPin, Clock } from 'lucide-react';
 import { AiEvidenceSummary } from './AiEvidenceSummary';
@@ -49,6 +49,21 @@ export const ObservationsFeed: React.FC<ObservationsFeedProps> = ({ refreshTrigg
           <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
             {getHeaderCount()}
           </span>
+          {isObservationMockActive() && (
+            <span
+              style={{
+                fontSize: '0.65rem',
+                padding: '1px 5px',
+                borderRadius: '4px',
+                backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                color: '#FCD34D',
+                border: '1px solid rgba(245, 158, 11, 0.3)',
+                fontWeight: 600
+              }}
+            >
+              Demo Fixture
+            </span>
+          )}
         </div>
       }
       subtitle="Latest verified observations submitted by citizens across Pune"

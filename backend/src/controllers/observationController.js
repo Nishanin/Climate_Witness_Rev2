@@ -106,6 +106,66 @@ export const observationController = {
     } catch (err) {
       next(err);
     }
+  },
+  /**
+   * PATCH /api/v1/observations/:observationId
+   * Updates an observation description with authorization check.
+   *
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @param {import('express').NextFunction} next
+   */
+  async updateObservation(req, res, next) {
+    try {
+      const { observationId } = req.params;
+      if (!observationId) {
+        throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
+      }
+
+      const { description } = req.body || {};
+      if (description !== undefined && typeof description === 'string' && description.length > 2000) {
+        throw new AppError('VALIDATION_ERROR', 'Description cannot exceed 2000 characters', 400);
+      }
+
+      const sessionId = req.headers['x-session-id'] || null;
+      const isAdmin = req.headers['x-admin-role'] === 'true' || req.headers['x-admin-role'] === 'admin';
+
+      const updated = await observationService.updateObservation(observationId, { description }, sessionId, isAdmin);
+
+      return res.status(200).json({
+        data: updated
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * DELETE /api/v1/observations/:observationId
+   * Soft-deletes (redacts) an observation with authorization check.
+   *
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @param {import('express').NextFunction} next
+   */
+  async deleteObservation(req, res, next) {
+    try {
+      const { observationId } = req.params;
+      if (!observationId) {
+        throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
+      }
+
+      const sessionId = req.headers['x-session-id'] || null;
+      const isAdmin = req.headers['x-admin-role'] === 'true' || req.headers['x-admin-role'] === 'admin';
+
+      const result = await observationService.deleteObservation(observationId, sessionId, isAdmin);
+
+      return res.status(200).json({
+        data: result
+      });
+    } catch (err) {
+      next(err);
+    }
   }
 };
 

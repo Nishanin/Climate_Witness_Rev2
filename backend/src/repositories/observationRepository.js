@@ -236,6 +236,7 @@ export class ObservationRepository extends BaseRepository {
         o.reporter_ref,
         o.request_hash,
         o.idempotency_key,
+        o.redacted_at,
         ea.validity_status AS assessment_status,
         ea.policy_version AS assessment_version,
         ea.flags AS assessment_flags,
@@ -402,6 +403,7 @@ export class ObservationRepository extends BaseRepository {
         o.reporter_ref,
         o.request_hash,
         o.idempotency_key,
+        o.redacted_at,
         ea.validity_status AS assessment_status,
         ea.policy_version AS assessment_version,
         ea.flags AS assessment_flags,
@@ -439,7 +441,7 @@ export class ObservationRepository extends BaseRepository {
     limit = 50,
     cursor
   } = {}) {
-    let whereClauses = ['1=1'];
+    let whereClauses = ['o.redacted_at IS NULL'];
     const params = [];
 
     // Historical replay cutoff
@@ -534,6 +536,102 @@ export class ObservationRepository extends BaseRepository {
   }
 
   /**
+   * Updates observation description in compliance with append-only trigger observations_guard_t.
+   *
+   * @param {string | number} id Observation ID
+   * @param {{ description?: string | null }} data Updated fields
+   * @param {string} [reporterRef] Pseudonymous reporter reference from caller session
+   * @param {boolean} [isAdmin=false] Whether caller has administrative authority
+   * @returns {Promise<{ found: boolean; authorized: boolean; observation: object | null }>}
+   */
+  async updateObservation(id, data, reporterRef, isAdmin = false) {
+    const checkSql = `
+      SELECT id, reporter_ref, redacted_at
+      FROM observations
+      WHERE id = $1
+      LIMIT 1;
+    `;
+    const checkRes = await this.query(checkSql, [id]);
+    if (checkRes.rows.length === 0) {
+      return { found: false, authorized: false, observation: null };
+    }
+
+    const row = checkRes.rows[0];
+    if (row.redacted_at !== null) {
+      return { found: false, authorized: false, observation: null };
+    }
+
+    const isOwner = Boolean(reporterRef && row.reporter_ref && row.reporter_ref === reporterRef);
+    if (!isAdmin && !isOwner) {
+      return { found: true, authorized: false, observation: null };
+    }
+
+    const updateSql = `
+      UPDATE observations
+      SET description = $2
+      WHERE id = $1 AND redacted_at IS NULL
+      RETURNING
+        id, source_id, study_area_id, spatial_unit_id, data_origin,
+        observation_type, description, reported_severity, observed_at,
+        received_at, available_at, ST_Y(location::geometry) AS latitude,
+        ST_X(location::geometry) AS longitude, location_accuracy_m,
+        location_method, reporter_ref, request_hash, idempotency_key, redacted_at;
+    `;
+    const updateRes = await this.query(updateSql, [id, data.description !== undefined ? data.description : null]);
+    return {
+      found: true,
+      authorized: true,
+      observation: this.mapRowToObservation(updateRes.rows[0])
+    };
+  }
+
+  /**
+   * Performs soft-deletion by setting redacted_at = NOW().
+   * Strictly complies with append-only database trigger observations_guard_t.
+   *
+   * @param {string | number} id Observation ID
+   * @param {string} [reporterRef] Pseudonymous reporter reference from caller session
+   * @param {boolean} [isAdmin=false] Whether caller has administrative authority
+   * @returns {Promise<{ found: boolean; authorized: boolean; redacted: boolean; alreadyRedacted?: boolean; id: string }>}
+   */
+  async redactObservation(id, reporterRef, isAdmin = false) {
+    const checkSql = `
+      SELECT id, reporter_ref, redacted_at
+      FROM observations
+      WHERE id = $1
+      LIMIT 1;
+    `;
+    const checkRes = await this.query(checkSql, [id]);
+    if (checkRes.rows.length === 0) {
+      return { found: false, authorized: false, redacted: false, id: String(id) };
+    }
+
+    const row = checkRes.rows[0];
+    if (row.redacted_at !== null) {
+      return { found: true, authorized: true, redacted: true, alreadyRedacted: true, id: String(id) };
+    }
+
+    const isOwner = Boolean(reporterRef && row.reporter_ref && row.reporter_ref === reporterRef);
+    if (!isAdmin && !isOwner) {
+      return { found: true, authorized: false, redacted: false, id: String(id) };
+    }
+
+    const updateSql = `
+      UPDATE observations
+      SET redacted_at = NOW()
+      WHERE id = $1 AND redacted_at IS NULL
+      RETURNING id, redacted_at;
+    `;
+    const updateRes = await this.query(updateSql, [id]);
+    return {
+      found: true,
+      authorized: true,
+      redacted: updateRes.rows.length > 0,
+      id: String(id)
+    };
+  }
+
+  /**
    * Maps a database row to a canonical observation domain model.
    *
    * @param {object} row
@@ -577,7 +675,8 @@ export class ObservationRepository extends BaseRepository {
       // Metadata fields for internal checks
       reporterRef: row.reporter_ref,
       requestHash: row.request_hash,
-      idempotencyKey: row.idempotency_key
+      idempotencyKey: row.idempotency_key,
+      redactedAt: row.redacted_at ? (row.redacted_at instanceof Date ? row.redacted_at.toISOString() : row.redacted_at) : null
     };
   }
 }

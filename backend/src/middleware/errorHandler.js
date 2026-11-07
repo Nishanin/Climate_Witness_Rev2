@@ -51,10 +51,13 @@ export function errorHandler(err, req, res, _next) {
       message: issue.message
     }));
 
+    const failureSummary = details.map((d) => (d.path ? `${d.path}: ${d.message}` : d.message)).join('; ');
+    console.warn(`[VALIDATION_ERROR] reqId=${requestId || 'unknown'}: ${failureSummary}`);
+
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Invalid request payload or parameters',
+        message: failureSummary ? `Validation failed: ${failureSummary}` : 'Invalid request payload or parameters',
         requestId,
         details
       }

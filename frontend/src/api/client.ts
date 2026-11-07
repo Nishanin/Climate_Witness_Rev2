@@ -38,7 +38,9 @@ import type {
 import {
   mockCreateObservation,
   mockGetObservations,
-  mockGetObservationById
+  mockGetObservationById,
+  mockDeleteObservation,
+  mockUpdateObservation
 } from './mockObservationAdapter';
 import { getReporterSessionId } from '../utils/session';
 import { formatBBox } from '../utils/geo';
@@ -58,8 +60,8 @@ export function isObservationMockActive(): boolean {
   if (mockObservationOverride !== null) {
     return mockObservationOverride;
   }
-  // In development, default to true until toggled
-  return import.meta.env.VITE_USE_MOCK_OBSERVATIONS !== 'false';
+  // In development, default to false (live backend API) unless explicitly enabled via env
+  return import.meta.env.VITE_USE_MOCK_OBSERVATIONS === 'true';
 }
 
 /**
@@ -127,13 +129,24 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const headers: Record<string, string> = {
+      'Accept': 'application/json',
+      ...(fetchOptions.headers as Record<string, string> || {})
+    };
+
+    if (
+      fetchOptions.body &&
+      typeof fetchOptions.body === 'string' &&
+      !headers['Content-Type'] &&
+      !headers['content-type']
+    ) {
+      headers['Content-Type'] = 'application/json';
+    }
+
     const res = await fetch(url, {
       ...fetchOptions,
       signal: controller.signal,
-      headers: {
-        'Accept': 'application/json',
-        ...(fetchOptions.headers || {})
-      }
+      headers
     });
 
     if (onResponse) {
@@ -235,6 +248,8 @@ export interface ApiClient {
   listObservations(params?: { limit?: number; offset?: number; cursor?: string; bbox?: string | [number, number, number, number]; useMock?: boolean; format?: 'json' }): Promise<ObservationListResponse>;
   getObservationById(observationId: string, options?: { useMock?: boolean }): Promise<ObservationDetailResponse>;
   getObservation(id: string): Promise<ObservationResponse>;
+  updateObservation(observationId: string, payload: { description?: string | null }, options?: { sessionId?: string; isAdmin?: boolean; useMock?: boolean }): Promise<{ data: any }>;
+  deleteObservation(observationId: string, options?: { sessionId?: string; isAdmin?: boolean; useMock?: boolean }): Promise<{ data: { id: string; deleted: boolean } }>;
   uploadObservationImage(observationId: string, file: File | Blob, originalFilename?: string): Promise<UploadImageResponse>;
   listObservationImages(observationId: string): Promise<ObservationImageListResponse>;
   getSanitizedImageUrl(imagePath?: string | null): string;
@@ -455,6 +470,71 @@ export const apiClient: ApiClient = {
     return this.getObservations(params as any) as unknown as Promise<ObservationListResponse>;
   },
 
+  async updateObservation(
+    observationId: string,
+    payload: { description?: string | null },
+    options: {
+      sessionId?: string;
+      isAdmin?: boolean;
+      useMock?: boolean;
+    } = {}
+  ): Promise<{ data: any }> {
+    const shouldMock = import.meta.env.PROD ? false : (options.useMock ?? isObservationMockActive());
+
+    if (shouldMock) {
+      return mockUpdateObservation(observationId, payload);
+    }
+
+    const sessionId = options.sessionId || this.getSessionId();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Session-ID': sessionId
+    };
+    if (options.isAdmin) {
+      headers['X-Admin-Role'] = 'true';
+    }
+
+    return apiFetch<{ data: any }>(
+      `/observations/${encodeURIComponent(observationId)}`,
+      {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify(payload)
+      }
+    );
+  },
+
+  async deleteObservation(
+    observationId: string,
+    options: {
+      sessionId?: string;
+      isAdmin?: boolean;
+      useMock?: boolean;
+    } = {}
+  ): Promise<{ data: { id: string; deleted: boolean } }> {
+    const shouldMock = import.meta.env.PROD ? false : (options.useMock ?? isObservationMockActive());
+
+    if (shouldMock) {
+      return mockDeleteObservation(observationId);
+    }
+
+    const sessionId = options.sessionId || this.getSessionId();
+    const headers: Record<string, string> = {
+      'X-Session-ID': sessionId
+    };
+    if (options.isAdmin) {
+      headers['X-Admin-Role'] = 'true';
+    }
+
+    return apiFetch<{ data: { id: string; deleted: boolean } }>(
+      `/observations/${encodeURIComponent(observationId)}`,
+      {
+        method: 'DELETE',
+        headers
+      }
+    );
+  },
+
   async getObservationById(
     observationId: string,
     options: { useMock?: boolean } = {}
@@ -535,6 +615,9 @@ export const apiClient: ApiClient = {
   async interpretReport(payload: { description: string; observationId?: string | number }): Promise<{ data: AiInterpretationResponse }> {
     return apiFetch<{ data: AiInterpretationResponse }>('/ai/interpret-report', {
       method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify(payload)
     });
   },

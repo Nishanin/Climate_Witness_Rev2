@@ -69,6 +69,7 @@ export interface DashboardDataState {
   observationsLoading: boolean;
   observationsError: string | null;
   addObservation: (newObs: ObservationRecord) => void;
+  removeObservation: (id: string) => void;
   focusedLocation: [number, number] | null;
   setFocusedLocation: (loc: [number, number] | null) => void;
   isReportModalOpen: boolean;
@@ -348,6 +349,10 @@ export function useDashboardData(): DashboardDataState {
     setFocusedLocation([newObs.location.latitude, newObs.location.longitude]);
   }, []);
 
+  const removeObservation = useCallback((id: string) => {
+    setObservations((prev) => prev.filter((o) => o.id !== id));
+  }, []);
+
   const openReportModal = useCallback(() => {
     setIsReportModalOpen(true);
   }, []);
@@ -389,6 +394,7 @@ export function useDashboardData(): DashboardDataState {
     observationsLoading,
     observationsError,
     addObservation,
+    removeObservation,
     focusedLocation,
     setFocusedLocation,
     isReportModalOpen,

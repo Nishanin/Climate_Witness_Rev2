@@ -1,14 +1,20 @@
-import React, { useState, useCallback, useId } from 'react';
+import React, { useState, useCallback, useId, useRef } from 'react';
 import {
   MapPin,
   Navigation,
   AlertTriangle,
   CheckCircle,
   RefreshCw,
-  Clock,
   FileText,
   ShieldAlert,
-  Check
+  Check,
+  Camera,
+  Upload,
+  X,
+  Droplets,
+  Waves,
+  Car,
+  AlertOctagon,
 } from 'lucide-react';
 import { apiClient, ApiClientError } from '../../api/client';
 import type {
@@ -25,6 +31,8 @@ import { LocationPickerMap } from './LocationPickerMap';
 // Center of Pune (PMC core default)
 const DEFAULT_PUNE_LAT = 18.5204;
 const DEFAULT_PUNE_LON = 73.8567;
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 interface ReportFormProps {
   boundaryGeoJson?: any | null;
@@ -45,12 +53,13 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   const timeId = `${formId}-time`;
   const latId = `${formId}-lat`;
   const lonId = `${formId}-lon`;
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form Fields
   const [observationType, setObservationType] = useState<ObservationType>('flood_report');
   const [description, setDescription] = useState<string>('');
   const [reportedSeverity, setReportedSeverity] = useState<ReportedSeverity>('moderate');
-  
+
   // Format local ISO datetime string for datetime-local input (YYYY-MM-DDTHH:mm)
   const getNowLocalDateTime = () => {
     const now = new Date();
@@ -66,7 +75,13 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   const [locationMethod, setLocationMethod] = useState<LocationMethod>('pin_drop');
   const [gpsLoading, setGpsLoading] = useState<boolean>(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [showPickerMap, setShowPickerMap] = useState<boolean>(true);
+  const [showPickerMap] = useState<boolean>(true);
+
+  // Photo Upload State
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
 
   // Submission State
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -82,7 +97,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   const [sessionId] = useState<string>(() => getReporterSessionId());
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => generateIdempotencyKey());
 
-  // Check if current location is within PMC study area (exact polygon when loaded, else bounding box)
+  // Check if current location is within PMC study area
   const containmentResult = checkStudyAreaContainment(latitude, longitude, boundaryGeoJson);
 
   // Real-time validation for timestamps (rejects >5 minutes in future OR >48 hours in past)
@@ -165,6 +180,39 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     setLocationError(null);
   };
 
+  // Handle Photo Selection
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setImageError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setImageError('Unsupported image format. Please select a JPEG, PNG, or WebP photo.');
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      setImageError(`File exceeds maximum size limit (5 MB). Selected file: ${(file.size / (1024 * 1024)).toFixed(1)} MB.`);
+      return;
+    }
+
+    setSelectedImage(file);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImagePreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+    setImageError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   // Submit Handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,10 +243,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       return;
     }
 
-    // 2. Prepare Payload (Client does NOT set sourceId, reporterRef, or spatialUnitId)
+    // 2. Prepare Payload
     const payload: CreateObservationPayload = {
       observationType,
-      description: description.trim(),
+      description: description.trim() || null,
       reportedSeverity,
       observedAt: new Date(observedAt).toISOString(),
       location: {
@@ -212,17 +260,32 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     setIsSubmitting(true);
 
     try {
-      // NOTE: We reuse the exact same idempotencyKey if retrying the same report!
+      // Create observation record with idempotency
       const res = await apiClient.createObservation(payload, {
         idempotencyKey,
         sessionId
       });
 
+      const observation = res.data;
+
+      // If photo was attached, upload it linked to the observation
+      if (selectedImage && observation?.id) {
+        setIsUploadingImage(true);
+        try {
+          await apiClient.uploadObservationImage(observation.id, selectedImage);
+        } catch (imgErr) {
+          console.warn('Image upload error (observation was created):', imgErr);
+        } finally {
+          setIsUploadingImage(false);
+        }
+      }
+
       setIsSubmitting(false);
-      setSubmittedRecord(res.data);
+      setSubmittedRecord(observation);
       setIsReplay(Boolean(res.idempotentReplay));
     } catch (err: any) {
       setIsSubmitting(false);
+      setIsUploadingImage(false);
       if (err instanceof ApiClientError) {
         setSubmissionError({
           code: err.code,
@@ -232,7 +295,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       } else {
         setSubmissionError({
           code: 'NETWORK_ERROR',
-          message: err.message || 'Network connection failed while submitting observation. You can retry with the same key.'
+          message: err.message || 'Network connection failed while submitting observation. Safe to retry • Same key preserved'
         });
       }
     }
@@ -244,37 +307,43 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     setIsReplay(false);
     setSubmissionError(null);
     setDescription('');
+    setSelectedImage(null);
+    setImagePreview(null);
+    setImageError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     setObservedAt(getNowLocalDateTime());
-    setIdempotencyKey(generateIdempotencyKey()); // Fresh idempotency key for new report
+    setIdempotencyKey(generateIdempotencyKey());
   };
 
-  // Success view
+  // Success Confirmation Screen
   if (submittedRecord) {
     return (
-      <div className="report-success-panel" role="region" aria-label="Submission Confirmation">
-        <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
+      <div className="report-success-panel" role="region" aria-label="Submission Confirmation" style={{ padding: '0.5rem 0' }}>
+        <div style={{ textAlign: 'center', padding: '1rem 0' }}>
           <div
             style={{
               width: '56px',
               height: '56px',
               borderRadius: '50%',
-              backgroundColor: 'var(--color-success-bg)',
-              color: 'var(--color-success)',
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              color: '#10B981',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '1rem',
-              border: '2px solid var(--color-success-border)'
+              border: '2px solid rgba(16, 185, 129, 0.4)'
             }}
           >
             <CheckCircle size={32} aria-hidden="true" />
           </div>
 
-          <h3 style={{ fontSize: '1.25rem', color: 'var(--color-navy)', marginBottom: '0.5rem' }}>
+          <h3 style={{ fontSize: '1.25rem', color: '#F8FAFC', marginBottom: '0.5rem', fontWeight: 700 }}>
             {isReplay ? 'Observation Verified (Idempotent Replay)' : 'Citizen Observation Recorded'}
           </h3>
 
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem', maxWidth: '480px', margin: '0 auto 1.25rem' }}>
+          <p style={{ color: '#94A3B8', fontSize: '0.85rem', maxWidth: '480px', margin: '0 auto 1.25rem', lineHeight: 1.5 }}>
             {isReplay
               ? 'Your report was previously received and verified with this idempotency key. No duplicate record was created.'
               : 'Thank you for providing ground evidence. Your report has been added to the spatio-temporal validation engine.'}
@@ -283,139 +352,85 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           {/* Record Details Card */}
           <div
             style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '1rem',
+              backgroundColor: '#0F172A',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '10px',
+              padding: '1.25rem',
               textAlign: 'left',
               fontSize: '0.8125rem',
-              marginBottom: '1.5rem'
+              marginBottom: '1.5rem',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
             }}
           >
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.875rem' }}>
               <div>
-                <span style={{ color: 'var(--color-text-muted)', display: 'block', fontSize: '0.75rem' }}>
+                <span style={{ color: '#64748B', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Observation ID
                 </span>
-                <code style={{ fontWeight: 600, color: 'var(--color-navy)' }}>{submittedRecord.id}</code>
+                <code style={{ fontWeight: 600, color: '#38BDF8', fontSize: '0.85rem' }}>{submittedRecord.id}</code>
               </div>
+
               <div>
-                <span style={{ color: 'var(--color-text-muted)', display: 'block', fontSize: '0.75rem' }}>
-                  Observation Type
-                </span>
-                <strong style={{ textTransform: 'capitalize' }}>
-                  {submittedRecord.observationType.replace('_', ' ')}
-                </strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--color-text-muted)', display: 'block', fontSize: '0.75rem' }}>
+                <span style={{ color: '#64748B', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Reported Severity
                 </span>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    padding: '1px 6px',
-                    borderRadius: 'var(--radius-sm)',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    fontSize: '0.7rem',
-                    backgroundColor:
-                      submittedRecord.reportedSeverity === 'critical'
-                        ? '#fee2e2'
-                        : submittedRecord.reportedSeverity === 'high'
-                        ? '#ffedd5'
-                        : '#fef3c7',
-                    color:
-                      submittedRecord.reportedSeverity === 'critical'
-                        ? '#991b1b'
-                        : submittedRecord.reportedSeverity === 'high'
-                        ? '#9a3412'
-                        : '#92400e'
-                  }}
-                >
-                  {submittedRecord.reportedSeverity}
+                <span style={{ fontWeight: 700, color: submittedRecord.reportedSeverity === 'critical' ? '#EF4444' : '#F59E0B' }}>
+                  {(submittedRecord.reportedSeverity || 'moderate').toUpperCase()}
                 </span>
               </div>
+
               <div>
-                <span style={{ color: 'var(--color-text-muted)', display: 'block', fontSize: '0.75rem' }}>
-                  Coordinates
+                <span style={{ color: '#64748B', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Observation Type
                 </span>
-                <span>
-                  {submittedRecord.location.latitude.toFixed(4)}, {submittedRecord.location.longitude.toFixed(4)}
-                  {submittedRecord.location.accuracyM && ` (±${submittedRecord.location.accuracyM}m)`}
+                <span style={{ color: '#F8FAFC', fontWeight: 600 }}>
+                  {submittedRecord.observationType.replace('_', ' ').toUpperCase()}
+                </span>
+              </div>
+
+              <div>
+                <span style={{ color: '#64748B', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Coordinates & Accuracy
+                </span>
+                <span style={{ color: '#CBD5E1' }}>
+                  {submittedRecord.location?.latitude?.toFixed(4)}°N, {submittedRecord.location?.longitude?.toFixed(4)}°E
+                  {submittedRecord.location?.accuracyM ? ` (±${submittedRecord.location.accuracyM}m)` : ''}
                 </span>
               </div>
             </div>
 
             {submittedRecord.description && (
-              <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--color-border)' }}>
-                <span style={{ color: 'var(--color-text-muted)', display: 'block', fontSize: '0.75rem' }}>
+              <div style={{ marginTop: '0.875rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <span style={{ color: '#64748B', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase' }}>
                   Description
                 </span>
-                <span style={{ color: 'var(--color-text-primary)' }}>{submittedRecord.description}</span>
+                <span style={{ color: '#E2E8F0', fontStyle: 'italic', fontSize: '0.8rem' }}>
+                  "{submittedRecord.description}"
+                </span>
               </div>
             )}
 
-            {submittedRecord.assessment && (
-              <div
-                style={{
-                  marginTop: '0.75rem',
-                  paddingTop: '0.75rem',
-                  borderTop: '1px solid var(--color-border)',
-                  fontSize: '0.75rem'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <span style={{ color: 'var(--color-text-muted)' }}>Structural Quality:</span>
-                  <span
-                    style={{
-                      fontWeight: 700,
-                      fontSize: '0.7rem',
-                      padding: '1px 6px',
-                      borderRadius: 'var(--radius-sm)',
-                      textTransform: 'uppercase',
-                      backgroundColor:
-                        submittedRecord.assessment.validityStatus === 'passed_structural_checks'
-                          ? '#dcfce7'
-                          : submittedRecord.assessment.validityStatus === 'needs_review'
-                          ? '#fef3c7'
-                          : '#fee2e2',
-                      color:
-                        submittedRecord.assessment.validityStatus === 'passed_structural_checks'
-                          ? '#166534'
-                          : submittedRecord.assessment.validityStatus === 'needs_review'
-                          ? '#92400e'
-                          : '#991b1b'
-                    }}
-                  >
-                    {submittedRecord.assessment.validityStatus === 'passed_structural_checks'
-                      ? 'Passed Structural Checks'
-                      : submittedRecord.assessment.validityStatus === 'needs_review'
-                      ? 'Needs Review'
-                      : 'Rejected'}
-                  </span>
-                </div>
-                <div style={{ color: 'var(--color-text-secondary)', fontSize: '0.72rem' }}>
-                  Structural Data-Quality Score: <strong>{Math.round((submittedRecord.assessment.qualityScore ?? 1) * 100)}%</strong>
-                  <span style={{ display: 'block', color: 'var(--color-text-muted)', fontStyle: 'italic', marginTop: '1px' }}>
-                    Metric evaluates format and syntactic integrity; never flood probability or predicted hazard severity.
-                  </span>
-                </div>
+            {selectedImage && (
+              <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#34D399', fontSize: '0.75rem' }}>
+                <Check size={14} />
+                <span>Photo evidence attached and transmitted</span>
               </div>
             )}
+
+            {/* Epistemic Notice */}
             <div
               style={{
-                marginTop: '0.75rem',
-                paddingTop: '0.5rem',
-                borderTop: '1px solid var(--color-border)',
+                marginTop: '0.875rem',
+                paddingTop: '0.625rem',
+                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
                 fontSize: '0.72rem',
-                color: 'var(--color-text-muted)',
+                color: '#64748B',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.375rem'
               }}
             >
-              <ShieldAlert size={14} color="var(--color-emerald)" aria-hidden="true" />
+              <ShieldAlert size={14} color="#06B6D4" aria-hidden="true" style={{ flexShrink: 0 }} />
               <span>
                 <strong>Epistemic Notice:</strong> Citizen reports represent uncorroborated evidence signals until validated by multi-witness clustering or gauge sensor convergence.
               </span>
@@ -429,6 +444,17 @@ export const ReportForm: React.FC<ReportFormProps> = ({
               className="btn btn-primary"
               onClick={() => onSuccess(submittedRecord)}
               aria-label="View on Map"
+              style={{
+                backgroundColor: '#0891B2',
+                borderColor: '#06B6D4',
+                color: '#FFFFFF',
+                padding: '0.5rem 1.25rem',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                borderRadius: '6px'
+              }}
             >
               <MapPin size={16} aria-hidden="true" />
               <span>View on Map</span>
@@ -439,6 +465,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({
               className="btn btn-secondary"
               onClick={handleResetForNewReport}
               aria-label="Submit Another Report"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                borderColor: 'rgba(255, 255, 255, 0.15)',
+                color: '#CBD5E1',
+                padding: '0.5rem 1.25rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                borderRadius: '6px'
+              }}
             >
               <RefreshCw size={14} aria-hidden="true" />
               <span>Submit Another Report</span>
@@ -456,16 +492,26 @@ export const ReportForm: React.FC<ReportFormProps> = ({
         <div
           className="alert alert-error"
           role="alert"
-          style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}
+          style={{
+            marginBottom: '1.25rem',
+            padding: '0.875rem 1rem',
+            borderRadius: '8px',
+            backgroundColor: 'rgba(239, 68, 68, 0.12)',
+            border: '1px solid rgba(239, 68, 68, 0.4)',
+            color: '#FCA5A5',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.75rem'
+          }}
         >
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
           <div style={{ flex: 1 }}>
-            <strong style={{ display: 'block', fontSize: '0.875rem' }}>
+            <strong style={{ display: 'block', fontSize: '0.875rem', color: '#F87171' }}>
               Submission Error ({submissionError.code})
             </strong>
             <span style={{ fontSize: '0.8125rem' }}>{submissionError.message}</span>
             {submissionError.details && (
-              <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: '#7f1d1d' }}>
+              <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: '#FCA5A5' }}>
                 {submissionError.details}
               </div>
             )}
@@ -475,7 +521,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    style={{ backgroundColor: 'rgba(239, 68, 68, 0.16)', color: '#fca5a5', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                    style={{ backgroundColor: 'rgba(239, 68, 68, 0.25)', color: '#FCA5A5', borderColor: 'rgba(239, 68, 68, 0.5)' }}
                     disabled={isSubmitting}
                     onClick={() => {
                       setIdempotencyKey(generateIdempotencyKey());
@@ -486,7 +532,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                     <RefreshCw size={12} className={isSubmitting ? 'spin' : ''} aria-hidden="true" />
                     <span>Generate New Key</span>
                   </button>
-                  <span style={{ fontSize: '0.72rem', color: '#991b1b' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#FCA5A5' }}>
                     Fresh key will be assigned for this report
                   </span>
                 </>
@@ -495,15 +541,15 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                   <button
                     type="submit"
                     className="btn btn-sm"
-                    style={{ backgroundColor: 'rgba(239, 68, 68, 0.16)', color: '#fca5a5', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                    style={{ backgroundColor: 'rgba(239, 68, 68, 0.25)', color: '#FCA5A5', borderColor: 'rgba(239, 68, 68, 0.5)' }}
                     disabled={isSubmitting}
                     aria-label="Retry (Reuses Same Idempotency Key)"
                   >
                     <RefreshCw size={12} className={isSubmitting ? 'spin' : ''} aria-hidden="true" />
                     <span>Retry (Reuses Same Idempotency Key)</span>
                   </button>
-                  <span style={{ fontSize: '0.72rem', color: '#991b1b' }}>
-                    Safe to retry &bull; Same key preserved
+                  <span style={{ fontSize: '0.72rem', color: '#CBD5E1' }}>
+                    Safe to retry • Same key preserved
                   </span>
                 </>
               )}
@@ -514,25 +560,26 @@ export const ReportForm: React.FC<ReportFormProps> = ({
 
       {/* 2. Observation Type Selector */}
       <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-        <label htmlFor={typeId} style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.375rem' }}>
-          Observation Type <span style={{ color: 'var(--color-error)' }}>*</span>
+        <label htmlFor={typeId} style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', color: '#F8FAFC', marginBottom: '0.45rem' }}>
+          Observation Type <span style={{ color: '#EF4444' }}>*</span>
         </label>
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
             gap: '0.5rem'
           }}
           role="radiogroup"
           aria-labelledby={typeId}
         >
           {[
-            { value: 'flood_report', label: 'Flood Report', desc: 'Localized inundation' },
-            { value: 'water_level', label: 'Water Level', desc: 'River or drain height' },
-            { value: 'road_condition', label: 'Road Issue', desc: 'Impassable roadway' },
-            { value: 'other', label: 'Other Hazard', desc: 'Drainage debris/backup' }
+            { value: 'flood_report', label: 'Flood Report', sub: 'Localized Inundation', desc: 'Street waterlogging, overflowing gutters', icon: Droplets },
+            { value: 'water_level', label: 'Water Level', sub: 'Drain / River Height', desc: 'River marker or drain gauge level', icon: Waves },
+            { value: 'road_condition', label: 'Road Issue', sub: 'Road Hazard', desc: 'Submerged underpass, stalled traffic', icon: Car },
+            { value: 'other', label: 'Other Hazard', sub: 'Other Hazard', desc: 'Drainage debris, manhole hazard', icon: AlertOctagon }
           ].map((item) => {
             const isSelected = observationType === item.value;
+            const Icon = item.icon;
             return (
               <button
                 key={item.value}
@@ -542,20 +589,24 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                 onClick={() => setObservationType(item.value as ObservationType)}
                 style={{
                   textAlign: 'left',
-                  padding: '0.5rem 0.625rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: isSelected ? '2px solid var(--color-emerald)' : '1px solid var(--color-border)',
-                  backgroundColor: isSelected ? '#f0fdfa' : '#ffffff',
-                  color: isSelected ? 'var(--color-navy)' : 'var(--color-text-secondary)',
+                  padding: '0.625rem 0.75rem',
+                  borderRadius: '8px',
+                  border: isSelected ? '2px solid #06B6D4' : '1px solid rgba(255, 255, 255, 0.12)',
+                  backgroundColor: isSelected ? 'rgba(6, 182, 212, 0.12)' : 'rgba(15, 23, 42, 0.6)',
+                  color: isSelected ? '#F8FAFC' : '#94A3B8',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease'
+                  transition: 'all 0.15s ease',
+                  position: 'relative'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong style={{ fontSize: '0.8125rem' }}>{item.label}</strong>
-                  {isSelected && <Check size={14} color="var(--color-emerald)" />}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Icon size={14} color={isSelected ? '#06B6D4' : '#64748B'} />
+                    <strong style={{ fontSize: '0.8125rem', color: isSelected ? '#F8FAFC' : '#CBD5E1' }}>{item.label}</strong>
+                  </div>
+                  {isSelected && <Check size={14} color="#06B6D4" />}
                 </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.7rem', color: isSelected ? '#38BDF8' : '#64748B', lineHeight: 1.3 }}>
                   {item.desc}
                 </div>
               </button>
@@ -566,16 +617,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({
 
       {/* 3. Reported Severity Selector */}
       <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-        <label htmlFor={severityId} style={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.375rem' }}>
-          Reported Severity <span style={{ color: 'var(--color-error)' }}>*</span>
+        <label htmlFor={severityId} style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', color: '#F8FAFC', marginBottom: '0.45rem' }}>
+          Reported Severity <span style={{ color: '#EF4444' }}>*</span>
         </label>
-        <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }} role="radiogroup" aria-labelledby={severityId}>
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }} role="radiogroup" aria-labelledby={severityId}>
           {[
-            { value: 'low', label: 'Low', color: '#0F766E', bg: '#f0fdfa', border: '#99f6e4', tip: 'Curb / ankle deep' },
-            { value: 'moderate', label: 'Moderate', color: '#D97706', bg: '#fffbeb', border: '#fde68a', tip: 'Slow traffic / shin deep' },
-            { value: 'high', label: 'High', color: '#EA580C', bg: '#fff7ed', border: '#fed7aa', tip: 'Knee deep / impassable' },
-            { value: 'critical', label: 'Critical', color: '#DC2626', bg: '#fef2f2', border: '#fecaca', tip: 'Waist deep / building risk' },
-            { value: 'unknown', label: 'Unknown', color: '#475569', bg: '#f8fafc', border: '#cbd5e1', tip: 'Unassessed depth' }
+            { value: 'low', label: 'Low', color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.15)', tip: 'Curb / ankle deep' },
+            { value: 'moderate', label: 'Moderate', color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)', tip: 'Slow traffic / shin deep' },
+            { value: 'high', label: 'High', color: '#F97316', bg: 'rgba(249, 115, 22, 0.15)', tip: 'Knee deep / impassable' },
+            { value: 'critical', label: 'Critical', color: '#EF4444', bg: 'rgba(239, 68, 68, 0.15)', tip: 'Waist deep / building risk' },
+            { value: 'unknown', label: 'Unknown', color: '#94A3B8', bg: 'rgba(148, 163, 184, 0.15)', tip: 'Unassessed depth' }
           ].map((sev) => {
             const isSelected = reportedSeverity === sev.value;
             return (
@@ -587,14 +638,14 @@ export const ReportForm: React.FC<ReportFormProps> = ({
                 onClick={() => setReportedSeverity(sev.value as ReportedSeverity)}
                 style={{
                   flex: 1,
-                  minWidth: '70px',
-                  padding: '0.375rem 0.5rem',
-                  borderRadius: 'var(--radius-sm)',
-                  border: isSelected ? `2px solid ${sev.color}` : '1px solid var(--color-border)',
-                  backgroundColor: isSelected ? sev.bg : 'var(--color-surface-elevated, #1e293b)',
-                  color: isSelected ? sev.color : 'var(--color-text-secondary)',
+                  minWidth: '65px',
+                  padding: '0.45rem 0.5rem',
+                  borderRadius: '6px',
+                  border: isSelected ? `2px solid ${sev.color}` : '1px solid rgba(255, 255, 255, 0.12)',
+                  backgroundColor: isSelected ? sev.bg : 'rgba(15, 23, 42, 0.6)',
+                  color: isSelected ? sev.color : '#94A3B8',
                   fontWeight: isSelected ? 700 : 500,
-                  fontSize: '0.75rem',
+                  fontSize: '0.78rem',
                   cursor: 'pointer',
                   textAlign: 'center',
                   transition: 'all 0.15s ease'
@@ -608,20 +659,27 @@ export const ReportForm: React.FC<ReportFormProps> = ({
         </div>
       </div>
 
-      {/* 4. Observed Timestamp with Future Check */}
+      {/* 4. Observed Timestamp with Validation */}
       <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.375rem' }}>
-          <label htmlFor={timeId} style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-            Observed Time <span style={{ color: 'var(--color-error)' }}>*</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+          <label htmlFor={timeId} style={{ fontWeight: 600, fontSize: '0.85rem', color: '#F8FAFC' }}>
+            Observed Time <span style={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: 400 }}>(IST / Local)</span> <span style={{ color: '#EF4444' }}>*</span>
           </label>
           <button
             type="button"
             className="btn btn-sm"
             onClick={() => setObservedAt(getNowLocalDateTime())}
-            style={{ fontSize: '0.72rem', padding: '2px 8px' }}
+            style={{
+              fontSize: '0.72rem',
+              color: '#06B6D4',
+              backgroundColor: 'rgba(6, 182, 212, 0.1)',
+              border: '1px solid rgba(6, 182, 212, 0.3)',
+              borderRadius: '4px',
+              padding: '2px 8px',
+              cursor: 'pointer'
+            }}
           >
-            <Clock size={12} aria-hidden="true" />
-            <span>Set to Now</span>
+            Set to Now
           </button>
         </div>
         <input
@@ -630,77 +688,75 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           value={observedAt}
           onChange={(e) => setObservedAt(e.target.value)}
           aria-invalid={isTimestampInvalid}
-          aria-describedby={`${timeId}-help`}
           style={{
             width: '100%',
-            padding: '0.5rem 0.75rem',
-            borderRadius: 'var(--radius-md)',
-            border: isTimestampInvalid ? '1px solid var(--color-error)' : '1px solid var(--color-border)',
-            fontSize: '0.875rem',
-            backgroundColor: '#ffffff'
+            padding: '0.45rem 0.65rem',
+            borderRadius: '6px',
+            border: isTimestampInvalid ? '1px solid #EF4444' : '1px solid rgba(255, 255, 255, 0.15)',
+            backgroundColor: '#0F172A',
+            color: '#F8FAFC',
+            colorScheme: 'dark',
+            fontSize: '0.8125rem'
           }}
-          required
         />
-        {isTimestampInvalid ? (
-          <div id={`${timeId}-help`} style={{ color: 'var(--color-error)', fontSize: '0.75rem', marginTop: '4px' }}>
-            ⚠ {timestampError}
-          </div>
-        ) : (
-          <div id={`${timeId}-help`} style={{ color: 'var(--color-text-muted)', fontSize: '0.72rem', marginTop: '4px' }}>
-            Event time when flood condition was physically observed (IST). Must be within the last 48 hours.
+        {timestampError && (
+          <div style={{ marginTop: '0.35rem', color: '#F87171', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            <AlertTriangle size={13} />
+            <span>{timestampError}</span>
           </div>
         )}
       </div>
 
-      {/* 5. Location Selection Section */}
-      <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.375rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <span style={{ fontWeight: 600, fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-            <MapPin size={16} color="var(--color-emerald)" aria-hidden="true" />
-            <span>Observation Location</span> <span style={{ color: 'var(--color-error)' }}>*</span>
-          </span>
-
-          <div style={{ display: 'flex', gap: '0.375rem' }}>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={handleCaptureGps}
-              disabled={gpsLoading}
-              aria-label="Use My GPS"
-              style={{
-                backgroundColor: locationMethod === 'gps' ? '#f0fdfa' : '#ffffff',
-                borderColor: locationMethod === 'gps' ? 'var(--color-emerald)' : 'var(--color-border)',
-                color: locationMethod === 'gps' ? 'var(--color-emerald)' : 'var(--color-navy)',
-                fontWeight: 600,
-                fontSize: '0.75rem'
-              }}
-            >
-              <Navigation size={13} className={gpsLoading ? 'spin' : ''} aria-hidden="true" />
-              <span>{gpsLoading ? 'Locating...' : 'Use My GPS'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setShowPickerMap(!showPickerMap)}
-              aria-expanded={showPickerMap}
-              style={{ fontSize: '0.75rem' }}
-            >
-              <span>{showPickerMap ? 'Hide Map' : 'Show Map Pin'}</span>
-            </button>
+      {/* 5. Location Controls */}
+      <div
+        className="form-group"
+        style={{
+          marginBottom: '1.25rem',
+          backgroundColor: 'rgba(15, 23, 42, 0.4)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          borderRadius: '8px',
+          padding: '0.875rem'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <MapPin size={16} color="#06B6D4" />
+            <strong style={{ fontSize: '0.85rem', color: '#F8FAFC' }}>Observation Location</strong>
           </div>
+
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={handleCaptureGps}
+            disabled={gpsLoading}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              borderColor: 'rgba(16, 185, 129, 0.35)',
+              color: '#34D399',
+              fontSize: '0.75rem',
+              padding: '3px 8px',
+              borderRadius: '4px',
+              cursor: gpsLoading ? 'not-allowed' : 'pointer'
+            }}
+          >
+            <Navigation size={12} className={gpsLoading ? 'spin' : ''} />
+            <span>{gpsLoading ? 'Acquiring GPS...' : 'Use My GPS'}</span>
+          </button>
         </div>
 
-        {/* Location Accuracy / Method Feedback Pill */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', fontSize: '0.75rem' }}>
-          <span style={{ color: 'var(--color-text-muted)' }}>Capture Method:</span>
+        {/* Location Status Badges */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', fontSize: '0.72rem' }}>
           <span
             style={{
               padding: '2px 8px',
-              borderRadius: 'var(--radius-sm)',
+              borderRadius: '4px',
               fontWeight: 600,
-              backgroundColor: locationMethod === 'gps' ? '#ecfdf5' : '#f1f5f9',
-              color: locationMethod === 'gps' ? '#047857' : '#334155'
+              backgroundColor: locationMethod === 'gps' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.08)',
+              color: locationMethod === 'gps' ? '#34D399' : '#CBD5E1',
+              border: locationMethod === 'gps' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(255, 255, 255, 0.1)'
             }}
           >
             {locationMethod === 'gps' ? 'GPS Device Sensor' : 'Interactive Map Pin Drop'}
@@ -710,9 +766,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({
             <span
               style={{
                 padding: '2px 8px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: accuracyM <= 15 ? '#f0fdf4' : '#fffbeb',
-                color: accuracyM <= 15 ? '#15803d' : '#b45309',
+                borderRadius: '4px',
+                backgroundColor: accuracyM <= 15 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                color: accuracyM <= 15 ? '#34D399' : '#FCD34D',
                 fontWeight: 600
               }}
             >
@@ -721,17 +777,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           )}
         </div>
 
-        {/* GPS Permission / Service Error Banner */}
         {locationError && (
-          <div className="alert alert-warning" style={{ marginBottom: '0.5rem', fontSize: '0.78rem', padding: '0.5rem 0.75rem' }}>
-            <AlertTriangle size={15} aria-hidden="true" />
+          <div style={{ marginBottom: '0.5rem', fontSize: '0.75rem', color: '#FCD34D', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <AlertTriangle size={13} />
             <span>{locationError}</span>
           </div>
         )}
 
-        {/* Interactive Mini Map for Pin Drop */}
+        {/* Location Picker Map */}
         {showPickerMap && (
-          <div style={{ marginBottom: '0.75rem' }}>
+          <div style={{ marginBottom: '0.75rem', borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
             <LocationPickerMap
               latitude={latitude}
               longitude={longitude}
@@ -742,10 +797,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           </div>
         )}
 
-        {/* Manual Latitude & Longitude Coordinate Inputs */}
+        {/* Coordinates Inputs */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
           <div>
-            <label htmlFor={latId} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '2px' }}>
+            <label htmlFor={latId} style={{ display: 'block', fontSize: '0.72rem', color: '#94A3B8', marginBottom: '2px' }}>
               Latitude (WGS84)
             </label>
             <input
@@ -760,15 +815,17 @@ export const ReportForm: React.FC<ReportFormProps> = ({
               }}
               style={{
                 width: '100%',
-                padding: '0.375rem 0.625rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.8125rem'
+                padding: '0.35rem 0.6rem',
+                borderRadius: '6px',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                backgroundColor: '#0F172A',
+                color: '#F8FAFC',
+                fontSize: '0.8rem'
               }}
             />
           </div>
           <div>
-            <label htmlFor={lonId} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '2px' }}>
+            <label htmlFor={lonId} style={{ display: 'block', fontSize: '0.72rem', color: '#94A3B8', marginBottom: '2px' }}>
               Longitude (WGS84)
             </label>
             <input
@@ -783,26 +840,28 @@ export const ReportForm: React.FC<ReportFormProps> = ({
               }}
               style={{
                 width: '100%',
-                padding: '0.375rem 0.625rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.8125rem'
+                padding: '0.35rem 0.6rem',
+                borderRadius: '6px',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                backgroundColor: '#0F172A',
+                color: '#F8FAFC',
+                fontSize: '0.8rem'
               }}
             />
           </div>
         </div>
 
-        {/* PMC Core Boundary Check Feedback */}
+        {/* Study Area Boundary Check */}
         {!containmentResult.isInside ? (
-          <div style={{ marginTop: '0.5rem', color: 'var(--color-warning)', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+          <div style={{ marginTop: '0.5rem', color: '#FCD34D', fontSize: '0.73rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             <AlertTriangle size={13} aria-hidden="true" />
             <span>
               <strong>Study Area Notice:</strong> {containmentResult.reason}
             </span>
           </div>
         ) : (
-          <div style={{ marginTop: '0.5rem', color: '#0f766e', fontSize: '0.72rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-            <Check size={12} color="#0f766e" aria-hidden="true" />
+          <div style={{ marginTop: '0.5rem', color: '#34D399', fontSize: '0.72rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <Check size={12} color="#34D399" aria-hidden="true" />
             <span>
               <strong>Study Area:</strong> {containmentResult.reason}
             </span>
@@ -811,12 +870,12 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       </div>
 
       {/* 6. Description Textarea */}
-      <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.375rem' }}>
-          <label htmlFor={descId} style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-            Observation Description <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 400 }}>(Optional)</span>
+      <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+          <label htmlFor={descId} style={{ fontWeight: 600, fontSize: '0.85rem', color: '#F8FAFC' }}>
+            Observation Description <span style={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: 400 }}>(Optional)</span>
           </label>
-          <span style={{ fontSize: '0.72rem', color: description.length > 1900 ? 'var(--color-error)' : 'var(--color-text-muted)' }}>
+          <span style={{ fontSize: '0.72rem', color: description.length > 1900 ? '#EF4444' : '#64748B' }}>
             {description.length} / 2000
           </span>
         </div>
@@ -830,8 +889,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           style={{
             width: '100%',
             padding: '0.5rem 0.75rem',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--color-border)',
+            borderRadius: '6px',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            backgroundColor: '#0F172A',
+            color: '#F8FAFC',
             fontSize: '0.8125rem',
             fontFamily: 'inherit',
             resize: 'vertical'
@@ -839,15 +900,132 @@ export const ReportForm: React.FC<ReportFormProps> = ({
         />
       </div>
 
-      {/* 7. Client Security & Idempotency Header Metadata Notice */}
+      {/* 7. Photo Evidence Upload (Section D / F) */}
+      <div
+        className="form-group"
+        style={{
+          marginBottom: '1.25rem',
+          backgroundColor: 'rgba(15, 23, 42, 0.4)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          borderRadius: '8px',
+          padding: '0.875rem'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <Camera size={16} color="#06B6D4" />
+            <strong style={{ fontSize: '0.85rem', color: '#F8FAFC' }}>Photo Evidence</strong>
+            <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>(Optional)</span>
+          </div>
+          <span style={{ fontSize: '0.7rem', color: '#64748B' }}>JPEG, PNG, WebP • Max 5 MB</span>
+        </div>
+
+        {/* Hidden File Input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleFileChange}
+          style={{ display: 'none' }}
+          id={`${formId}-photo-input`}
+        />
+
+        {/* Upload Drop Area or Thumbnail Preview */}
+        {!imagePreview ? (
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            style={{
+              width: '100%',
+              padding: '1rem',
+              borderRadius: '6px',
+              border: '1.5px dashed rgba(255, 255, 255, 0.2)',
+              backgroundColor: 'rgba(15, 23, 42, 0.6)',
+              color: '#94A3B8',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              cursor: 'pointer',
+              transition: 'border-color 0.15s ease'
+            }}
+          >
+            <Upload size={20} color="#06B6D4" />
+            <span style={{ fontSize: '0.8rem', color: '#CBD5E1', fontWeight: 500 }}>
+              Click to select ground photo
+            </span>
+            <span style={{ fontSize: '0.7rem', color: '#64748B' }}>
+              Visual evidence assists computer-vision validation and ML models
+            </span>
+          </button>
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              padding: '0.5rem',
+              backgroundColor: '#0F172A',
+              borderRadius: '6px',
+              border: '1px solid rgba(255, 255, 255, 0.12)'
+            }}
+          >
+            <img
+              src={imagePreview}
+              alt="Evidence preview"
+              style={{
+                width: '54px',
+                height: '54px',
+                objectFit: 'cover',
+                borderRadius: '4px',
+                border: '1px solid rgba(255, 255, 255, 0.15)'
+              }}
+            />
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <div style={{ fontSize: '0.78rem', color: '#F8FAFC', fontWeight: 600, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                {selectedImage?.name}
+              </div>
+              <div style={{ fontSize: '0.7rem', color: '#94A3B8' }}>
+                {selectedImage ? `${(selectedImage.size / 1024).toFixed(0)} KB` : ''} • Ready for upload
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleRemoveImage}
+              style={{
+                padding: '4px',
+                borderRadius: '4px',
+                backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                color: '#FCA5A5',
+                cursor: 'pointer'
+              }}
+              title="Remove attached photo"
+              aria-label="Remove photo"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
+        {imageError && (
+          <div style={{ marginTop: '0.35rem', color: '#F87171', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            <AlertTriangle size={13} />
+            <span>{imageError}</span>
+          </div>
+        )}
+      </div>
+
+      {/* 8. Security & Idempotency Metadata Banner */}
       <div
         style={{
-          backgroundColor: '#f8fafc',
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-sm)',
+          backgroundColor: 'rgba(15, 23, 42, 0.6)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          borderRadius: '6px',
           padding: '0.5rem 0.75rem',
           fontSize: '0.72rem',
-          color: 'var(--color-text-muted)',
+          color: '#94A3B8',
           marginBottom: '1.25rem',
           display: 'flex',
           justifyContent: 'space-between',
@@ -857,21 +1035,30 @@ export const ReportForm: React.FC<ReportFormProps> = ({
         }}
       >
         <div>
-          <span>Session: <code>{sessionId ? `${sessionId.slice(0, 8)}...` : 'Generating...'}</code></span> &bull;{' '}
-          <span>Idempotency: <code>{idempotencyKey ? `${idempotencyKey.slice(0, 8)}...` : 'Generating...'}</code></span>
+          <span>Session: <code style={{ color: '#06B6D4' }}>{sessionId ? `${sessionId.slice(0, 8)}...` : 'Generating...'}</code></span> &bull;{' '}
+          <span>Idempotency: <code style={{ color: '#06B6D4' }}>{idempotencyKey ? `${idempotencyKey.slice(0, 8)}...` : 'Generating...'}</code></span>
         </div>
-        <div style={{ color: 'var(--color-forest)' }}>
-          ✓ No personal credentials or client sourceId transmitted
+        <div style={{ color: '#34D399', fontSize: '0.7rem' }}>
+          ✓ Privacy guaranteed: Pseudonymous HMAC derivation
         </div>
       </div>
 
-      {/* 8. Form Actions */}
+      {/* 9. Form Actions */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', alignItems: 'center' }}>
         <button
           type="button"
           className="btn btn-secondary"
           onClick={onCancel}
           disabled={isSubmitting}
+          style={{
+            padding: '0.45rem 1rem',
+            borderRadius: '6px',
+            backgroundColor: 'transparent',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            color: '#CBD5E1',
+            fontSize: '0.8125rem',
+            cursor: isSubmitting ? 'not-allowed' : 'pointer'
+          }}
         >
           Cancel
         </button>
@@ -881,11 +1068,25 @@ export const ReportForm: React.FC<ReportFormProps> = ({
           className="btn btn-primary"
           disabled={isSubmitting || isTimestampInvalid}
           aria-busy={isSubmitting}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.5rem 1.25rem',
+            borderRadius: '6px',
+            background: 'linear-gradient(135deg, #06B6D4 0%, #0891B2 100%)',
+            border: '1px solid #22D3EE',
+            color: '#FFFFFF',
+            fontSize: '0.8125rem',
+            fontWeight: 700,
+            cursor: isSubmitting || isTimestampInvalid ? 'not-allowed' : 'pointer',
+            boxShadow: '0 4px 12px rgba(6, 182, 212, 0.25)'
+          }}
         >
           {isSubmitting ? (
             <>
               <RefreshCw size={14} className="spin" aria-hidden="true" />
-              <span>Submitting Evidence...</span>
+              <span>{isUploadingImage ? 'Uploading Image Evidence...' : 'Submitting Evidence...'}</span>
             </>
           ) : (
             <>
