@@ -66,6 +66,7 @@ export interface DashboardDataState {
 
   // Citizen Ground Observations (Milestone 3A)
   observations: ObservationRecord[];
+  totalObservationsCount?: number | null;
   observationsLoading: boolean;
   observationsError: string | null;
   addObservation: (newObs: ObservationRecord) => void;
@@ -109,8 +110,14 @@ export function useDashboardData(): DashboardDataState {
   const [rainfallMeta, setRainfallMeta] = useState<RainfallMeta | null>(null);
   const [rainfallGeoJson, setRainfallGeoJson] = useState<RainfallGeoJsonResponse | null>(null);
 
-  // Citizen observations state
-  const [observations, setObservations] = useState<ObservationRecord[]>([]);
+  // Citizen observations state (unified items and total count for atomic updates)
+  const [obsState, setObsState] = useState<{
+    items: ObservationRecord[];
+    total: number | null;
+  }>({
+    items: [],
+    total: null
+  });
   const [observationsLoading, setObservationsLoading] = useState<boolean>(false);
   const [observationsError, setObservationsError] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
@@ -256,7 +263,11 @@ export function useDashboardData(): DashboardDataState {
     try {
       const res = await apiClient.getObservations({ limit: 50 });
       if ('data' in res && Array.isArray(res.data)) {
-        setObservations(res.data);
+        const total = (res as any).meta?.pagination?.total ?? res.data.length;
+        setObsState({
+          items: res.data,
+          total
+        });
       }
       setObservationsError(null);
     } catch (err: any) {
@@ -341,16 +352,31 @@ export function useDashboardData(): DashboardDataState {
 
   // Append a newly submitted observation immediately to local state and center map on it
   const addObservation = useCallback((newObs: ObservationRecord) => {
-    setObservations((prev) => {
-      // Avoid duplicate if already present
-      if (prev.some((o) => o.id === newObs.id)) return prev;
-      return [newObs, ...prev];
+    setObsState((prev) => {
+      // Avoid duplicate if already present (idempotent submission safety)
+      if (prev.items.some((o) => o.id === newObs.id)) {
+        return prev;
+      }
+      return {
+        items: [newObs, ...prev.items],
+        total: prev.total !== null ? prev.total + 1 : null
+      };
     });
     setFocusedLocation([newObs.location.latitude, newObs.location.longitude]);
   }, []);
 
   const removeObservation = useCallback((id: string) => {
-    setObservations((prev) => prev.filter((o) => o.id !== id));
+    setObsState((prev) => {
+      // Only decrement and filter if ID is actually present
+      const exists = prev.items.some((o) => o.id === id);
+      if (!exists) {
+        return prev;
+      }
+      return {
+        items: prev.items.filter((o) => o.id !== id),
+        total: prev.total !== null && prev.total > 0 ? prev.total - 1 : prev.total
+      };
+    });
   }, []);
 
   const openReportModal = useCallback(() => {
@@ -390,7 +416,8 @@ export function useDashboardData(): DashboardDataState {
     refresh,
 
     // Citizen Ground Observations (Milestone 3A)
-    observations,
+    observations: obsState.items,
+    totalObservationsCount: obsState.total,
     observationsLoading,
     observationsError,
     addObservation,

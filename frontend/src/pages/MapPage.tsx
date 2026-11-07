@@ -29,12 +29,14 @@ export const MapPage: React.FC<DashboardDataState> = ({
   prevSlot,
   togglePlay,
   observations: propObservations,
+  totalObservationsCount: propTotalCount,
   hazardAssessmentsGeoJson,
   hazardError,
   focusedLocation,
   openReportModal
 }) => {
   const [fetchedObservations, setFetchedObservations] = useState<ObservationRecord[]>([]);
+  const [fetchedTotalCount, setFetchedTotalCount] = useState<number | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -43,6 +45,7 @@ export const MapPage: React.FC<DashboardDataState> = ({
       .then((res) => {
         if (isMounted && res.data) {
           setFetchedObservations(res.data);
+          setFetchedTotalCount(res.meta?.pagination?.total ?? res.data.length);
         }
       })
       .catch((err) => {
@@ -55,6 +58,7 @@ export const MapPage: React.FC<DashboardDataState> = ({
   }, []);
 
   const activeObservations = propObservations && propObservations.length > 0 ? propObservations : fetchedObservations;
+  const activeTotalCount = propTotalCount ?? fetchedTotalCount ?? (activeObservations ? activeObservations.length : 0);
 
   return (
     <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '1.25rem 1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -122,6 +126,7 @@ export const MapPage: React.FC<DashboardDataState> = ({
           rainfallGeoJson={rainfallGeoJson}
           hazardAssessmentsGeoJson={hazardAssessmentsGeoJson}
           observations={activeObservations}
+          totalObservationsCount={activeTotalCount}
           focusedLocation={focusedLocation}
           loading={loading}
           error={boundaryGeoJson ? null : (studyAreaError || null)}

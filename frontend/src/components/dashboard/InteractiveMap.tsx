@@ -14,6 +14,7 @@ interface InteractiveMapProps {
   rainfallGeoJson: any | null;
   hazardAssessmentsGeoJson?: any | null;
   observations?: (ObservationItem | ObservationRecord)[];
+  totalObservationsCount?: number | null;
   focusedLocation?: [number, number] | null;
   loading: boolean;
   error: string | null;
@@ -126,6 +127,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   rainfallGeoJson,
   hazardAssessmentsGeoJson,
   observations = [],
+  totalObservationsCount,
   focusedLocation,
   loading,
   error,
@@ -395,7 +397,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               className="map-layer-checkbox"
             />
             <span>
-              Community Reports ({observations ? observations.length : 0})
+              Community Reports ({
+                totalObservationsCount && totalObservationsCount > (observations ? observations.length : 0)
+                  ? `${observations ? observations.length : 0} displayed / ${totalObservationsCount} total`
+                  : `${observations ? observations.length : 0}`
+              })
               {isObservationMockActive() && (
                 <span style={{ fontSize: '0.68rem', marginLeft: '0.35rem', color: '#FCD34D', fontWeight: 600 }}>
                   [Demo]

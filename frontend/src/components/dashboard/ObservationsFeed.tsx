@@ -12,6 +12,7 @@ interface ObservationsFeedProps {
 
 export const ObservationsFeed: React.FC<ObservationsFeedProps> = ({ refreshTrigger = 0 }) => {
   const [observations, setObservations] = useState<ObservationItem[]>([]);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,6 +22,8 @@ export const ObservationsFeed: React.FC<ObservationsFeedProps> = ({ refreshTrigg
     try {
       const res = await apiClient.listObservations({ limit: 10 });
       setObservations(res.data || []);
+      const authoritativeTotal = res.meta?.pagination?.total ?? res.data?.length ?? 0;
+      setTotalCount(authoritativeTotal);
     } catch {
       setError('Community reports are temporarily unavailable.');
     } finally {
@@ -35,9 +38,10 @@ export const ObservationsFeed: React.FC<ObservationsFeedProps> = ({ refreshTrigg
   const getHeaderCount = () => {
     if (loading && observations.length === 0) return '(retrieving reports...)';
     if (error && observations.length === 0) return '(unavailable)';
-    if (error && observations.length > 0) return `(${observations.length} cached)`;
-    if (observations.length === 0) return '(0 submitted)';
-    return `(${observations.length} on file)`;
+    const count = totalCount !== null ? totalCount : observations.length;
+    if (error && count > 0) return `(${count} cached)`;
+    if (count === 0) return '(0 submitted)';
+    return `(${count} on file)`;
   };
 
   return (

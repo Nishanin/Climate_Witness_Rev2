@@ -30,6 +30,8 @@ export interface AlertItem {
 
 export const AlertsPage: React.FC = () => {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [communityReports, setCommunityReports] = useState<any[]>([]);
+  const [totalCommunityCount, setTotalCommunityCount] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,7 +114,16 @@ export const AlertsPage: React.FC = () => {
       // 2. Check verified community incident reports from backend/database
       try {
         const obsRes = await apiClient.listObservations({ limit: 20 });
+        if (obsRes?.meta?.pagination?.total !== undefined) {
+          setTotalCommunityCount(obsRes.meta.pagination.total);
+        } else if (obsRes?.data) {
+          setTotalCommunityCount(obsRes.data.length);
+        }
         if (obsRes?.data && obsRes.data.length > 0) {
+          const nonEmergency = obsRes.data.filter(
+            (obs: any) => obs.reportedSeverity !== 'high' && obs.reportedSeverity !== 'critical'
+          );
+          setCommunityReports(nonEmergency);
           obsRes.data.forEach((obs: any) => {
             if (obs.reportedSeverity === 'high' || obs.reportedSeverity === 'critical') {
               alertList.push({
@@ -128,6 +139,8 @@ export const AlertsPage: React.FC = () => {
               });
             }
           });
+        } else {
+          setCommunityReports([]);
         }
       } catch (obsErr) {
         console.warn('Observations unavailable for alerts:', obsErr);
@@ -173,6 +186,13 @@ export const AlertsPage: React.FC = () => {
           a.id === targetAlert.id ? { ...a, description: editModal.description.trim() } : a
         )
       );
+      setCommunityReports((prev) =>
+        prev.map((c: any) =>
+          String(c.id) === String(targetAlert.observationId)
+            ? { ...c, description: editModal.description.trim() }
+            : c
+        )
+      );
 
       setActionNotice({
         type: 'success',
@@ -212,6 +232,8 @@ export const AlertsPage: React.FC = () => {
 
         // Remove immediately from UI state
         setAlerts((prev) => prev.filter((a) => a.id !== targetAlert.id));
+        setCommunityReports((prev) => prev.filter((c: any) => String(c.id) !== String(targetAlert.observationId)));
+        setTotalCommunityCount((prev) => (prev !== null && prev > 0 ? prev - 1 : prev));
         setActionNotice({
           type: 'success',
           message: `Observation #${targetAlert.observationId} successfully redacted. The record has been soft-deleted and removed from the active hazard feed.`
@@ -271,6 +293,19 @@ export const AlertsPage: React.FC = () => {
           label: 'Information'
         };
     }
+  };
+
+  const getCommunityObservationsHeader = () => {
+    if (loading && communityReports.length === 0) return '(retrieving reports...)';
+    if (error && communityReports.length === 0) return '(unavailable)';
+    if (communityReports.length === 0 && (totalCommunityCount === 0 || totalCommunityCount === null)) {
+      return '(0 on file)';
+    }
+    if (totalCommunityCount !== null && totalCommunityCount > communityReports.length) {
+      return `(${communityReports.length} displayed / ${totalCommunityCount} active total)`;
+    }
+    const count = totalCommunityCount !== null ? totalCommunityCount : communityReports.length;
+    return `(${count} on file)`;
   };
 
   return (
@@ -595,6 +630,146 @@ export const AlertsPage: React.FC = () => {
       )}
 
       
+      {/* Community Incident Reports Section (Discoverable Non-Emergency Ground Observations) */}
+      <div style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))', paddingBottom: '0.5rem' }}>
+          <div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--color-text-primary, #F8FAFC)', margin: 0 }}>
+              Recent Community Observations
+            </h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary, #94A3B8)', margin: '2px 0 0 0' }}>
+              Verified localized ground observations submitted by citizens across Pune
+            </p>
+          </div>
+          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #64748B)' }}>
+            {getCommunityObservationsHeader()}
+          </span>
+        </div>
+
+        {communityReports.length === 0 ? (
+          <div style={{ padding: '1.5rem', borderRadius: '8px', backgroundColor: 'var(--color-surface, #1E293B)', border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))', textAlign: 'center', color: 'var(--color-text-muted, #64748B)', fontSize: '0.85rem' }}>
+            No recent community observations on file.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
+            {communityReports.map((obs: any) => {
+              const isHigh = obs.reportedSeverity === 'high' || obs.reportedSeverity === 'critical';
+              const alertEquivalent: AlertItem = {
+                id: `obs-${obs.id}`,
+                title: `Reported ${obs.observationType.replace('_', ' ').toUpperCase()}`,
+                location: `Pune (${obs.location.latitude.toFixed(3)}°N, ${obs.location.longitude.toFixed(3)}°E)`,
+                timestamp: obs.observedAt,
+                description: obs.description || 'Community observation report.',
+                severity: isHigh ? (obs.reportedSeverity === 'critical' ? 'high' : 'moderate') : 'info',
+                source: 'Community Witness Report',
+                type: 'community_report',
+                observationId: obs.id
+              };
+
+              return (
+                <div
+                  key={obs.id}
+                  style={{
+                    padding: '1rem',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--color-surface, #1E293B)',
+                    border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.45rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={{ fontWeight: 600, color: 'var(--color-text-primary, #F8FAFC)', fontSize: '0.85rem', textTransform: 'uppercase' }}>
+                        {obs.observationType.replace('_', ' ')}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                          backgroundColor: isHigh ? 'rgba(239, 68, 68, 0.2)' : 'rgba(56, 189, 248, 0.15)',
+                          color: isHigh ? '#FCA5A5' : '#7DD3FC',
+                          textTransform: 'uppercase'
+                        }}
+                      >
+                        Severity: {obs.reportedSeverity || 'normal'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => handlePromptEdit(alertEquivalent)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          padding: '2px 7px',
+                          borderRadius: '4px',
+                          border: '1px solid rgba(6, 182, 212, 0.4)',
+                          backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                          color: '#38BDF8',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                        aria-label={`Edit description for observation #${obs.id}`}
+                      >
+                        <Pencil size={11} />
+                        <span>Edit</span>
+                      </button>
+
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => handlePromptDelete(alertEquivalent)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            padding: '2px 7px',
+                            borderRadius: '4px',
+                            border: '1px solid rgba(239, 68, 68, 0.4)',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            color: '#FCA5A5',
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                          aria-label={`Delete observation #${obs.id}`}
+                        >
+                          <Trash2 size={11} />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <p style={{ fontSize: '0.825rem', color: 'var(--color-text-secondary, #94A3B8)', margin: 0, lineHeight: 1.4 }}>
+                    {obs.description || 'Community observation report.'}
+                  </p>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.72rem', color: 'var(--color-text-muted, #64748B)', paddingTop: '0.25rem' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
+                      <MapPin size={11} color="#06B6D4" />
+                      <span>{obs.location.latitude.toFixed(3)}°N, {obs.location.longitude.toFixed(3)}°E</span>
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
+                      <Calendar size={12} />
+                      <span>{new Date(obs.observedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
+                    </span>
+                    <span>ID: <code>{obs.id}</code></span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Edit Description Modal */}
       {editModal.isOpen && editModal.alert && (
         <div

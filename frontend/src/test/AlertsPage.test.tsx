@@ -198,4 +198,86 @@ describe('Alerts & Community Updates Page (AlertsPage.tsx)', () => {
       expect(screen.getByText('Updated waterlogging description')).toBeInTheDocument();
     });
   });
+
+  it('displays "(N displayed / M active total)" when total exceeds displayed non-emergency reports', async () => {
+    vi.spyOn(apiClient, 'getCurrentWeather').mockResolvedValueOnce({
+      current: { precipitation: 0, wind_speed_10m: 10 }
+    } as any);
+
+    vi.spyOn(apiClient, 'listObservations').mockResolvedValueOnce({
+      data: [
+        {
+          id: 'obs-201',
+          observationType: 'water_level',
+          reportedSeverity: 'low',
+          description: 'Minor curb puddle',
+          observedAt: '2026-11-07T12:00:00Z',
+          location: { latitude: 18.5204, longitude: 73.8567 }
+        },
+        {
+          id: 'obs-202',
+          observationType: 'water_level',
+          reportedSeverity: 'moderate',
+          description: 'Street puddle near bus stop',
+          observedAt: '2026-11-07T12:05:00Z',
+          location: { latitude: 18.5204, longitude: 73.8567 }
+        }
+      ],
+      meta: {
+        pagination: { total: 108, limit: 20, hasMore: true }
+      }
+    } as any);
+
+    render(<AlertsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('(2 displayed / 108 active total)')).toBeInTheDocument();
+      expect(screen.getByText('Minor curb puddle')).toBeInTheDocument();
+      expect(screen.getByText('Street puddle near bus stop')).toBeInTheDocument();
+    });
+  });
+
+  it('falls back safely to "(N on file)" when pagination metadata is absent', async () => {
+    vi.spyOn(apiClient, 'getCurrentWeather').mockResolvedValueOnce({
+      current: { precipitation: 0, wind_speed_10m: 10 }
+    } as any);
+
+    vi.spyOn(apiClient, 'listObservations').mockResolvedValueOnce({
+      data: [
+        {
+          id: 'obs-201',
+          observationType: 'water_level',
+          reportedSeverity: 'low',
+          description: 'Minor curb puddle',
+          observedAt: '2026-11-07T12:00:00Z',
+          location: { latitude: 18.5204, longitude: 73.8567 }
+        }
+      ]
+    } as any);
+
+    render(<AlertsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('(1 on file)')).toBeInTheDocument();
+      expect(screen.getByText('Minor curb puddle')).toBeInTheDocument();
+    });
+  });
+
+  it('displays "(0 on file)" and empty state notice when zero community observations exist', async () => {
+    vi.spyOn(apiClient, 'getCurrentWeather').mockResolvedValueOnce({
+      current: { precipitation: 0, wind_speed_10m: 10 }
+    } as any);
+
+    vi.spyOn(apiClient, 'listObservations').mockResolvedValueOnce({
+      data: [],
+      meta: { pagination: { total: 0 } }
+    } as any);
+
+    render(<AlertsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('(0 on file)')).toBeInTheDocument();
+      expect(screen.getByText('No recent community observations on file.')).toBeInTheDocument();
+    });
+  });
 });
