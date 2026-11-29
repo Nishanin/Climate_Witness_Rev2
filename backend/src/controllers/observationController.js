@@ -80,7 +80,10 @@ export const observationController = {
   async listObservations(req, res, next) {
     try {
       const query = getObservationsQuerySchema.parse(req.query);
-      const result = await observationService.listObservations(query);
+      const result = await observationService.listObservations(query, {
+        callerReporterRef: req.reporterRef || null,
+        isAdmin: Boolean(req.user && req.user.role === 'admin')
+      });
 
       return res.status(200).json({
         data: result.items,
@@ -106,7 +109,11 @@ export const observationController = {
         throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
       }
 
-      const observation = await observationService.getObservation(observationId);
+      const accessContext = {
+        callerReporterRef: req.reporterRef || null,
+        isAdmin: Boolean(req.user && req.user.role === 'admin')
+      };
+      const observation = await observationService.getObservation(observationId, accessContext);
       return res.status(200).json({
         data: observation
       });

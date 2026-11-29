@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { observationController } from '../controllers/observationController.js';
-import { requireAnonymousSession } from '../middleware/sessionAuth.js';
+import { requireAnonymousSession, authenticateAnonymousSession } from '../middleware/sessionAuth.js';
 import { requireCsrfToken } from '../middleware/csrf.js';
 import { createRateLimiter } from '../middleware/rateLimiter.js';
 
@@ -23,10 +23,10 @@ observationRoutes.post(
 );
 
 // 2. Observations Collection (with asOf, bbox, cursor pagination)
-observationRoutes.get('/observations', observationController.listObservations);
+observationRoutes.get('/observations', authenticateAnonymousSession, observationController.listObservations);
 
 // 3. Single Observation Detail
-observationRoutes.get('/observations/:observationId', observationController.getObservation);
+observationRoutes.get('/observations/:observationId', authenticateAnonymousSession, observationController.getObservation);
 
 // 4. Update observation description (requires active session + CSRF)
 observationRoutes.patch(

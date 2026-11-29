@@ -1,7 +1,7 @@
 import { apiClient } from '../api/client';
 import type { PushSubscriptionPayload } from '../api/types';
 
-export type PushUiState = 'unsupported' | 'denied' | 'enabled' | 'disabled' | 'error';
+export type PushUiState = 'unsupported' | 'denied' | 'enabled' | 'disabled' | 'unavailable' | 'error';
 
 export function isPushSupported(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
@@ -50,11 +50,15 @@ export async function getPushNotificationState(): Promise<PushUiState> {
     return 'denied';
   }
   try {
+    const keyResponse = await apiClient.getVapidPublicKey();
+    if (!keyResponse?.data?.enabled || !keyResponse?.data?.publicKey) {
+      return 'unavailable';
+    }
     const registration = await navigator.serviceWorker.ready;
     const existing = await registration.pushManager.getSubscription();
     return existing ? 'enabled' : 'disabled';
   } catch {
-    return 'disabled';
+    return 'unavailable';
   }
 }
 

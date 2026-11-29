@@ -360,6 +360,7 @@ export interface ObservationRecord {
   assessment?: EvidenceAssessment;
   structuralAssessment?: StructuralAssessmentResult;
   reporterRef?: string;
+  canManage?: boolean;
   properties?: Record<string, any>;
   createdAt?: string;
   validityStatus?: ValidityStatus | string;

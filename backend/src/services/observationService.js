@@ -57,8 +57,13 @@ export function deriveReporterRef(sessionId, hmacSecret = env.HMAC_SECRET) {
  * @param {object} obs
  * @returns {object}
  */
-export function sanitizeObservation(obs) {
+export function sanitizeObservation(obs, accessContext = null) {
   const { requestHash, idempotencyKey, reporterRef, ...sanitized } = obs;
+  if (accessContext && typeof accessContext === 'object') {
+    const isAdmin = Boolean(accessContext.isAdmin);
+    const callerRef = accessContext.callerReporterRef || null;
+    sanitized.canManage = Boolean(isAdmin || (callerRef && reporterRef && reporterRef === callerRef));
+  }
   return sanitized;
 }
 
@@ -211,7 +216,7 @@ export class ObservationService {
 
       return {
         isReplay: false,
-        observation: sanitizeObservation(createdRecord)
+        observation: sanitizeObservation(createdRecord, { callerReporterRef: reporterRef, isAdmin: false })
       };
     } catch (err) {
       // Map PostGIS containment trigger violation to 422 OUTSIDE_STUDY_AREA
@@ -267,7 +272,7 @@ export class ObservationService {
    * @param {object} query
    * @returns {Promise<{ items: Array<object>; meta: object }>}
    */
-  async listObservations(query) {
+  async listObservations(query, accessContext = null) {
     const { asOf, bbox, from, to, limit = 50, cursor } = query;
 
     const result = await this.observationRepo.findObservations({
@@ -280,7 +285,7 @@ export class ObservationService {
     });
 
     return {
-      items: result.items.map(sanitizeObservation),
+      items: result.items.map((obs) => sanitizeObservation(obs, accessContext)),
       meta: {
         pagination: {
           total: result.total,
@@ -296,14 +301,15 @@ export class ObservationService {
    * Retrieves a single observation by string ID.
    *
    * @param {string} id
+   * @param {{ callerReporterRef?: string | null; isAdmin?: boolean } | null} [accessContext]
    * @returns {Promise<object>}
    */
-  async getObservation(id) {
+  async getObservation(id, accessContext = null) {
     const obs = await this.observationRepo.findById(id);
     if (!obs || (obs.redactedAt !== null && obs.redactedAt !== undefined)) {
       throw new AppError('NOT_FOUND', `Observation with ID "${id}" was not found`, 404, { id });
     }
-    return sanitizeObservation(obs);
+    return sanitizeObservation(obs, accessContext);
   }
   /**
    * Updates an observation description.

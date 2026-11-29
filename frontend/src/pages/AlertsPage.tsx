@@ -31,6 +31,7 @@ export interface AlertItem {
   source: string;
   type: 'weather' | 'community_report';
   observationId?: string;
+  canManage?: boolean;
 }
 
 export const AlertsPage: React.FC = () => {
@@ -68,10 +69,10 @@ export const AlertsPage: React.FC = () => {
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
 
   const [actionNotice, setActionNotice] = useState<{
-    type: 'success' | 'error';
+    type: 'success' | 'info' | 'error';
     message: string;
   } | null>(null);
-  const [pushState, setPushState] = useState<PushUiState>('disabled');
+  const [pushState, setPushState] = useState<PushUiState>('unavailable');
   const [pushBusy, setPushBusy] = useState<boolean>(false);
 
   const isMock = isObservationMockActive();
@@ -141,7 +142,8 @@ export const AlertsPage: React.FC = () => {
                 severity: obs.reportedSeverity === 'critical' ? 'high' : 'moderate',
                 source: 'Community Witness Report',
                 type: 'community_report',
-                observationId: obs.id
+                observationId: obs.id,
+                canManage: Boolean(obs.canManage)
               });
             }
           });
@@ -245,10 +247,16 @@ export const AlertsPage: React.FC = () => {
       });
       setEditModal({ isOpen: false, alert: null, description: '' });
     } catch (err: any) {
+      const isAuthChanged = err?.status === 401 || err?.status === 403;
       setActionNotice({
-        type: 'error',
-        message: err.message || 'Failed to update observation description.'
+        type: isAuthChanged ? 'info' : 'error',
+        message: isAuthChanged
+          ? 'This report can no longer be edited from your current browser session.'
+          : err.message || 'Failed to update observation description.'
       });
+      if (isAuthChanged) {
+        fetchAlerts();
+      }
     } finally {
       setIsUpdating(false);
     }
@@ -300,11 +308,17 @@ export const AlertsPage: React.FC = () => {
 
       setConfirmModal({ isOpen: false, alert: null });
     } catch (err: any) {
+      const isAuthChanged = err?.status === 401 || err?.status === 403;
       setActionNotice({
-        type: 'error',
-        message: err.message || 'Deletion request failed. You may not be authorized to delete this record.'
+        type: isAuthChanged ? 'info' : 'error',
+        message: isAuthChanged
+          ? 'This report can no longer be redacted from your current browser session.'
+          : err.message || 'Deletion request failed. You may not be authorized to delete this record.'
       });
       setConfirmModal({ isOpen: false, alert: null });
+      if (isAuthChanged) {
+        fetchAlerts();
+      }
     } finally {
       setIsDeleting(false);
     }
@@ -386,38 +400,58 @@ export const AlertsPage: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          {/* Explicit Web Push Subscription Control */}
-          <button
-            onClick={handleTogglePush}
-            disabled={pushBusy || pushState === 'unsupported' || pushState === 'denied'}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              padding: '0.45rem 0.85rem',
-              borderRadius: '6px',
-              backgroundColor: pushState === 'enabled' ? 'rgba(16, 185, 129, 0.16)' : 'var(--color-surface-elevated, #1E293B)',
-              border: pushState === 'enabled' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
-              color: pushState === 'enabled' ? '#6EE7B7' : 'var(--color-text-primary, #F8FAFC)',
-              fontSize: '0.8rem',
-              cursor: pushBusy || pushState === 'unsupported' || pushState === 'denied' ? 'not-allowed' : 'pointer',
-              opacity: pushState === 'unsupported' || pushState === 'denied' ? 0.65 : 1
-            }}
-            aria-label="Toggle push notifications"
-          >
-            <Bell size={13} />
-            <span>
-              {pushState === 'unsupported'
-                ? 'Push Unsupported'
-                : pushState === 'denied'
-                  ? 'Push Blocked'
-                  : pushState === 'enabled'
-                    ? 'Push Alerts On'
-                    : pushState === 'error'
-                      ? 'Retry Push Alerts'
-                      : 'Enable Push Alerts'}
+          {/* Explicit Web Push Subscription Control (hidden/non-actionable when server push is disabled) */}
+          {pushState === 'unavailable' ? (
+            <span
+              role="status"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.45rem 0.85rem',
+                borderRadius: '6px',
+                backgroundColor: 'rgba(148, 163, 184, 0.1)',
+                border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
+                color: 'var(--color-text-secondary, #94A3B8)',
+                fontSize: '0.8rem'
+              }}
+            >
+              <Bell size={13} />
+              <span>Browser Push Unavailable</span>
             </span>
-          </button>
+          ) : (
+            <button
+              onClick={handleTogglePush}
+              disabled={pushBusy || pushState === 'unsupported' || pushState === 'denied'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.45rem 0.85rem',
+                borderRadius: '6px',
+                backgroundColor: pushState === 'enabled' ? 'rgba(16, 185, 129, 0.16)' : 'var(--color-surface-elevated, #1E293B)',
+                border: pushState === 'enabled' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
+                color: pushState === 'enabled' ? '#6EE7B7' : 'var(--color-text-primary, #F8FAFC)',
+                fontSize: '0.8rem',
+                cursor: pushBusy || pushState === 'unsupported' || pushState === 'denied' ? 'not-allowed' : 'pointer',
+                opacity: pushState === 'unsupported' || pushState === 'denied' ? 0.65 : 1
+              }}
+              aria-label="Toggle push notifications"
+            >
+              <Bell size={13} />
+              <span>
+                {pushState === 'unsupported'
+                  ? 'Push Unsupported'
+                  : pushState === 'denied'
+                    ? 'Push Blocked'
+                    : pushState === 'enabled'
+                      ? 'Push Alerts On'
+                      : pushState === 'error'
+                        ? 'Retry Push Alerts'
+                        : 'Enable Push Alerts'}
+              </span>
+            </button>
+          )}
 
           {/* Refresh Button */}
           <button
@@ -450,9 +484,24 @@ export const AlertsPage: React.FC = () => {
           style={{
             padding: '0.75rem 1rem',
             borderRadius: '8px',
-            backgroundColor: actionNotice.type === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-            border: actionNotice.type === 'success' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(239, 68, 68, 0.4)',
-            color: actionNotice.type === 'success' ? '#34D399' : '#F87171',
+            backgroundColor:
+              actionNotice.type === 'success'
+                ? 'rgba(16, 185, 129, 0.12)'
+                : actionNotice.type === 'info'
+                  ? 'rgba(56, 189, 248, 0.1)'
+                  : 'rgba(239, 68, 68, 0.12)',
+            border:
+              actionNotice.type === 'success'
+                ? '1px solid rgba(16, 185, 129, 0.4)'
+                : actionNotice.type === 'info'
+                  ? '1px solid rgba(56, 189, 248, 0.35)'
+                  : '1px solid rgba(239, 68, 68, 0.4)',
+            color:
+              actionNotice.type === 'success'
+                ? '#34D399'
+                : actionNotice.type === 'info'
+                  ? '#7DD3FC'
+                  : '#F87171',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -468,6 +517,26 @@ export const AlertsPage: React.FC = () => {
           >
             <X size={14} />
           </button>
+        </div>
+      )}
+
+      {pushState === 'unavailable' && (
+        <div
+          role="note"
+          style={{
+            padding: '0.625rem 0.875rem',
+            borderRadius: '8px',
+            backgroundColor: 'rgba(148, 163, 184, 0.08)',
+            border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
+            color: 'var(--color-text-secondary, #94A3B8)',
+            fontSize: '0.8rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem'
+          }}
+        >
+          <Info size={14} color="#38BDF8" style={{ flexShrink: 0 }} />
+          <span>Browser push notifications are currently unavailable in this environment. In-app weather advisories and community alerts remain active.</span>
         </div>
       )}
 
@@ -552,7 +621,8 @@ export const AlertsPage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
           {alerts.map((alert) => {
             const style = getSeverityStyle(alert.severity);
-            const canManage = true;
+            const canManageObservation = alert.type === 'community_report' && Boolean(alert.canManage);
+            const canDeleteOrDismiss = alert.type === 'weather' || canManageObservation;
 
             return (
               <div
@@ -592,7 +662,7 @@ export const AlertsPage: React.FC = () => {
                     </span>
 
                     {/* Actions */}
-                    {alert.type === 'community_report' && (
+                    {canManageObservation && (
                         <button
                           type="button"
                           onClick={() => handlePromptEdit(alert)}
@@ -616,7 +686,7 @@ export const AlertsPage: React.FC = () => {
                         </button>
                       )}
                       
-                    {canManage && (
+                    {canDeleteOrDismiss && (
                       <button
                         type="button"
                         onClick={() => handlePromptDelete(alert)}
@@ -751,28 +821,29 @@ export const AlertsPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => handlePromptEdit(alertEquivalent)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                          padding: '2px 7px',
-                          borderRadius: '4px',
-                          border: '1px solid rgba(6, 182, 212, 0.4)',
-                          backgroundColor: 'rgba(6, 182, 212, 0.1)',
-                          color: '#38BDF8',
-                          fontSize: '0.72rem',
-                          fontWeight: 600,
-                          cursor: 'pointer'
-                        }}
-                        aria-label={`Edit description for observation #${obs.id}`}
-                      >
-                        <Pencil size={11} />
-                        <span>Edit</span>
-                      </button>
+                    {obs.canManage && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => handlePromptEdit(alertEquivalent)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            padding: '2px 7px',
+                            borderRadius: '4px',
+                            border: '1px solid rgba(6, 182, 212, 0.4)',
+                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                            color: '#38BDF8',
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                          aria-label={`Edit description for observation #${obs.id}`}
+                        >
+                          <Pencil size={11} />
+                          <span>Edit</span>
+                        </button>
 
                         <button
                           type="button"
@@ -795,7 +866,8 @@ export const AlertsPage: React.FC = () => {
                           <Trash2 size={11} />
                           <span>Delete</span>
                         </button>
-                    </div>
+                      </div>
+                    )}
                   </div>
 
                   <p style={{ fontSize: '0.825rem', color: 'var(--color-text-secondary, #94A3B8)', margin: 0, lineHeight: 1.4 }}>
