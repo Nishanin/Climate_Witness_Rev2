@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { RefreshCw, Activity, X, MapPin, HelpCircle, Megaphone } from 'lucide-react';
+import { RefreshCw, Activity, X, MapPin, HelpCircle, Megaphone, Download, Layers } from 'lucide-react';
 import { ServiceStatusDeck } from '../dashboard/ServiceStatusDeck';
 import { AboutDataModal } from '../common/AboutDataModal';
+import { usePwaInstall } from '../../pwa/usePwaInstall';
+import { useSyncQueue } from '../../hooks/useSyncQueue';
 import type { HealthResponse, ReadinessResponse } from '../../api/types';
 
 interface AppHeaderProps {
@@ -12,6 +14,7 @@ interface AppHeaderProps {
   loading: boolean;
   onRefresh: () => void;
   onOpenReportModal?: () => void;
+  onOpenQueueModal?: () => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
@@ -21,10 +24,13 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   readinessError = null,
   loading,
   onRefresh,
-  onOpenReportModal
+  onOpenReportModal,
+  onOpenQueueModal
 }) => {
   const [showTelemetry, setShowTelemetry] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
+  const { canInstall, promptInstall } = usePwaInstall();
+  const { isOnline, summary, pendingCount } = useSyncQueue();
 
   return (
     <>
@@ -73,6 +79,61 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
 
         <div className="header-actions">
+          {/* Online/Offline Status Indicator */}
+          <div
+            className="network-status-pill"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              fontSize: '0.72rem',
+              padding: '2px 8px',
+              borderRadius: '9999px',
+              backgroundColor: isOnline ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.15)',
+              color: isOnline ? '#34D399' : '#F87171',
+              border: `1px solid ${isOnline ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+              fontWeight: 500
+            }}
+            aria-label={`Network status: ${isOnline ? 'Online' : 'Offline'}`}
+            title={isOnline ? 'Connected to internet' : 'Working offline — submissions will be queued'}
+          >
+            <span
+              style={{
+                width: '6px',
+                height: '6px',
+                borderRadius: '50%',
+                backgroundColor: isOnline ? '#10B981' : '#EF4444'
+              }}
+            />
+            <span>{isOnline ? 'Online' : 'Offline'}</span>
+          </div>
+
+          {/* Offline Queue trigger button if items exist */}
+          {summary.total > 0 && onOpenQueueModal && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{
+                backgroundColor: summary.needsReconciliation > 0 ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.06)',
+                color: summary.needsReconciliation > 0 ? '#FCD34D' : '#94A3B8',
+                borderColor: summary.needsReconciliation > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255, 255, 255, 0.12)',
+                fontSize: '0.75rem',
+                padding: '0.35rem 0.65rem',
+                borderRadius: '6px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                cursor: 'pointer'
+              }}
+              onClick={onOpenQueueModal}
+              aria-label="View offline submission queue"
+              title="Open offline report queue"
+            >
+              <Layers size={13} aria-hidden="true" />
+              <span>Queue ({pendingCount > 0 ? pendingCount : summary.total})</span>
+            </button>
+          )}
+
           {/* Quick Citizen Report CTA (Preserved from Surabhi's Milestone 3A integration) */}
           {onOpenReportModal && (
             <button
@@ -97,6 +158,33 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             >
               <Megaphone size={13} aria-hidden="true" />
               <span>+ Report Flood</span>
+            </button>
+          )}
+
+          {/* PWA Install Trigger (only rendered when browser supports beforeinstallprompt) */}
+          {canInstall && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{
+                backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                color: '#38BDF8',
+                borderColor: 'rgba(56, 189, 248, 0.3)',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.75rem',
+                padding: '0.35rem 0.75rem',
+                borderRadius: '6px',
+                cursor: 'pointer'
+              }}
+              onClick={promptInstall}
+              aria-label="Install CLIMORA application"
+              title="Install CLIMORA to home screen or desktop"
+            >
+              <Download size={13} aria-hidden="true" />
+              <span>Install App</span>
             </button>
           )}
 

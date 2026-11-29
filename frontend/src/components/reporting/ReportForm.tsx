@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useId, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import {
   MapPin,
   Navigation,
@@ -16,7 +16,7 @@ import {
   Car,
   AlertOctagon,
 } from 'lucide-react';
-import { apiClient, ApiClientError } from '../../api/client';
+import { apiClient, ApiClientError, isObservationMockActive } from '../../api/client';
 import type {
   ObservationType,
   ReportedSeverity,
@@ -24,9 +24,18 @@ import type {
   ObservationRecord,
   CreateObservationPayload
 } from '../../api/types';
-import { generateIdempotencyKey, getReporterSessionId } from '../../utils/session';
+import { generateIdempotencyKey, getReporterSessionId, hasActiveSession, initializeSession, getSessionInstanceId } from '../../utils/session';
 import { checkStudyAreaContainment } from '../../utils/geo';
 import { LocationPickerMap } from './LocationPickerMap';
+import { isBrowserOnline } from '../../services/syncManager';
+import { enqueueSubmission, enqueueAttachmentTask, isDurableStorageActive } from '../../storage/offlineDb';
+import {
+  MODAL_DRAFT_ID,
+  debounceSaveDraft,
+  loadDraft,
+  discardDraft
+} from '../../services/draftService';
+import type { ReportDraft } from '../../storage/offlineTypes';
 
 // Center of Pune (PMC core default)
 const DEFAULT_PUNE_LAT = 18.5204;
@@ -96,6 +105,105 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   // Frozen Session & Idempotency Key Handling
   const [sessionId] = useState<string>(() => getReporterSessionId());
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => generateIdempotencyKey());
+  const [availableDraft, setAvailableDraft] = useState<ReportDraft | null>(null);
+  const [isQueuedOffline, setIsQueuedOffline] = useState<boolean>(false);
+  const [autosaveError, setAutosaveError] = useState<string | null>(null);
+
+  const imagePreviewRef = useRef<string | null>(null);
+  useEffect(() => {
+    imagePreviewRef.current = imagePreview;
+  }, [imagePreview]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreviewRef.current && imagePreviewRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreviewRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasActiveSession() && typeof window !== 'undefined' && !isObservationMockActive()) {
+      initializeSession().catch(() => {});
+    }
+  }, []);
+
+  // Check for unsaved draft on mount
+  useEffect(() => {
+    loadDraft(MODAL_DRAFT_ID)
+      .then((draft) => {
+        if (draft && (draft.description?.trim() || draft.imageBlob)) {
+          setAvailableDraft(draft);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Debounced auto-save on field changes
+  const isInitialMount = useRef(true);
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    if (description.trim() || selectedImage) {
+      debounceSaveDraft({
+        draftId: MODAL_DRAFT_ID,
+        formType: 'modal',
+        observationType,
+        description,
+        reportedSeverity,
+        observedAt,
+        latitude,
+        longitude,
+        accuracyM,
+        locationMethod,
+        imageBlob: selectedImage,
+        imageName: selectedImage?.name,
+        updatedAt: new Date().toISOString()
+      })
+        .then(() => setAutosaveError(null))
+        .catch((err) => setAutosaveError('Unable to autosave draft to local storage: ' + (err.message || 'Storage error')));
+    }
+  }, [
+    observationType,
+    description,
+    reportedSeverity,
+    observedAt,
+    latitude,
+    longitude,
+    accuracyM,
+    locationMethod,
+    selectedImage
+  ]);
+
+  const handleRestoreDraft = () => {
+    if (!availableDraft) return;
+    setObservationType(availableDraft.observationType);
+    setDescription(availableDraft.description);
+    setReportedSeverity(availableDraft.reportedSeverity);
+    if (availableDraft.observedAt) setObservedAt(availableDraft.observedAt);
+    setLatitude(availableDraft.latitude);
+    setLongitude(availableDraft.longitude);
+    setAccuracyM(availableDraft.accuracyM ?? null);
+    setLocationMethod(availableDraft.locationMethod);
+    if (availableDraft.imageBlob) {
+      const file = new File([availableDraft.imageBlob], availableDraft.imageName || 'draft_image.jpg', {
+        type: availableDraft.imageBlob.type || 'image/jpeg'
+      });
+      if (imagePreview && imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview);
+      }
+      setSelectedImage(file);
+      setImagePreview(URL.createObjectURL(availableDraft.imageBlob));
+    }
+    setAvailableDraft(null);
+  };
+
+  const handleDiscardDraft = async () => {
+    setAvailableDraft(null);
+    await discardDraft(MODAL_DRAFT_ID);
+  };
 
   // Check if current location is within PMC study area
   const containmentResult = checkStudyAreaContainment(latitude, longitude, boundaryGeoJson);
@@ -196,6 +304,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       return;
     }
 
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+
     setSelectedImage(file);
     const reader = new FileReader();
     reader.onload = () => {
@@ -205,6 +317,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({
   };
 
   const handleRemoveImage = () => {
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
     setSelectedImage(null);
     setImagePreview(null);
     setImageError(null);
@@ -257,6 +372,33 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       }
     };
 
+    // Check if browser is offline: enqueue directly
+    if (!isBrowserOnline()) {
+      setIsSubmitting(true);
+      try {
+        await enqueueSubmission({
+          idempotencyKey,
+          sessionId,
+          sessionInstanceId: getSessionInstanceId(),
+          payload,
+          imageBlob: selectedImage,
+          imageName: selectedImage?.name || 'report_photo.jpg',
+          status: 'pending'
+        });
+        await discardDraft(MODAL_DRAFT_ID);
+        setIsSubmitting(false);
+        setIsQueuedOffline(true);
+        return;
+      } catch (err: any) {
+        setIsSubmitting(false);
+        setSubmissionError({
+          code: 'OFFLINE_STORAGE_ERROR',
+          message: 'Failed to queue report offline: ' + (err.message || 'IndexedDB error')
+        });
+        return;
+      }
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -274,7 +416,19 @@ export const ReportForm: React.FC<ReportFormProps> = ({
         try {
           await apiClient.uploadObservationImage(observation.id, selectedImage);
         } catch (imgErr) {
-          console.warn('Image upload error (observation was created):', imgErr);
+          console.warn('Image upload error (observation was created); persisting attachment task:', imgErr);
+          try {
+            await enqueueAttachmentTask({
+              serverObservationId: observation.id,
+              imageBlob: selectedImage,
+              imageName: selectedImage.name || 'report_photo.jpg',
+              sessionId,
+              sessionInstanceId: getSessionInstanceId(),
+              payload
+            });
+          } catch (storageErr) {
+            console.warn('Could not persist attachment task to IndexedDB:', storageErr);
+          }
         } finally {
           setIsUploadingImage(false);
         }
@@ -283,9 +437,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({
       setIsSubmitting(false);
       setSubmittedRecord(observation);
       setIsReplay(Boolean(res.idempotentReplay));
+      await discardDraft(MODAL_DRAFT_ID);
     } catch (err: any) {
       setIsSubmitting(false);
       setIsUploadingImage(false);
+
       if (err instanceof ApiClientError) {
         setSubmissionError({
           code: err.code,
@@ -315,6 +471,79 @@ export const ReportForm: React.FC<ReportFormProps> = ({
     }
     setObservedAt(getNowLocalDateTime());
     setIdempotencyKey(generateIdempotencyKey());
+    setIsQueuedOffline(false);
+    discardDraft(MODAL_DRAFT_ID).catch(() => {});
+  };
+
+  // Offline Saved Confirmation Screen
+  if (isQueuedOffline) {
+    return (
+      <div className="report-success-panel" role="region" aria-label="Offline Queue Confirmation" style={{ padding: '0.5rem 0' }}>
+        <div style={{ textAlign: 'center', padding: '1rem 0' }}>
+          <div
+            style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '50%',
+              backgroundColor: 'rgba(234, 179, 8, 0.15)',
+              color: '#EAB308',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '1rem',
+              border: '2px solid rgba(234, 179, 8, 0.4)'
+            }}
+          >
+            <CheckCircle size={32} aria-hidden="true" />
+          </div>
+
+          <h3 style={{ fontSize: '1.25rem', color: isDurableStorageActive() ? '#F8FAFC' : '#FBBF24', marginBottom: '0.5rem', fontWeight: 700 }}>
+            {isDurableStorageActive() ? 'Saved Offline on This Device' : 'Queued in Memory Only (Non-Durable)'}
+          </h3>
+
+          <p style={{ color: '#94A3B8', fontSize: '0.85rem', maxWidth: '480px', margin: '0 auto 1.25rem', lineHeight: 1.5 }}>
+            {isDurableStorageActive()
+              ? "You are currently offline or experiencing network difficulty. Your observation and attached photo have been safely saved to your browser's local queue. It will automatically synchronize as soon as internet connection is restored."
+              : "Warning: Persistent offline storage is unavailable in this browser session. Your observation is queued in memory only and WILL BE LOST if this tab or browser is closed before internet connection is restored."}
+          </p>
+
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onCancel}
+              style={{
+                backgroundColor: '#0891B2',
+                borderColor: '#06B6D4',
+                color: '#FFFFFF',
+                padding: '0.5rem 1.25rem',
+                fontWeight: 600,
+                borderRadius: '6px'
+              }}
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setIsQueuedOffline(false);
+                handleResetForNewReport();
+              }}
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                borderColor: 'rgba(255, 255, 255, 0.15)',
+                color: '#CBD5E1',
+                padding: '0.5rem 1.25rem',
+                borderRadius: '6px'
+              }}
+            >
+              Submit Another Report
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   // Success Confirmation Screen
@@ -487,6 +716,79 @@ export const ReportForm: React.FC<ReportFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="report-form" aria-label="Citizen observation report form">
+      {/* Autosave Error Banner */}
+      {autosaveError && (
+        <div
+          role="alert"
+          style={{
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            border: '1px solid rgba(245, 158, 11, 0.3)',
+            color: '#FCD34D',
+            borderRadius: '8px',
+            padding: '0.65rem 0.85rem',
+            marginBottom: '1rem',
+            fontSize: '0.8rem'
+          }}
+        >
+          {autosaveError}
+        </div>
+      )}
+
+      {/* Draft Restoration Banner */}
+      {availableDraft && (
+        <div
+          className="draft-restore-banner"
+          style={{
+            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+            border: '1px solid rgba(56, 189, 248, 0.3)',
+            borderRadius: '8px',
+            padding: '0.65rem 0.85rem',
+            marginBottom: '1rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.5rem',
+            fontSize: '0.8rem'
+          }}
+        >
+          <div style={{ color: '#E2E8F0' }}>
+            <strong>Unsaved draft found</strong> from {new Date(availableDraft.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+          </div>
+          <div style={{ display: 'flex', gap: '0.4rem' }}>
+            <button
+              type="button"
+              onClick={handleRestoreDraft}
+              style={{
+                backgroundColor: '#0284C7',
+                color: '#ffffff',
+                border: 'none',
+                padding: '0.2rem 0.6rem',
+                borderRadius: '4px',
+                fontWeight: 600,
+                fontSize: '0.75rem',
+                cursor: 'pointer'
+              }}
+            >
+              Restore Draft
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscardDraft}
+              style={{
+                backgroundColor: 'transparent',
+                color: '#94A3B8',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                padding: '0.2rem 0.5rem',
+                borderRadius: '4px',
+                fontSize: '0.75rem',
+                cursor: 'pointer'
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
       {/* 1. Global / Network Error Notice with Retry */}
       {submissionError && (
         <div

@@ -12,7 +12,7 @@ export const structuralAssessmentOutputSchema = z.object({
   qualityScore: z.number().min(0).max(1),
   flags: z.array(z.string()),
   reasonCodes: z.array(z.string()),
-  checks: z.record(z.any()),
+  checks: z.record(z.string(), z.any()),
   assessedAt: z.union([z.string(), z.instanceof(Date)]).transform((val) => {
     return val instanceof Date ? val.toISOString() : new Date(val).toISOString();
   }),

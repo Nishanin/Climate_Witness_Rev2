@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { env } from './config/env.js';
 import { getPool, closePool } from './config/db.js';
+import { alertEvaluationService } from './services/alertEvaluationService.js';
 
 const PORT = env.PORT;
 
@@ -15,6 +16,7 @@ const server = app.listen(PORT, () => {
   console.log(
     `[Climate Witness] Backend service listening on port ${PORT} (Environment: ${env.NODE_ENV})`
   );
+  alertEvaluationService.startScheduler();
 });
 
 let isShuttingDown = false;
@@ -38,6 +40,7 @@ async function gracefulShutdown(signal) {
   forceTimer.unref();
 
   try {
+    alertEvaluationService.stopScheduler();
     await new Promise((resolve, reject) => {
       server.close((err) => {
         if (err) reject(err);

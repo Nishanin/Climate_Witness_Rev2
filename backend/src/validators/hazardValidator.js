@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 export const listHazardAssessmentsQuerySchema = z.object({
   studyAreaId: z.string().default('1'),
-  limit: z.coerce.number().int().min(1).max(200).default(100),
+  limit: z.coerce.number().int().min(1).max(2000).default(1200),
   offset: z.coerce.number().int().min(0).default(0),
   bbox: z
     .string()
@@ -16,7 +16,7 @@ export const listHazardAssessmentsQuerySchema = z.object({
       const parts = val.split(',').map((p) => parseFloat(p.trim()));
       if (parts.length !== 4 || parts.some(Number.isNaN)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Invalid bbox: expected minLon,minLat,maxLon,maxLat'
         });
         return z.NEVER;

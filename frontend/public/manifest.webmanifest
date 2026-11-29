@@ -1,0 +1,37 @@
+{
+  "name": "CLIMORA — Verified Climate Intelligence (Pune)",
+  "short_name": "CLIMORA",
+  "description": "AI-Powered Spatio-Temporal Evidence-Fusion Platform for Urban Climate Extremes (Pune Municipal Corporation)",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b132b",
+  "theme_color": "#0b132b",
+  "categories": [
+    "weather",
+    "utilities",
+    "government"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

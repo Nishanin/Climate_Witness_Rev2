@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Map, AlertTriangle, Bell, Info } from 'lucide-react';
+import { Home, Map, AlertTriangle, Bell, Info, Smartphone } from 'lucide-react';
 
 export const AppNav: React.FC = () => {
   return (
@@ -15,6 +15,16 @@ export const AppNav: React.FC = () => {
         >
           <Home size={16} aria-hidden="true" />
           <span>Home</span>
+        </NavLink>
+
+        <NavLink
+          to="/citizen"
+          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          aria-label="Citizen Portal — Mobile PWA Hub"
+          title="CLIMORA Citizen Portal"
+        >
+          <Smartphone size={16} aria-hidden="true" />
+          <span>Citizen PWA</span>
         </NavLink>
 
         <NavLink

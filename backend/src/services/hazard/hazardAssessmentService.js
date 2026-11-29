@@ -59,18 +59,47 @@ export class HazardAssessmentService {
     // 1. Fetch Spatial Units for the study area (fail-closed if database is unavailable)
     let spatialUnits = [];
     let totalUnits = 0;
+    let resolvedStudyAreaId = String(studyAreaId);
+    let resolvedStudyAreaName = null;
 
     if (Array.isArray(options.spatialUnits)) {
       spatialUnits = options.spatialUnits;
       totalUnits = typeof options.totalUnits === 'number' ? options.totalUnits : spatialUnits.length;
     } else {
+      // Resolve study area identifier (supports numeric ID or canonical name e.g. 'PMC_Pune')
+      if (this.studyAreaRepo && typeof this.studyAreaRepo.findByIdOrName === 'function') {
+        let studyAreaRecord = null;
+        try {
+          studyAreaRecord = await this.studyAreaRepo.findByIdOrName(String(studyAreaId));
+        } catch (err) {
+          if (err instanceof AppError) throw err;
+          throw new AppError(
+            'DATABASE_UNAVAILABLE',
+            `Study area resolution service unavailable for ${studyAreaId}: ${err.message}`,
+            503
+          );
+        }
+
+        if (!studyAreaRecord) {
+          throw new AppError(
+            'NOT_FOUND',
+            `Study area "${studyAreaId}" not found`,
+            404,
+            { studyAreaId }
+          );
+        }
+
+        resolvedStudyAreaId = String(studyAreaRecord.id);
+        resolvedStudyAreaName = studyAreaRecord.name;
+      }
+
       try {
-        spatialUnits = await this.studyAreaRepo.findSpatialUnits(String(studyAreaId), {
+        spatialUnits = await this.studyAreaRepo.findSpatialUnits(resolvedStudyAreaId, {
           limit,
           offset,
           bbox
         });
-        totalUnits = await this.studyAreaRepo.countSpatialUnits(String(studyAreaId), { bbox });
+        totalUnits = await this.studyAreaRepo.countSpatialUnits(resolvedStudyAreaId, { bbox });
       } catch (err) {
         if (err instanceof AppError) throw err;
         throw new AppError(
@@ -86,7 +115,7 @@ export class HazardAssessmentService {
     if (this.observationRepo) {
       try {
         const obsResult = await this.observationRepo.findObservations({
-          studyAreaId: String(studyAreaId),
+          studyAreaId: resolvedStudyAreaId,
           bbox,
           from: windowStart.toISOString(),
           to: referenceTime.toISOString(),
@@ -191,7 +220,7 @@ export class HazardAssessmentService {
       if (unitId === 'unassigned') continue;
 
       const assessment = evaluateUnitHazard(unitData, {
-        studyAreaId: String(studyAreaId),
+        studyAreaId: resolvedStudyAreaId,
         validAt: referenceTime,
         windowStart,
         evidenceCutoffAt: referenceTime
@@ -231,7 +260,8 @@ export class HazardAssessmentService {
         type: 'FeatureCollection',
         features,
         meta: {
-          studyAreaId: String(studyAreaId),
+          studyAreaId: resolvedStudyAreaId,
+          ...(resolvedStudyAreaName ? { studyAreaName: resolvedStudyAreaName } : {}),
           algorithmVersion: ALGORITHM_VERSION,
           method: METHOD_B2_QC_FUSION,
           referenceTime: referenceTime.toISOString(),
@@ -252,7 +282,8 @@ export class HazardAssessmentService {
     return {
       data: assessments,
       meta: {
-        studyAreaId: String(studyAreaId),
+        studyAreaId: resolvedStudyAreaId,
+        ...(resolvedStudyAreaName ? { studyAreaName: resolvedStudyAreaName } : {}),
         algorithmVersion: ALGORITHM_VERSION,
         method: METHOD_B2_QC_FUSION,
         referenceTime: referenceTime.toISOString(),

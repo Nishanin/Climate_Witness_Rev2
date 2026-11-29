@@ -67,10 +67,10 @@ export const REVIEW_THRESHOLD_AGE_MS = 24 * 60 * 60 * 1000;
 export const observationHeadersSchema = z
   .object({
     'idempotency-key': z
-      .string({ required_error: 'Idempotency-Key header is required' })
+      .string({ error: (issue) => (issue.input === undefined ? 'Idempotency-Key header is required' : undefined) })
       .uuid('Idempotency-Key header must be a valid UUID'),
     'x-session-id': z
-      .string({ required_error: 'X-Session-ID header is required' })
+      .string({ error: (issue) => (issue.input === undefined ? 'X-Session-ID header is required' : undefined) })
       .uuid('X-Session-ID header must be a valid UUID')
   })
   .passthrough();
@@ -81,11 +81,11 @@ export const observationHeadersSchema = z
 export const locationSchema = z
   .object({
     latitude: z
-      .number({ required_error: 'latitude is required' })
+      .number({ error: (issue) => (issue.input === undefined ? 'latitude is required' : undefined) })
       .min(-90, 'latitude must be between -90 and 90')
       .max(90, 'latitude must be between -90 and 90'),
     longitude: z
-      .number({ required_error: 'longitude is required' })
+      .number({ error: (issue) => (issue.input === undefined ? 'longitude is required' : undefined) })
       .min(-180, 'longitude must be between -180 and 180')
       .max(180, 'longitude must be between -180 and 180'),
     accuracyM: z
@@ -94,7 +94,7 @@ export const locationSchema = z
       .optional()
       .nullable(),
     method: z.enum(['gps', 'pin_drop', 'geocoded', 'fixture'], {
-      required_error: 'location.method is required'
+      error: (issue) => (issue.input === undefined ? 'location.method is required' : undefined)
     })
   })
   .strict();
@@ -122,7 +122,7 @@ export function buildCreateObservationSchema(referenceTime = null) {
     .object({
       observationType: z.enum(
         ['flood_report', 'water_level', 'road_condition', 'other'],
-        { required_error: 'observationType is required' }
+        { error: (issue) => (issue.input === undefined ? 'observationType is required' : undefined) }
       ),
       reportedSeverity: z
         .enum(['unknown', 'low', 'moderate', 'high', 'critical'])
@@ -133,7 +133,7 @@ export function buildCreateObservationSchema(referenceTime = null) {
         .optional()
         .nullable(),
       observedAt: z
-        .string({ required_error: 'observedAt is required' })
+        .string({ error: (issue) => (issue.input === undefined ? 'observedAt is required' : undefined) })
         .datetime({ message: 'observedAt must be a valid ISO 8601 UTC timestamp' }),
       location: locationSchema
     })
@@ -143,7 +143,7 @@ export function buildCreateObservationSchema(referenceTime = null) {
       for (const forbiddenKey of FORBIDDEN_AUTHORITATIVE_FIELDS) {
         if (forbiddenKey in val) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: [forbiddenKey],
             message: `Field '${forbiddenKey}' is authoritative and must not be supplied by the client`
           });
@@ -154,7 +154,7 @@ export function buildCreateObservationSchema(referenceTime = null) {
       for (const key of Object.keys(val)) {
         if (!ALLOWED_BODY_FIELDS.has(key) && !FORBIDDEN_AUTHORITATIVE_FIELDS.includes(key)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: [key],
             message: `Unrecognized key in payload: '${key}'`
           });

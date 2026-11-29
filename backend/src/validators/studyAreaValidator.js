@@ -14,13 +14,13 @@ const bboxSchema = z
     const [minLon, minLat, maxLon, maxLat] = parts;
     if (minLon < -180 || maxLon > 180 || minLat < -90 || maxLat > 90) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Coordinates out of range (-180..180 lon, -90..90 lat)'
       });
     }
     if (minLon >= maxLon || minLat >= maxLat) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Invalid bounds: min values must be strictly less than max values'
       });
     }

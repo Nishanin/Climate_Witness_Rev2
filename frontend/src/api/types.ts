@@ -454,6 +454,7 @@ export interface ObservationImageRecord {
   width?: number | null;
   height?: number | null;
   uploadedAt: string;
+  sanitizedUrl?: string;
   classification: ImageClassificationResult;
 }
 
@@ -642,4 +643,24 @@ export interface AiStatusResponse {
   apiUrl: string;
   timeoutMs: number;
   maxTokens: number;
+}
+
+export interface VapidPublicKeyResponse {
+  enabled: boolean;
+  publicKey: string | null;
+}
+
+export interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+}
+
+export interface PushSubscriptionStatusResponse {
+  subscribed: boolean;
+  isActive?: boolean;
+  revoked?: boolean;
+  updatedAt?: string;
 }

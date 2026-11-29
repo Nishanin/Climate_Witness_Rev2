@@ -84,7 +84,7 @@ export class ObservationService {
    * @param {Date | string} [receivedAt] Authoritative request receipt timestamp
    * @returns {Promise<{ isReplay: boolean; observation: object }>}
    */
-  async createObservation(payload, headers, receivedAt = new Date()) {
+  async createObservation(payload, headers, receivedAt = new Date(), trustedReporterRef = null) {
     const idempotencyKey = headers['idempotency-key'];
     const sessionId = headers['x-session-id'];
 
@@ -94,9 +94,15 @@ export class ObservationService {
     const receivedMs = receivedDate.getTime();
     const observedMs = new Date(payload.observedAt).getTime();
 
-    // 1. Derive deterministic request hash and pseudonymous reporter reference
+    // 1. Derive deterministic request hash and resolve pseudonymous reporter reference
     const requestHash = computeCanonicalPayloadHash(payload);
-    const reporterRef = deriveReporterRef(sessionId);
+    let reporterRef = trustedReporterRef;
+    if (!reporterRef && sessionId) {
+      reporterRef = deriveReporterRef(sessionId);
+    }
+    if (!reporterRef) {
+      throw new AppError('UNAUTHORIZED', 'Valid reporter session is required to create an observation', 401);
+    }
 
     // 2. Resolve canonical citizen data source ID
     const sourceId = await this.observationRepo.getOrCreateCitizenSource();
@@ -294,7 +300,7 @@ export class ObservationService {
    */
   async getObservation(id) {
     const obs = await this.observationRepo.findById(id);
-    if (!obs) {
+    if (!obs || (obs.redactedAt !== null && obs.redactedAt !== undefined)) {
       throw new AppError('NOT_FOUND', `Observation with ID "${id}" was not found`, 404, { id });
     }
     return sanitizeObservation(obs);
@@ -309,22 +315,26 @@ export class ObservationService {
    * @param {boolean} [isAdmin=false] Whether caller is admin
    * @returns {Promise<object>}
    */
-  async updateObservation(id, data, sessionId, isAdmin = false) {
+  async updateObservation(id, data, reporterRefOrSessionId, isAdmin = false) {
     if (!id) {
       throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
     }
 
     let reporterRef = null;
-    if (sessionId) {
-      try {
-        reporterRef = deriveReporterRef(sessionId);
-      } catch {
-        // Leave as null if cannot derive
+    if (reporterRefOrSessionId) {
+      if (typeof reporterRefOrSessionId === 'string' && /^[0-9a-f]{64}$/i.test(reporterRefOrSessionId)) {
+        reporterRef = reporterRefOrSessionId;
+      } else {
+        try {
+          reporterRef = deriveReporterRef(reporterRefOrSessionId);
+        } catch {
+          reporterRef = reporterRefOrSessionId;
+        }
       }
     }
 
     if (!isAdmin && !reporterRef) {
-      throw new AppError('UNAUTHORIZED', 'X-Session-ID or administrative authorization is required to update an observation', 401);
+      throw new AppError('UNAUTHORIZED', 'Valid reporter session or administrative authorization is required to update an observation', 401);
     }
 
     const result = await this.observationRepo.updateObservation(id, data, reporterRef, isAdmin);
@@ -349,22 +359,26 @@ export class ObservationService {
    * @param {boolean} [isAdmin=false] Whether caller is admin
    * @returns {Promise<{ id: string; deleted: boolean }>}
    */
-  async deleteObservation(id, sessionId, isAdmin = false) {
+  async deleteObservation(id, reporterRefOrSessionId, isAdmin = false) {
     if (!id) {
       throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
     }
 
     let reporterRef = null;
-    if (sessionId) {
-      try {
-        reporterRef = deriveReporterRef(sessionId);
-      } catch {
-        // Leave as null if cannot derive
+    if (reporterRefOrSessionId) {
+      if (typeof reporterRefOrSessionId === 'string' && /^[0-9a-f]{64}$/i.test(reporterRefOrSessionId)) {
+        reporterRef = reporterRefOrSessionId;
+      } else {
+        try {
+          reporterRef = deriveReporterRef(reporterRefOrSessionId);
+        } catch {
+          reporterRef = reporterRefOrSessionId;
+        }
       }
     }
 
     if (!isAdmin && !reporterRef) {
-      throw new AppError('UNAUTHORIZED', 'X-Session-ID or administrative authorization is required to delete an observation', 401);
+      throw new AppError('UNAUTHORIZED', 'Valid reporter session or administrative authorization is required to delete an observation', 401);
     }
 
     const result = await this.observationRepo.redactObservation(id, reporterRef, isAdmin);

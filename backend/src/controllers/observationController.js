@@ -1,4 +1,4 @@
-import { observationService } from '../services/observationService.js';
+import { observationService, deriveReporterRef } from '../services/observationService.js';
 import {
   observationHeadersSchema,
   createObservationSchema,
@@ -34,14 +34,21 @@ export const observationController = {
       // 2. Validate mandatory UUID headers
       const headers = observationHeadersSchema.parse(req.headers);
 
-      // 3. Validate request payload against the authoritative reference time
+      // Resolve reporter identity from server session or fallback
+      const reporterRef = req.reporterRef || (headers['x-session-id'] ? deriveReporterRef(headers['x-session-id']) : null);
+      if (!reporterRef) {
+        throw new AppError('UNAUTHORIZED', 'Valid reporter session is required', 401);
+      }
+
+      // Validate request payload against the authoritative reference time
       const payload = buildCreateObservationSchema(receivedAt).parse(req.body);
 
-      // 4. Delegate to observation service with unified receivedAt
+      // Delegate to observation service with unified receivedAt and reporterRef
       const { isReplay, observation } = await observationService.createObservation(
         payload,
         headers,
-        receivedAt
+        receivedAt,
+        reporterRef
       );
 
       // 5. Response headers and status mapping
@@ -127,10 +134,10 @@ export const observationController = {
         throw new AppError('VALIDATION_ERROR', 'Description cannot exceed 2000 characters', 400);
       }
 
-      const sessionId = req.headers['x-session-id'] || null;
-      const isAdmin = req.headers['x-admin-role'] === 'true' || req.headers['x-admin-role'] === 'admin';
+      const isAdmin = Boolean(req.user && req.user.role === 'admin');
+      const callerRef = req.reporterRef || req.headers['x-session-id'] || null;
 
-      const updated = await observationService.updateObservation(observationId, { description }, sessionId, isAdmin);
+      const updated = await observationService.updateObservation(observationId, { description }, callerRef, isAdmin);
 
       return res.status(200).json({
         data: updated
@@ -155,10 +162,10 @@ export const observationController = {
         throw new AppError('VALIDATION_ERROR', 'observationId is required', 400);
       }
 
-      const sessionId = req.headers['x-session-id'] || null;
-      const isAdmin = req.headers['x-admin-role'] === 'true' || req.headers['x-admin-role'] === 'admin';
+      const isAdmin = Boolean(req.user && req.user.role === 'admin');
+      const callerRef = req.reporterRef || req.headers['x-session-id'] || null;
 
-      const result = await observationService.deleteObservation(observationId, sessionId, isAdmin);
+      const result = await observationService.deleteObservation(observationId, callerRef, isAdmin);
 
       return res.status(200).json({
         data: result

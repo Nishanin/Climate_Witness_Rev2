@@ -1,4 +1,41 @@
 import { BaseRepository } from './baseRepository.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { env } from '../config/env.js';
+
+const IMAGE_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function buildImagesSelectSql(oacStorageEnabled) {
+  if (!oacStorageEnabled) {
+    return `'[]'::json AS images`;
+  }
+  return `(
+          SELECT COALESCE(
+            json_agg(
+              json_build_object(
+                'id', oi.public_id,
+                'public_id', oi.public_id,
+                'observation_id', oi.observation_id,
+                'mime_type', oi.mime_type,
+                'byte_size', oi.byte_size,
+                'sha256_hash', oi.sha256_hash,
+                'width', oi.width,
+                'height', oi.height,
+                'uploaded_at', oi.uploaded_at,
+                'classification_status', c.status,
+                'predicted_class', c.predicted_class,
+                'decision', c.decision,
+                'entropy', c.entropy,
+                'model_name', c.model_name,
+                'model_version', c.model_version
+              ) ORDER BY oi.id ASC
+            ),
+            '[]'::json
+          )
+          FROM observation_images oi
+          LEFT JOIN image_latest_classification c ON c.image_id = oi.id
+          WHERE oi.observation_id = o.id AND oi.deleted_at IS NULL AND o.redacted_at IS NULL
+        ) AS images`;
+}
 
 /**
  * Authoritative Canonical Citizen Data Source Descriptor.
@@ -30,12 +67,17 @@ export const CANONICAL_CITIZEN_SOURCE = {
 export class ObservationRepository extends BaseRepository {
   constructor(deps = {}) {
     super(deps);
+    this._oacStorageEnabled = deps.oacStorageEnabled ?? env.IMAGE_UPLOADS_ENABLED;
     /** @type {((sql: string, params?: any[]) => Promise<any>) | null} */
     this._customQuery = deps.query || (deps.db && typeof deps.db.query === 'function' ? deps.db.query.bind(deps.db) : null);
+    this._customTransaction = deps.withTransaction || deps.transaction || (deps.db && typeof deps.db.transaction === 'function' ? deps.db.transaction.bind(deps.db) : null);
     /** @type {string | null} */
     this._cachedCitizenSourceId = null;
     /** @type {Promise<string> | null} */
     this._citizenSourceResolutionPromise = null;
+
+    this.mapRowToObservation = this.mapRowToObservation.bind(this);
+    this.mapImage = this.mapImage.bind(this);
   }
 
   /**
@@ -50,6 +92,23 @@ export class ObservationRepository extends BaseRepository {
       return this._customQuery(sql, params);
     }
     return super.query(sql, params);
+  }
+
+  /**
+   * Executes a callback within a managed transaction (custom executor or pool).
+   *
+   * @template T
+   * @param {(client: import('pg').PoolClient) => Promise<T>} callback
+   * @returns {Promise<T>}
+   */
+  async _withTransaction(callback) {
+    if (this._customTransaction) {
+      return this._customTransaction(callback);
+    }
+    if (this._customQuery) {
+      return callback({ query: this._customQuery });
+    }
+    return this.transaction(callback);
   }
 
   /**
@@ -409,7 +468,8 @@ export class ObservationRepository extends BaseRepository {
         ea.flags AS assessment_flags,
         ea.reason_codes AS assessment_reason_codes,
         ea.quality_score AS assessment_quality_score,
-        ea.assessed_at AS assessment_assessed_at
+        ea.assessed_at AS assessment_assessed_at,
+        ${buildImagesSelectSql(this._oacStorageEnabled)}
       FROM observations o
       LEFT JOIN observation_latest_assessment ea ON ea.observation_id = o.id
       WHERE o.id = $1
@@ -419,6 +479,16 @@ export class ObservationRepository extends BaseRepository {
     const res = await this.query(sql, [id]);
     if (res.rows.length === 0) return null;
     return this.mapRowToObservation(res.rows[0]);
+  }
+
+  /**
+   * Alias for findById for interface compatibility.
+   *
+   * @param {string | number} id
+   * @returns {Promise<object | null>}
+   */
+  async findObservationById(id) {
+    return this.findById(id);
   }
 
   /**
@@ -510,7 +580,8 @@ export class ObservationRepository extends BaseRepository {
         ea.flags AS assessment_flags,
         ea.reason_codes AS assessment_reason_codes,
         ea.quality_score AS assessment_quality_score,
-        ea.assessed_at AS assessment_assessed_at
+        ea.assessed_at AS assessment_assessed_at,
+        ${buildImagesSelectSql(this._oacStorageEnabled)}
       FROM observations o
       LEFT JOIN observation_latest_assessment ea ON ea.observation_id = o.id
       WHERE ${whereClauses.join(' AND ')}
@@ -595,39 +666,145 @@ export class ObservationRepository extends BaseRepository {
    * @returns {Promise<{ found: boolean; authorized: boolean; redacted: boolean; alreadyRedacted?: boolean; id: string }>}
    */
   async redactObservation(id, reporterRef, isAdmin = false) {
-    const checkSql = `
-      SELECT id, reporter_ref, redacted_at
-      FROM observations
-      WHERE id = $1
-      LIMIT 1;
-    `;
-    const checkRes = await this.query(checkSql, [id]);
-    if (checkRes.rows.length === 0) {
-      return { found: false, authorized: false, redacted: false, id: String(id) };
-    }
+    return this._withTransaction(async (client) => {
+      const exec = async (sql, params) => {
+        if (client && typeof client.query === 'function') {
+          return client.query(sql, params);
+        }
+        return this.query(sql, params);
+      };
 
-    const row = checkRes.rows[0];
-    if (row.redacted_at !== null) {
-      return { found: true, authorized: true, redacted: true, alreadyRedacted: true, id: String(id) };
-    }
+      // 1. Lock observation record FOR NO KEY UPDATE to serialize concurrent operations
+      const checkSql = `
+        SELECT id, reporter_ref, redacted_at
+        FROM observations
+        WHERE id = $1
+        FOR NO KEY UPDATE;
+      `;
+      const checkRes = await exec(checkSql, [id]);
+      if (checkRes.rows.length === 0) {
+        return { found: false, authorized: false, redacted: false, id: String(id) };
+      }
 
-    const isOwner = Boolean(reporterRef && row.reporter_ref && row.reporter_ref === reporterRef);
-    if (!isAdmin && !isOwner) {
-      return { found: true, authorized: false, redacted: false, id: String(id) };
-    }
+      const row = checkRes.rows[0];
+      if (row.redacted_at !== null) {
+        return { found: true, authorized: true, redacted: true, alreadyRedacted: true, id: String(id) };
+      }
 
-    const updateSql = `
-      UPDATE observations
-      SET redacted_at = NOW()
-      WHERE id = $1 AND redacted_at IS NULL
-      RETURNING id, redacted_at;
-    `;
-    const updateRes = await this.query(updateSql, [id]);
+      const isOwner = Boolean(reporterRef && row.reporter_ref && row.reporter_ref === reporterRef);
+      if (!isAdmin && !isOwner) {
+        return { found: true, authorized: false, redacted: false, id: String(id) };
+      }
+
+      // 2. Soft-delete target observation
+      const updateObsSql = `
+        UPDATE observations
+        SET redacted_at = NOW()
+        WHERE id = $1 AND redacted_at IS NULL
+        RETURNING id, redacted_at;
+      `;
+      const updateRes = await exec(updateObsSql, [id]);
+
+      if (this._oacStorageEnabled) {
+        // 3. Cascade revoke active OAC capabilities (Canonical Lock Order: observations -> capabilities)
+        const revokeCapsSql = `
+          UPDATE oac_capabilities
+          SET status = 'revoked',
+              revoked_at = clock_timestamp()
+          WHERE observation_id = $1 AND status = 'issued';
+        `;
+        await exec(revokeCapsSql, [id]);
+
+        // 4. Cascade transition storage records to delete_pending (Canonical Lock Order: capabilities -> storage_records)
+        // Preserves existing committed_at for records that achieved 'available'; retains committed_at as NULL
+        // for uncommitted records (reserved, staged, validated, promoting) to ensure semantic integrity.
+        const updateStorageSql = `
+          UPDATE storage_records
+          SET status = 'delete_pending',
+              updated_at = clock_timestamp()
+          WHERE observation_id = $1
+            AND status IN ('available', 'reconciliation_required', 'promoting', 'reserved', 'staged', 'validated');
+        `;
+        await exec(updateStorageSql, [id]);
+      }
+
+      // 5. Cascade soft-delete observation images (Canonical Lock Order: storage_records -> observation_images)
+      const updateImagesSql = `
+        UPDATE observation_images
+        SET deleted_at = NOW()
+        WHERE observation_id = $1 AND deleted_at IS NULL;
+      `;
+      await exec(updateImagesSql, [id]);
+
+      // 6. Cascade cancel in-flight classifications (Canonical Lock Order: observation_images -> image_classifications)
+      const cancelClassSql = `
+        UPDATE image_classifications
+        SET status = 'cancel_requested'
+        WHERE image_id IN (
+          SELECT id FROM observation_images WHERE observation_id = $1
+        ) AND status IN ('queued', 'processing');
+      `;
+      await exec(cancelClassSql, [id]);
+
+      return {
+        found: true,
+        authorized: true,
+        redacted: updateRes.rows.length > 0,
+        id: String(id)
+      };
+    });
+  }
+
+  /**
+   * Maps an image row or object to an ImageDomainModel.
+   *
+   * @param {object} img Raw image row/object from DB json_agg or repository
+   * @param {string | number} [fallbackObservationId] Observation ID if not embedded in img
+   * @returns {object | null}
+   */
+  mapImage(img, fallbackObservationId) {
+    if (!img) return null;
+    const cls = img.classification || {};
+    const status = cls.status || img.classification_status || 'queued';
+    const predictedClass = cls.predictedClass ?? img.predicted_class ?? null;
+    const decision = cls.decision ?? img.decision ?? null;
+    const rawEntropy = cls.entropy ?? img.entropy;
+    const entropy = rawEntropy !== null && rawEntropy !== undefined ? Number(rawEntropy) : null;
+    const modelName = cls.modelName ?? img.model_name ?? null;
+    const modelVersion = cls.modelVersion ?? img.model_version ?? null;
+
+    if (typeof img.public_id !== 'string' || !IMAGE_UUID_REGEX.test(img.public_id)) {
+      console.error('[ImageSecurity] Missing or invalid public_id on embedded observation image', {
+        observationId: fallbackObservationId || img.observation_id || null
+      });
+      throw new AppError('INTERNAL_ERROR', 'Image public identifier unavailable', 500);
+    }
+    const publicId = img.public_id;
     return {
-      found: true,
-      authorized: true,
-      redacted: updateRes.rows.length > 0,
-      id: String(id)
+      id: publicId,
+      observationId: String(img.observation_id || img.observationId || fallbackObservationId || ''),
+      sanitizedUrl: `/api/v1/images/${publicId}/sanitized`,
+      mimeType: img.mime_type || img.mimeType || null,
+      byteSize: img.byte_size !== undefined && img.byte_size !== null
+        ? Number(img.byte_size)
+        : (img.byteSize !== undefined && img.byteSize !== null ? Number(img.byteSize) : 0),
+      sha256: img.sha256_hash || img.sha256 || null,
+      width: img.width !== undefined && img.width !== null ? Number(img.width) : null,
+      height: img.height !== undefined && img.height !== null ? Number(img.height) : null,
+      uploadedAt: img.uploaded_at instanceof Date
+        ? img.uploaded_at.toISOString()
+        : (img.uploadedAt instanceof Date ? img.uploadedAt.toISOString() : (img.uploaded_at || img.uploadedAt || null)),
+      classification: {
+        status,
+        predictedClass,
+        decision,
+        entropy,
+        modelName,
+        modelVersion,
+        ...(cls.confidence !== undefined || img.confidence !== undefined
+          ? { confidence: cls.confidence ?? img.confidence ?? null }
+          : {})
+      }
     };
   }
 
@@ -638,6 +815,20 @@ export class ObservationRepository extends BaseRepository {
    * @returns {object}
    */
   mapRowToObservation(row) {
+    if (!row) return null;
+
+    let rawImages = row.images;
+    if (typeof rawImages === 'string') {
+      try {
+        rawImages = JSON.parse(rawImages);
+      } catch {
+        rawImages = [];
+      }
+    }
+    const images = Array.isArray(rawImages)
+      ? rawImages.map((img) => this.mapImage(img, row.id)).filter(Boolean)
+      : [];
+
     return {
       id: String(row.id),
       sourceId: String(row.source_id),
@@ -672,6 +863,7 @@ export class ObservationRepository extends BaseRepository {
               : row.assessment_assessed_at
           }
         : null,
+      images,
       // Metadata fields for internal checks
       reporterRef: row.reporter_ref,
       requestHash: row.request_hash,

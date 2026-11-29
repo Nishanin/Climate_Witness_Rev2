@@ -33,7 +33,10 @@ import type {
   HazardAssessmentGeoJsonResponse,
   GetHazardAssessmentsOptions,
   AiInterpretationResponse,
-  AiStatusResponse
+  AiStatusResponse,
+  VapidPublicKeyResponse,
+  PushSubscriptionPayload,
+  PushSubscriptionStatusResponse
 } from './types';
 import {
   mockCreateObservation,
@@ -42,7 +45,7 @@ import {
   mockDeleteObservation,
   mockUpdateObservation
 } from './mockObservationAdapter';
-import { getReporterSessionId } from '../utils/session';
+import { getReporterSessionId, getCsrfToken, initializeSession, revokeSession } from '../utils/session';
 import { formatBBox } from '../utils/geo';
 
 // State flag for isolated observation mock during development
@@ -116,13 +119,14 @@ export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').rep
 export interface RequestOptions extends RequestInit {
   timeoutMs?: number;
   onResponse?: (res: Response) => void;
+  _isRetry?: boolean;
 }
 
 /**
  * Robust fetch wrapper handling timeouts, headers, and structured error envelopes.
  */
 export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { timeoutMs = 15000, onResponse, ...fetchOptions } = options;
+  const { timeoutMs = 15000, onResponse, _isRetry = false, ...fetchOptions } = options;
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
   const controller = new AbortController();
@@ -143,7 +147,17 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
       headers['Content-Type'] = 'application/json';
     }
 
+    const method = (fetchOptions.method || 'GET').toUpperCase();
+    const isStateChanging = ['POST', 'PATCH', 'DELETE', 'PUT'].includes(method);
+    if (isStateChanging && !headers['X-CSRF-Token']) {
+      const csrf = getCsrfToken();
+      if (csrf) {
+        headers['X-CSRF-Token'] = csrf;
+      }
+    }
+
     const res = await fetch(url, {
+      credentials: 'include',
       ...fetchOptions,
       signal: controller.signal,
       headers
@@ -191,6 +205,33 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
       const message = errorPayload?.message || res.statusText || 'An unexpected API error occurred';
       const requestId = errorPayload?.requestId || requestIdHeader;
       const details = errorPayload?.details;
+
+      // Automatic session recovery on expiration
+      if (
+        res.status === 401 &&
+        !_isRetry &&
+        !endpoint.includes('/sessions/') &&
+        (code === 'SESSION_EXPIRED' ||
+          code === 'SESSION_REQUIRED' ||
+          (details && typeof details === 'object' && ((details as any).code === 'SESSION_EXPIRED' || (details as any).code === 'SESSION_REQUIRED')) ||
+          (code === 'UNAUTHORIZED' && typeof message === 'string' && (message.toLowerCase().includes('session') || message.toLowerCase().includes('initialize'))))
+      ) {
+        try {
+          const session = await initializeSession(API_BASE_URL, true);
+          if (session?.csrfToken) {
+            return await apiFetch<T>(endpoint, {
+              ...options,
+              headers: {
+                ...((options.headers as Record<string, string>) || {}),
+                'X-CSRF-Token': session.csrfToken
+              },
+              _isRetry: true
+            });
+          }
+        } catch {
+          // Proceed to standard error throw
+        }
+      }
 
       throw new ApiClientError(res.status, code, message, requestId, details);
     }
@@ -254,10 +295,17 @@ export interface ApiClient {
   listObservationImages(observationId: string): Promise<ObservationImageListResponse>;
   getSanitizedImageUrl(imagePath?: string | null): string;
   getSessionId(): string;
+  initializeSession(): Promise<any>;
+  revokeSession(): Promise<void>;
   getHazardAssessments(studyAreaId?: string, options?: GetHazardAssessmentsOptions): Promise<HazardAssessmentsResponse>;
   getHazardAssessmentsGeoJson(studyAreaId?: string, options?: GetHazardAssessmentsOptions): Promise<HazardAssessmentGeoJsonResponse>;
+  issueAttachmentCapability(observationId: string, options?: { leaseSeconds?: number }): Promise<{ data: any }>;
+  reconcileAttachment(observationId: string, capabilityToken: string, options?: { capabilityId?: string; storageKey?: string; idempotencyKey?: string; metadata?: Record<string, any> }): Promise<{ data: any }>;
   interpretReport(payload: { description: string; observationId?: string | number }): Promise<{ data: AiInterpretationResponse }>;
   getAiStatus(): Promise<{ data: AiStatusResponse }>;
+  getVapidPublicKey(): Promise<{ data: VapidPublicKeyResponse }>;
+  subscribePush(subscription: PushSubscriptionPayload): Promise<{ data: PushSubscriptionStatusResponse }>;
+  unsubscribePush(endpoint: string): Promise<{ data: PushSubscriptionStatusResponse }>;
 }
 
 /**
@@ -572,6 +620,9 @@ export const apiClient: ApiClient = {
   },
 
   getSanitizedImageUrl(imagePath?: string | null): string {
+    if (imagePath?.startsWith('/api/v1/')) {
+      return `${API_BASE_URL}/${imagePath.slice('/api/v1/'.length)}`;
+    }
     if (!imagePath) return '';
     if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
       return imagePath;
@@ -582,6 +633,14 @@ export const apiClient: ApiClient = {
 
   getSessionId(): string {
     return getReporterSessionId();
+  },
+
+  async initializeSession(): Promise<any> {
+    return initializeSession(API_BASE_URL);
+  },
+
+  async revokeSession(): Promise<void> {
+    return revokeSession(API_BASE_URL);
   },
 
   async getHazardAssessments(
@@ -612,6 +671,56 @@ export const apiClient: ApiClient = {
     return apiFetch<HazardAssessmentGeoJsonResponse>(`/hazards/assessments?${params.toString()}`);
   },
 
+  async issueAttachmentCapability(
+    observationId: string,
+    options: { leaseSeconds?: number } = {}
+  ): Promise<{ data: any }> {
+    return apiFetch<{ data: any }>(
+      `/observations/${encodeURIComponent(observationId)}/capabilities`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(options)
+      }
+    );
+  },
+
+  async reconcileAttachment(
+    observationId: string,
+    capabilityToken: string,
+    options: {
+      capabilityId?: string;
+      storageKey?: string;
+      idempotencyKey?: string;
+      metadata?: Record<string, any>;
+    } = {}
+  ): Promise<{ data: any }> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Attachment-Capability': capabilityToken
+    };
+    if (options.capabilityId) {
+      headers['X-Capability-ID'] = options.capabilityId;
+    }
+    if (options.idempotencyKey) {
+      headers['Idempotency-Key'] = options.idempotencyKey;
+    }
+
+    return apiFetch<{ data: any }>(
+      `/observations/${encodeURIComponent(observationId)}/reconcile-image`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          storageKey: options.storageKey,
+          metadata: options.metadata || {}
+        })
+      }
+    );
+  },
+
   async interpretReport(payload: { description: string; observationId?: string | number }): Promise<{ data: AiInterpretationResponse }> {
     return apiFetch<{ data: AiInterpretationResponse }>('/ai/interpret-report', {
       method: 'POST',
@@ -624,6 +733,30 @@ export const apiClient: ApiClient = {
 
   async getAiStatus(): Promise<{ data: AiStatusResponse }> {
     return apiFetch<{ data: AiStatusResponse }>('/ai/status');
+  },
+
+  async getVapidPublicKey(): Promise<{ data: VapidPublicKeyResponse }> {
+    return apiFetch<{ data: VapidPublicKeyResponse }>('/push/vapid-public-key');
+  },
+
+  async subscribePush(subscription: PushSubscriptionPayload): Promise<{ data: PushSubscriptionStatusResponse }> {
+    return apiFetch<{ data: PushSubscriptionStatusResponse }>('/push/subscriptions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(subscription)
+    });
+  },
+
+  async unsubscribePush(endpoint: string): Promise<{ data: PushSubscriptionStatusResponse }> {
+    return apiFetch<{ data: PushSubscriptionStatusResponse }>('/push/subscriptions', {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ endpoint })
+    });
   }
 };
 

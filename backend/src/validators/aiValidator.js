@@ -8,8 +8,7 @@ import { z } from 'zod';
 export const interpretReportSchema = z.object({
   description: z
     .string({
-      required_error: 'description is required',
-      invalid_type_error: 'description must be a string'
+      error: (issue) => (issue.input === undefined ? 'description is required' : 'description must be a string')
     })
     .trim()
     .min(3, 'description must be at least 3 characters')

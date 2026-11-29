@@ -1,9 +1,96 @@
 import pg from 'pg';
-import { env } from './env.js';
+import { env, isLocalOrLoopbackHost, parseDatabaseUrl, resolveSslCa } from './env.js';
 
 const { Pool } = pg;
 
 let poolInstance = null;
+
+/**
+ * Builds deterministic PostgreSQL Pool configuration.
+ * Precedence: customConfig overrides > customConfig.connectionString / envConfig.DATABASE_URL > envConfig.PG* variables.
+ * Enforces verified TLS (rejectUnauthorized: true) for remote/production connections.
+ *
+ * @param {object} [envConfig]
+ * @param {object} [customConfig]
+ * @returns {import('pg').PoolConfig}
+ */
+export function buildPoolConfig(envConfig = env, customConfig = {}) {
+  const isProduction = envConfig.NODE_ENV === 'production';
+  const rawConnectionUrl = String(customConfig.connectionString || envConfig.DATABASE_URL || '').trim();
+  let urlBase = null;
+
+  if (rawConnectionUrl) {
+    urlBase = parseDatabaseUrl(rawConnectionUrl);
+    if (isProduction) {
+      if (!urlBase.user || !urlBase.password) {
+        throw new Error('[Database Configuration Error] Production DATABASE_URL must include a non-empty username and password.');
+      }
+      if (isLocalOrLoopbackHost(urlBase.host)) {
+        throw new Error('[Database Configuration Error] Production DATABASE_URL must point to a remote database host.');
+      }
+      if (urlBase.sslMode && urlBase.sslMode !== 'require' && urlBase.sslMode !== 'verify-ca' && urlBase.sslMode !== 'verify-full') {
+        throw new Error('[Database Configuration Error] Production DATABASE_URL must enforce verified TLS.');
+      }
+    }
+  }
+
+  const base = {
+    host: customConfig.host ?? urlBase?.host ?? envConfig.PGHOST,
+    port: customConfig.port ?? urlBase?.port ?? envConfig.PGPORT,
+    database: customConfig.database ?? urlBase?.database ?? envConfig.PGDATABASE,
+    user: customConfig.user ?? urlBase?.user ?? envConfig.PGUSER,
+    password: customConfig.password ?? urlBase?.password ?? envConfig.PGPASSWORD
+  };
+
+  if (isProduction && envConfig.PGSSLMODE === 'disable') {
+    throw new Error('[Database Configuration Error] PGSSLMODE=disable is prohibited in production.');
+  }
+
+  const ca = resolveSslCa(envConfig.PG_SSL_CA);
+  let ssl = customConfig.ssl;
+
+  if (ssl !== undefined) {
+    if (ssl && typeof ssl === 'object' && ssl.rejectUnauthorized === false) {
+      throw new Error('[Database Configuration Error] rejectUnauthorized=false is prohibited.');
+    }
+    if (isProduction) {
+      if (!ssl || typeof ssl !== 'object') {
+        throw new Error('[Database Configuration Error] Disabling TLS in production is prohibited.');
+      }
+      if (typeof ssl.checkServerIdentity === 'function') {
+        throw new Error('[Database Configuration Error] Overriding TLS hostname verification in production is prohibited.');
+      }
+      ssl = {
+        ...ssl,
+        rejectUnauthorized: true,
+        ...(ca && !ssl.ca ? { ca } : {})
+      };
+    }
+  } else {
+    const isLocalHost = isLocalOrLoopbackHost(base.host);
+    const requiresTls =
+      isProduction ||
+      !isLocalHost ||
+      Boolean(ca) ||
+      envConfig.PGSSLMODE === 'require' ||
+      envConfig.PGSSLMODE === 'verify-ca' ||
+      envConfig.PGSSLMODE === 'verify-full';
+
+    if (requiresTls && envConfig.PGSSLMODE !== 'disable') {
+      ssl = ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true };
+    } else {
+      ssl = false;
+    }
+  }
+
+  return {
+    ...base,
+    ssl,
+    max: customConfig.max ?? envConfig.PGMAX_CONNECTIONS,
+    idleTimeoutMillis: customConfig.idleTimeoutMillis ?? envConfig.PGIDLE_TIMEOUT_MS,
+    connectionTimeoutMillis: customConfig.connectionTimeoutMillis ?? envConfig.PGCONNECTION_TIMEOUT_MS
+  };
+}
 
 /**
  * Creates or retrieves the singleton PostgreSQL connection pool.
@@ -13,16 +100,7 @@ let poolInstance = null;
  */
 export function getPool(customConfig = {}) {
   if (!poolInstance || Object.keys(customConfig).length > 0) {
-    const config = {
-      host: customConfig.host ?? env.PGHOST,
-      port: customConfig.port ?? env.PGPORT,
-      database: customConfig.database ?? env.PGDATABASE,
-      user: customConfig.user ?? env.PGUSER,
-      password: customConfig.password ?? env.PGPASSWORD,
-      max: customConfig.max ?? env.PGMAX_CONNECTIONS,
-      idleTimeoutMillis: customConfig.idleTimeoutMillis ?? env.PGIDLE_TIMEOUT_MS,
-      connectionTimeoutMillis: customConfig.connectionTimeoutMillis ?? env.PGCONNECTION_TIMEOUT_MS
-    };
+    const config = buildPoolConfig(env, customConfig);
 
     const newPool = new Pool(config);
 

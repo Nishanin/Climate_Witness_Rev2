@@ -9,12 +9,17 @@ import {
   RefreshCw,
   Trash2,
   Pencil,
-  Shield,
   X,
   Info
 } from 'lucide-react';
 import { apiClient, isObservationMockActive } from '../api/client';
 import { getReporterSessionId } from '../utils/session';
+import {
+  getPushNotificationState,
+  enablePushNotifications,
+  disablePushNotifications,
+  type PushUiState
+} from '../pwa/pushNotifications';
 
 export interface AlertItem {
   id: string;
@@ -35,8 +40,7 @@ export const AlertsPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Administrative / Officer mode toggle for municipal management
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  // Session identity for user-owned observation edits/redactions
   const [userSessionId] = useState<string>(() => getReporterSessionId());
 
   // Session-dismissed weather advisory IDs
@@ -67,6 +71,8 @@ export const AlertsPage: React.FC = () => {
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [pushState, setPushState] = useState<PushUiState>('disabled');
+  const [pushBusy, setPushBusy] = useState<boolean>(false);
 
   const isMock = isObservationMockActive();
 
@@ -158,6 +164,45 @@ export const AlertsPage: React.FC = () => {
     fetchAlerts();
   }, [fetchAlerts]);
 
+  useEffect(() => {
+    let active = true;
+    getPushNotificationState().then((state) => {
+      if (active) setPushState(state);
+    }).catch(() => {
+      if (active) setPushState('unsupported');
+    });
+    return () => { active = false; };
+  }, []);
+
+  const handleTogglePush = async () => {
+    if (pushBusy || pushState === 'unsupported' || pushState === 'denied') return;
+    setPushBusy(true);
+    setActionNotice(null);
+    try {
+      if (pushState === 'enabled') {
+        const res = await disablePushNotifications();
+        setPushState(res.state);
+        setActionNotice({ type: 'success', message: 'Browser push alerts disabled.' });
+      } else {
+        const res = await enablePushNotifications();
+        setPushState(res.state);
+        if (res.state === 'enabled') {
+          setActionNotice({ type: 'success', message: 'Browser push alerts enabled for this device.' });
+        } else if (res.message) {
+          setActionNotice({ type: 'error', message: res.message });
+        }
+      }
+    } catch (err: any) {
+      setPushState('error');
+      setActionNotice({
+        type: 'error',
+        message: err?.message || 'Unable to update push notification settings.'
+      });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
 
   const handlePromptEdit = (alert: AlertItem) => {
     setActionNotice(null);
@@ -177,7 +222,7 @@ export const AlertsPage: React.FC = () => {
       await apiClient.updateObservation(
         targetAlert.observationId,
         { description: editModal.description.trim() },
-        { sessionId: userSessionId, isAdmin }
+        { sessionId: userSessionId }
       );
 
       // Update state locally
@@ -224,10 +269,9 @@ export const AlertsPage: React.FC = () => {
 
     try {
       if (targetAlert.type === 'community_report' && targetAlert.observationId) {
-        // Soft delete through backend API (author HMAC session check or admin role)
+        // Soft delete through backend API (author HMAC session check enforced server-side)
         await apiClient.deleteObservation(targetAlert.observationId, {
-          sessionId: userSessionId,
-          isAdmin
+          sessionId: userSessionId
         });
 
         // Remove immediately from UI state
@@ -342,29 +386,37 @@ export const AlertsPage: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          {/* Admin Role Toggle */}
+          {/* Explicit Web Push Subscription Control */}
           <button
-            type="button"
-            onClick={() => setIsAdmin((prev) => !prev)}
-            aria-pressed={isAdmin}
+            onClick={handleTogglePush}
+            disabled={pushBusy || pushState === 'unsupported' || pushState === 'denied'}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
               padding: '0.45rem 0.85rem',
               borderRadius: '6px',
-              backgroundColor: isAdmin ? 'rgba(6, 182, 212, 0.15)' : 'var(--color-surface-elevated, #1E293B)',
-              border: isAdmin ? '1px solid #06B6D4' : '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
-              color: isAdmin ? '#06B6D4' : 'var(--color-text-secondary, #94A3B8)',
+              backgroundColor: pushState === 'enabled' ? 'rgba(16, 185, 129, 0.16)' : 'var(--color-surface-elevated, #1E293B)',
+              border: pushState === 'enabled' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
+              color: pushState === 'enabled' ? '#6EE7B7' : 'var(--color-text-primary, #F8FAFC)',
               fontSize: '0.8rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
+              cursor: pushBusy || pushState === 'unsupported' || pushState === 'denied' ? 'not-allowed' : 'pointer',
+              opacity: pushState === 'unsupported' || pushState === 'denied' ? 0.65 : 1
             }}
-            title="Toggle municipal administrator deletion authorization"
+            aria-label="Toggle push notifications"
           >
-            <Shield size={13} />
-            <span>{isAdmin ? 'Admin Mode (Active)' : 'Enable Admin Mode'}</span>
+            <Bell size={13} />
+            <span>
+              {pushState === 'unsupported'
+                ? 'Push Unsupported'
+                : pushState === 'denied'
+                  ? 'Push Blocked'
+                  : pushState === 'enabled'
+                    ? 'Push Alerts On'
+                    : pushState === 'error'
+                      ? 'Retry Push Alerts'
+                      : 'Enable Push Alerts'}
+            </span>
           </button>
 
           {/* Refresh Button */}
@@ -500,7 +552,7 @@ export const AlertsPage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
           {alerts.map((alert) => {
             const style = getSeverityStyle(alert.severity);
-            const canManage = isAdmin || alert.type === 'weather';
+            const canManage = true;
 
             return (
               <div
@@ -722,7 +774,6 @@ export const AlertsPage: React.FC = () => {
                         <span>Edit</span>
                       </button>
 
-                      {isAdmin && (
                         <button
                           type="button"
                           onClick={() => handlePromptDelete(alertEquivalent)}
@@ -744,7 +795,6 @@ export const AlertsPage: React.FC = () => {
                           <Trash2 size={11} />
                           <span>Delete</span>
                         </button>
-                      )}
                     </div>
                   </div>
 
