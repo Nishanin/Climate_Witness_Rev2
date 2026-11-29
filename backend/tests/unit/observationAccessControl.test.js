@@ -185,6 +185,10 @@ describe('Citizens PWA & Admin Access-Control Alignment', () => {
       .set('X-CSRF-Token', 'csrf-1')
       .expect(200);
     assert.equal(delRes.body.data.deleted, true);
+
+    // 7. Public listing respects redacted state
+    const listAfterRedact = await request(app).get('/api/v1/observations').expect(200);
+    assert.equal(listAfterRedact.body.data.length, 0);
   });
 
   it('allows an authenticated server-verified administrator (req.user.role === admin) to moderate another reporter observation', async () => {

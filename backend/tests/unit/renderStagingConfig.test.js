@@ -332,10 +332,39 @@ describe('Render Staging Prerequisites — Database, TLS, Origins & Proxy', () =
 
       const res = await repo.redactObservation('101', 'ref-1', false);
       assert.equal(res.redacted, true);
+      assert.equal(executedQueries.some((q) => q.sql.includes('UPDATE observations')), true);
       assert.equal(executedQueries.some((q) => q.sql.includes('oac_capabilities')), false);
       assert.equal(executedQueries.some((q) => q.sql.includes('storage_records')), false);
-      assert.equal(executedQueries.some((q) => q.sql.includes('observation_images')), true);
-      assert.equal(executedQueries.some((q) => q.sql.includes('image_classifications')), true);
+      assert.equal(executedQueries.some((q) => q.sql.includes('observation_images')), false);
+      assert.equal(executedQueries.some((q) => q.sql.includes('image_classifications')), false);
+
+      // Verify unauthorized caller is rejected without updating observations
+      const unauthRes = await repo.redactObservation('101', 'wrong-ref', false);
+      assert.equal(unauthRes.authorized, false);
+      assert.equal(unauthRes.redacted, false);
+
+      // Verify transaction rollback propagates cleanly on failure
+      let rolledBack = false;
+      const failingRepo = new ObservationRepository({
+        oacStorageEnabled: false,
+        withTransaction: async (cb) => {
+          try {
+            return await cb({
+              query: async (sql) => {
+                if (sql.includes('FOR NO KEY UPDATE')) {
+                  return { rows: [{ id: '101', reporter_ref: 'ref-1', redacted_at: null }] };
+                }
+                throw new Error('simulated DB failure');
+              }
+            });
+          } catch (err) {
+            rolledBack = true;
+            throw err;
+          }
+        }
+      });
+      await assert.rejects(() => failingRepo.redactObservation('101', 'ref-1', false), /simulated DB failure/);
+      assert.equal(rolledBack, true);
     });
 
     it('starts backend app.js without importing any restricted OAC module when IMAGE_UPLOADS_ENABLED=false', () => {

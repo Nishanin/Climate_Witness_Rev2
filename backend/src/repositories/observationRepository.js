@@ -726,25 +726,25 @@ export class ObservationRepository extends BaseRepository {
             AND status IN ('available', 'reconciliation_required', 'promoting', 'reserved', 'staged', 'validated');
         `;
         await exec(updateStorageSql, [id]);
+
+        // 5. Cascade soft-delete observation images (Canonical Lock Order: storage_records -> observation_images)
+        const updateImagesSql = `
+          UPDATE observation_images
+          SET deleted_at = NOW()
+          WHERE observation_id = $1 AND deleted_at IS NULL;
+        `;
+        await exec(updateImagesSql, [id]);
+
+        // 6. Cascade cancel in-flight classifications (Canonical Lock Order: observation_images -> image_classifications)
+        const cancelClassSql = `
+          UPDATE image_classifications
+          SET status = 'cancel_requested'
+          WHERE image_id IN (
+            SELECT id FROM observation_images WHERE observation_id = $1
+          ) AND status IN ('queued', 'processing');
+        `;
+        await exec(cancelClassSql, [id]);
       }
-
-      // 5. Cascade soft-delete observation images (Canonical Lock Order: storage_records -> observation_images)
-      const updateImagesSql = `
-        UPDATE observation_images
-        SET deleted_at = NOW()
-        WHERE observation_id = $1 AND deleted_at IS NULL;
-      `;
-      await exec(updateImagesSql, [id]);
-
-      // 6. Cascade cancel in-flight classifications (Canonical Lock Order: observation_images -> image_classifications)
-      const cancelClassSql = `
-        UPDATE image_classifications
-        SET status = 'cancel_requested'
-        WHERE image_id IN (
-          SELECT id FROM observation_images WHERE observation_id = $1
-        ) AND status IN ('queued', 'processing');
-      `;
-      await exec(cancelClassSql, [id]);
 
       return {
         found: true,

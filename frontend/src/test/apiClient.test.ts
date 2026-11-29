@@ -721,7 +721,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
     });
   });
   describe('Observation Deletion (deleteObservation)', () => {
-    it('deleteObservation sends DELETE to /observations/:id with X-Session-ID and X-Admin-Role', async () => {
+    it('deleteObservation sends DELETE to /observations/:id with X-Session-ID and without client X-Admin-Role', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         new Response(JSON.stringify({ data: { id: 'obs-test-101', deleted: true } }), {
           status: 200,
@@ -731,7 +731,6 @@ describe('Centralized Typed API Client (apiClient)', () => {
 
       const result = await apiClient.deleteObservation('obs-test-101', {
         sessionId: 'test-session-uuid',
-        isAdmin: true,
         useMock: false
       });
 
@@ -743,7 +742,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
       expect(url).toContain('/observations/obs-test-101');
       expect(requestInit?.method).toBe('DELETE');
       expect((requestInit?.headers as Record<string, string>)['X-Session-ID']).toBe('test-session-uuid');
-      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBe('true');
+      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBeUndefined();
     });
 
     it('deleteObservation with mock adapter deletes record from in-memory mock', async () => {
@@ -783,7 +782,6 @@ describe('Centralized Typed API Client (apiClient)', () => {
         description: 'Updated text'
       }, {
         sessionId: 'test-session-uuid',
-        isAdmin: true,
         useMock: false
       });
 
@@ -795,7 +793,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
       expect(url).toContain('/observations/obs-test-101');
       expect(requestInit?.method).toBe('PATCH');
       expect((requestInit?.headers as Record<string, string>)['X-Session-ID']).toBe('test-session-uuid');
-      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBe('true');
+      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBeUndefined();
       expect(JSON.parse(requestInit?.body as string)).toEqual({ description: 'Updated text' });
     });
 
@@ -821,6 +819,13 @@ describe('Centralized Typed API Client (apiClient)', () => {
       expect(fetched.data.description).toBe('Patched text');
 
       setObservationMockMode(null);
+    });
+
+    it('getSanitizedImageUrl normalizes opaque public UUID paths without duplicating /api/v1', () => {
+      const uuid = '4631e709-b700-4608-9dd6-bf2b64047116';
+      expect(apiClient.getSanitizedImageUrl(`/api/v1/images/${uuid}/sanitized`)).toBe(`/api/v1/images/${uuid}/sanitized`);
+      expect(apiClient.getSanitizedImageUrl(`images/${uuid}/sanitized`)).toBe(`/api/v1/images/${uuid}/sanitized`);
+      expect(apiClient.getSanitizedImageUrl(null)).toBe('');
     });
   });
 });

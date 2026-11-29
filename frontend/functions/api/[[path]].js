@@ -53,35 +53,35 @@ function isPrivateOrLoopbackHost(hostname) {
 }
 
 /**
- * Validates and normalizes the configured BACKEND_ORIGIN.
+ * Validates and normalizes the configured API_ORIGIN.
  *
  * @param {string | undefined} rawOrigin
  * @returns {string}
  */
-export function resolveAllowedBackendOrigin(rawOrigin) {
+export function resolveAllowedApiOrigin(rawOrigin) {
   const trimmed = String(rawOrigin || '').trim();
   if (!trimmed) {
-    throw new Error('BACKEND_ORIGIN is not configured.');
+    throw new Error('API_ORIGIN is not configured.');
   }
 
   let parsed;
   try {
     parsed = new URL(trimmed);
   } catch {
-    throw new Error('BACKEND_ORIGIN is not a valid URL.');
+    throw new Error('API_ORIGIN is not a valid URL.');
   }
 
   if (parsed.protocol !== 'https:') {
-    throw new Error('BACKEND_ORIGIN must use HTTPS.');
+    throw new Error('API_ORIGIN must use HTTPS.');
   }
   if (parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== '/') {
-    throw new Error('BACKEND_ORIGIN must be a pure origin without path, query, fragment, or credentials.');
+    throw new Error('API_ORIGIN must be a pure origin without path, query, fragment, or credentials.');
   }
   if (trimmed !== parsed.origin) {
-    throw new Error('BACKEND_ORIGIN must not include trailing slashes or default port overrides.');
+    throw new Error('API_ORIGIN must not include trailing slashes or default port overrides.');
   }
   if (isPrivateOrLoopbackHost(parsed.hostname)) {
-    throw new Error('BACKEND_ORIGIN must target a public remote host.');
+    throw new Error('API_ORIGIN must target a public remote host.');
   }
 
   return parsed.origin;
@@ -95,7 +95,7 @@ function jsonError(status, code, message) {
 }
 
 /**
- * Proxies an incoming /api/* request to the validated BACKEND_ORIGIN.
+ * Proxies an incoming /api/* request to the validated API_ORIGIN.
  *
  * @param {Request} request
  * @param {Record<string, unknown>} env
@@ -103,11 +103,11 @@ function jsonError(status, code, message) {
  * @returns {Promise<Response>}
  */
 export async function proxyApiRequest(request, env, fetchImpl = fetch) {
-  let backendOrigin;
+  let apiOrigin;
   try {
-    backendOrigin = resolveAllowedBackendOrigin(env?.BACKEND_ORIGIN);
+    apiOrigin = resolveAllowedApiOrigin(env?.API_ORIGIN);
   } catch {
-    return jsonError(500, 'PROXY_MISCONFIGURED', 'API proxy backend origin is not validly configured.');
+    return jsonError(500, 'PROXY_MISCONFIGURED', 'API proxy origin is not validly configured.');
   }
 
   const incomingUrl = new URL(request.url);
@@ -115,8 +115,8 @@ export async function proxyApiRequest(request, env, fetchImpl = fetch) {
     return jsonError(404, 'NOT_FOUND', 'Unsupported proxy path.');
   }
 
-  const targetUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, backendOrigin);
-  if (targetUrl.origin !== backendOrigin) {
+  const targetUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, apiOrigin);
+  if (targetUrl.origin !== apiOrigin) {
     return jsonError(400, 'INVALID_PROXY_TARGET', 'Invalid target URL.');
   }
 

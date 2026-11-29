@@ -104,4 +104,19 @@ describe('Application Shell & Navigation (App)', () => {
     expect(screen.getByText(/4\. Backend Capabilities Scope Boundary/i)).toBeInTheDocument();
     expect(screen.getByText(/5\. Evidence Quality: Citizen Reports Are Witnesses/i)).toBeInTheDocument();
   });
+
+  it('renders responsive wrapping navigation and lazy-loads the /citizen portal route', async () => {
+    const { container } = render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Citizen Portal/i })).toBeInTheDocument();
+    });
+
+    const navInner = container.querySelector('.nav-inner-container');
+    expect(navInner).not.toBeNull();
+    expect(container.querySelectorAll('.nav-link').length).toBe(6);
+
+    fireEvent.click(screen.getByRole('link', { name: /Citizen Portal/i }));
+    expect(await screen.findByRole('heading', { name: /CLIMORA Citizen Portal/i })).toBeInTheDocument();
+  });
 });

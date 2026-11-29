@@ -4,12 +4,17 @@ import {
   generateIdempotencyKey,
   isValidUUID,
   hashPayload,
+  computeSha256Fingerprint,
+  setSessionState,
+  getSessionInstanceId,
+  clearSession,
   REPORTER_SESSION_STORAGE_KEY
 } from '../utils/session';
 
 describe('Reporter Session & Idempotency Key Management', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    clearSession();
   });
 
   it('generates and persists a valid session UUID in localStorage', () => {
@@ -53,5 +58,31 @@ describe('Reporter Session & Idempotency Key Management', () => {
 
     expect(hashA1).toBe(hashA2);
     expect(hashA1).not.toBe(hashB);
+  });
+
+  it('computes cryptographic SHA-256 fingerprint from CSRF token', async () => {
+    const tokenA = 'csrf-token-sample-1234567890abcdef';
+    const tokenB = 'csrf-token-sample-different-abcdef';
+
+    const fpA1 = await computeSha256Fingerprint(tokenA);
+    const fpA2 = await computeSha256Fingerprint(tokenA);
+    const fpB = await computeSha256Fingerprint(tokenB);
+
+    expect(fpA1).toBe(fpA2);
+    expect(fpA1).not.toBe(fpB);
+    expect(fpA1).toMatch(/^sha256_[0-9a-f]{32}$/);
+  });
+
+  it('preserves stable sessionInstanceId in session state', async () => {
+    const token = 'active-csrf-test-token';
+    const fp = await computeSha256Fingerprint(token);
+    setSessionState(token, new Date(Date.now() + 3600000).toISOString(), fp);
+
+    const instanceId1 = getSessionInstanceId();
+    expect(instanceId1).toBe(fp);
+
+    // Stable on second call
+    const instanceId2 = getSessionInstanceId();
+    expect(instanceId2).toBe(instanceId1);
   });
 });
