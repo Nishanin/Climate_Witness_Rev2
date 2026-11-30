@@ -18,7 +18,8 @@ import torch
 import torch.nn as nn
 from torchvision import transforms
 
-WORKSPACE_ROOT = Path(r"D:\Climate_Witness_Rev2")
+_DEFAULT_WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
+WORKSPACE_ROOT = Path(os.environ.get("CLIMORA_WORKSPACE_ROOT", str(_DEFAULT_WORKSPACE_ROOT))).resolve()
 if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
@@ -26,7 +27,8 @@ from ml_service.training.ground_level_classifier.config import TrainingConfig
 from ml_service.training.ground_level_classifier.model import GroundLevelFloodClassifier, load_checkpoint
 
 MODEL_DIR = WORKSPACE_ROOT / "ml_service" / "experiments" / "ground_level_classifier" / "experiment_v2_augmented"
-DEFAULT_CHECKPOINT = MODEL_DIR / "model_v2_best.pth"
+_ENV_CHECKPOINT = os.environ.get("CLIMORA_ML_CHECKPOINT")
+DEFAULT_CHECKPOINT = Path(_ENV_CHECKPOINT).resolve() if _ENV_CHECKPOINT else (MODEL_DIR / "model_v2_best.pth")
 FALLBACK_CHECKPOINT = WORKSPACE_ROOT / "ml_service" / "experiments" / "ground_level_classifier" / "baseline_v1" / "best_model.pth"
 
 _MODEL_INSTANCE: Optional[nn.Module] = None
