@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { API_BASE_URL } from '../api/client';
 
 export interface NetworkStatus {
   isOnline: boolean;
@@ -34,7 +35,7 @@ export function useNetworkStatus(): NetworkStatus {
       // 3-second timeout for quick responsiveness
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3000);
-      const res = await fetch('/api/v1/health', {
+      const res = await fetch(`${API_BASE_URL}/health`, {
         method: 'GET',
         signal: controller.signal,
         cache: 'no-store'

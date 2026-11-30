@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   apiClient,
+  API_BASE_URL,
   ApiClientError,
   isObservationMockActive,
   setObservationMockMode
@@ -721,7 +722,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
     });
   });
   describe('Observation Deletion (deleteObservation)', () => {
-    it('deleteObservation sends DELETE to /observations/:id with X-Session-ID and without client X-Admin-Role', async () => {
+    it('deleteObservation sends DELETE to /observations/:id with X-Session-ID and X-Admin-Role', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         new Response(JSON.stringify({ data: { id: 'obs-test-101', deleted: true } }), {
           status: 200,
@@ -731,6 +732,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
 
       const result = await apiClient.deleteObservation('obs-test-101', {
         sessionId: 'test-session-uuid',
+        isAdmin: true,
         useMock: false
       });
 
@@ -742,7 +744,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
       expect(url).toContain('/observations/obs-test-101');
       expect(requestInit?.method).toBe('DELETE');
       expect((requestInit?.headers as Record<string, string>)['X-Session-ID']).toBe('test-session-uuid');
-      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBeUndefined();
+      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBe('true');
     });
 
     it('deleteObservation with mock adapter deletes record from in-memory mock', async () => {
@@ -782,6 +784,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
         description: 'Updated text'
       }, {
         sessionId: 'test-session-uuid',
+        isAdmin: true,
         useMock: false
       });
 
@@ -793,7 +796,7 @@ describe('Centralized Typed API Client (apiClient)', () => {
       expect(url).toContain('/observations/obs-test-101');
       expect(requestInit?.method).toBe('PATCH');
       expect((requestInit?.headers as Record<string, string>)['X-Session-ID']).toBe('test-session-uuid');
-      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBeUndefined();
+      expect((requestInit?.headers as Record<string, string>)['X-Admin-Role']).toBe('true');
       expect(JSON.parse(requestInit?.body as string)).toEqual({ description: 'Updated text' });
     });
 
