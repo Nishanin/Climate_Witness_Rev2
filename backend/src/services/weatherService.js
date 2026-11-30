@@ -38,9 +38,12 @@ export const WMO_WEATHER_CODES = {
 export class WeatherService {
   constructor(options = {}) {
     this.baseUrl = options.baseUrl || 'https://api.open-meteo.com/v1/forecast';
+    this.timezone = options.timezone || 'Asia/Kolkata';
     this.timeoutMs = options.timeoutMs || 8000;
-    this.cacheTtlMs = options.cacheTtlMs || 10 * 60 * 1000; // 10 minutes
+    this.cacheTtlMs = options.cacheTtlMs || 15 * 60 * 1000; // 15 minutes
+    this.staleTtlMs = options.staleTtlMs || 6 * 60 * 60 * 1000; // 6 hours stale fallback on upstream outage/429
     this.cache = new Map();
+    this.inFlight = new Map();
   }
 
   /**
@@ -55,18 +58,24 @@ export class WeatherService {
   /**
    * Retrieves an item from cache if not expired.
    */
-  getFromCache(key) {
+  getFromCache(key, { allowStale = false } = {}) {
     const cached = this.cache.get(key);
     if (!cached) return null;
-    if (Date.now() > cached.expiresAt) {
-      this.cache.delete(key);
-      return null;
+    const now = Date.now();
+    if (now <= cached.expiresAt) {
+      return { data: cached.data, stale: false };
     }
-    return cached.data;
+    if (allowStale && now <= cached.staleUntil) {
+      return { data: cached.data, stale: true };
+    }
+    if (now > cached.staleUntil) {
+      this.cache.delete(key);
+    }
+    return null;
   }
 
   /**
-   * Sets an item in cache with TTL.
+   * Sets an item in cache with TTL and stale-while-error window.
    */
   setInCache(key, data) {
     // Evict oldest entries if cache exceeds 500 items
@@ -74,9 +83,11 @@ export class WeatherService {
       const firstKey = this.cache.keys().next().value;
       if (firstKey) this.cache.delete(firstKey);
     }
+    const now = Date.now();
     this.cache.set(key, {
       data,
-      expiresAt: Date.now() + this.cacheTtlMs
+      expiresAt: now + this.cacheTtlMs,
+      staleUntil: now + Math.max(this.cacheTtlMs, this.staleTtlMs)
     });
   }
 
@@ -85,6 +96,7 @@ export class WeatherService {
    */
   clearCache() {
     this.cache.clear();
+    this.inFlight.clear();
   }
 
   /**
@@ -106,10 +118,11 @@ export class WeatherService {
 
       if (!response.ok) {
         const errorText = await response.text().catch(() => '');
+        const statusCode = response.status === 429 ? 503 : (response.status >= 500 ? 502 : 400);
         throw new AppError(
           'UPSTREAM_WEATHER_ERROR',
           `Open-Meteo API returned status ${response.status}: ${errorText.slice(0, 100)}`,
-          response.status >= 500 ? 502 : 400
+          statusCode
         );
       }
 
@@ -133,6 +146,42 @@ export class WeatherService {
   }
 
   /**
+   * Validates Open-Meteo current weather payload before returning to clients.
+   */
+  validateCurrentPayload(rawData) {
+    if (!rawData || typeof rawData !== 'object' || !rawData.current || typeof rawData.current !== 'object') {
+      throw new AppError(
+        'UPSTREAM_WEATHER_ERROR',
+        'Open-Meteo API returned an invalid or incomplete current weather payload',
+        502
+      );
+    }
+
+    const { temperature_2m, relative_humidity_2m } = rawData.current;
+    if (typeof temperature_2m !== 'number' || Number.isNaN(temperature_2m) ||
+        typeof relative_humidity_2m !== 'number' || Number.isNaN(relative_humidity_2m)) {
+      throw new AppError(
+        'UPSTREAM_WEATHER_ERROR',
+        'Open-Meteo API response is missing required numeric temperature or humidity fields',
+        502
+      );
+    }
+  }
+
+  /**
+   * Validates Open-Meteo forecast payload before returning to clients.
+   */
+  validateForecastPayload(rawData) {
+    if (!rawData || typeof rawData !== 'object' || !rawData.daily || !Array.isArray(rawData.daily.time)) {
+      throw new AppError(
+        'UPSTREAM_WEATHER_ERROR',
+        'Open-Meteo API returned an invalid or incomplete forecast payload',
+        502
+      );
+    }
+  }
+
+  /**
    * Fetches current real-time atmospheric weather for given coordinates.
    */
   async getCurrentWeather({ lat, lon }) {
@@ -140,66 +189,105 @@ export class WeatherService {
     const cached = this.getFromCache(cacheKey);
     if (cached) {
       return {
-        ...cached,
+        ...cached.data,
         provenance: {
-          ...cached.provenance,
+          ...cached.data.provenance,
           cached: true,
+          stale: false,
           served_at: new Date().toISOString()
         }
       };
     }
 
-    const params = new URLSearchParams({
-      latitude: lat.toString(),
-      longitude: lon.toString(),
-      current: [
-        'temperature_2m',
-        'relative_humidity_2m',
-        'apparent_temperature',
-        'precipitation',
-        'rain',
-        'weather_code',
-        'wind_speed_10m',
-        'wind_direction_10m'
-      ].join(',')
-    });
+    if (this.inFlight.has(cacheKey)) {
+      return this.inFlight.get(cacheKey);
+    }
 
-    const url = `${this.baseUrl}?${params.toString()}`;
-    const rawData = await this.fetchWithTimeout(url);
+    const promise = (async () => {
+      const params = new URLSearchParams({
+        latitude: lat.toString(),
+        longitude: lon.toString(),
+        timezone: this.timezone,
+        current: [
+          'temperature_2m',
+          'relative_humidity_2m',
+          'apparent_temperature',
+          'is_day',
+          'precipitation',
+          'rain',
+          'showers',
+          'weather_code',
+          'cloud_cover',
+          'wind_speed_10m',
+          'wind_direction_10m'
+        ].join(',')
+      });
 
-    const currentData = rawData.current || {};
-    const weatherCode = currentData.weather_code ?? 0;
-    const weatherDescription = WMO_WEATHER_CODES[weatherCode] || 'Unknown';
+      const url = `${this.baseUrl}?${params.toString()}`;
 
-    const result = {
-      latitude: rawData.latitude,
-      longitude: rawData.longitude,
-      elevation: rawData.elevation,
-      timezone: rawData.timezone,
-      current: {
-        time: currentData.time,
-        temperature_2m: currentData.temperature_2m,
-        relative_humidity_2m: currentData.relative_humidity_2m,
-        apparent_temperature: currentData.apparent_temperature,
-        precipitation: currentData.precipitation,
-        rain: currentData.rain,
-        weather_code: weatherCode,
-        weather_description: weatherDescription,
-        wind_speed_10m: currentData.wind_speed_10m,
-        wind_direction_10m: currentData.wind_direction_10m
-      },
-      current_units: rawData.current_units || {},
-      provenance: {
-        provider: 'Open-Meteo Weather API',
-        license: 'CC-BY 4.0',
-        attribution: 'Weather data provided by Open-Meteo.com',
-        fetched_at: new Date().toISOString(),
-        cached: false
+      try {
+        const rawData = await this.fetchWithTimeout(url);
+        this.validateCurrentPayload(rawData);
+
+        const currentData = rawData.current;
+        const weatherCode = currentData.weather_code ?? 0;
+        const weatherDescription = WMO_WEATHER_CODES[weatherCode] || 'Unknown';
+
+        const result = {
+          latitude: rawData.latitude,
+          longitude: rawData.longitude,
+          elevation: rawData.elevation,
+          timezone: rawData.timezone || this.timezone,
+          current: {
+            time: currentData.time,
+            temperature_2m: currentData.temperature_2m,
+            relative_humidity_2m: currentData.relative_humidity_2m,
+            apparent_temperature: currentData.apparent_temperature,
+            is_day: currentData.is_day ?? null,
+            precipitation: currentData.precipitation ?? 0,
+            rain: currentData.rain ?? 0,
+            showers: currentData.showers ?? 0,
+            weather_code: weatherCode,
+            weather_description: weatherDescription,
+            cloud_cover: currentData.cloud_cover ?? null,
+            wind_speed_10m: currentData.wind_speed_10m ?? 0,
+            wind_direction_10m: currentData.wind_direction_10m ?? null
+          },
+          current_units: rawData.current_units || {},
+          provenance: {
+            provider: 'Open-Meteo Weather API',
+            license: 'CC-BY 4.0',
+            attribution: 'Weather data provided by Open-Meteo.com',
+            fetched_at: new Date().toISOString(),
+            cached: false
+          }
+        };
+
+        this.setInCache(cacheKey, result);
+        return result;
+      } catch (err) {
+        const stale = this.getFromCache(cacheKey, { allowStale: true });
+        if (stale) {
+          return {
+            ...stale.data,
+            provenance: {
+              ...stale.data.provenance,
+              cached: true,
+              stale: true,
+              served_at: new Date().toISOString()
+            }
+          };
+        }
+        throw err;
       }
-    };
+    })();
 
-    this.setInCache(cacheKey, result);
-    return result;
+    this.inFlight.set(cacheKey, promise);
+    try {
+      return await promise;
+    } finally {
+      this.inFlight.delete(cacheKey);
+    }
   }
 
   /**
@@ -210,55 +298,88 @@ export class WeatherService {
     const cached = this.getFromCache(cacheKey);
     if (cached) {
       return {
-        ...cached,
+        ...cached.data,
         provenance: {
-          ...cached.provenance,
+          ...cached.data.provenance,
           cached: true,
+          stale: false,
           served_at: new Date().toISOString()
         }
       };
     }
 
-    const params = new URLSearchParams({
-      latitude: lat.toString(),
-      longitude: lon.toString(),
-      daily: [
-        'weather_code',
-        'temperature_2m_max',
-        'temperature_2m_min',
-        'precipitation_sum',
-        'precipitation_probability_max'
-      ].join(',')
-    });
-
-    if (hourly) {
-      params.append(
-        'hourly',
-        ['temperature_2m', 'precipitation', 'precipitation_probability', 'weather_code'].join(',')
-      );
+    if (this.inFlight.has(cacheKey)) {
+      return this.inFlight.get(cacheKey);
     }
 
-    const url = `${this.baseUrl}?${params.toString()}`;
-    const rawData = await this.fetchWithTimeout(url);
+    const promise = (async () => {
+      const params = new URLSearchParams({
+        latitude: lat.toString(),
+        longitude: lon.toString(),
+        timezone: this.timezone,
+        daily: [
+          'weather_code',
+          'temperature_2m_max',
+          'temperature_2m_min',
+          'precipitation_sum',
+          'precipitation_probability_max'
+        ].join(',')
+      });
 
-    const result = {
-      latitude: rawData.latitude,
-      longitude: rawData.longitude,
-      timezone: rawData.timezone,
-      daily: rawData.daily || {},
-      daily_units: rawData.daily_units || {},
-      ...(hourly ? { hourly: rawData.hourly || {}, hourly_units: rawData.hourly_units || {} } : {}),
-      provenance: {
-        provider: 'Open-Meteo Weather API',
-        license: 'CC-BY 4.0',
-        attribution: 'Weather data provided by Open-Meteo.com',
-        fetched_at: new Date().toISOString(),
-        cached: false
+      if (hourly) {
+        params.append(
+          'hourly',
+          ['temperature_2m', 'precipitation', 'precipitation_probability', 'weather_code'].join(',')
+        );
       }
-    };
 
-    this.setInCache(cacheKey, result);
-    return result;
+      const url = `${this.baseUrl}?${params.toString()}`;
+
+      try {
+        const rawData = await this.fetchWithTimeout(url);
+        this.validateForecastPayload(rawData);
+
+        const result = {
+          latitude: rawData.latitude,
+          longitude: rawData.longitude,
+          timezone: rawData.timezone || this.timezone,
+          daily: rawData.daily || {},
+          daily_units: rawData.daily_units || {},
+          ...(hourly ? { hourly: rawData.hourly || {}, hourly_units: rawData.hourly_units || {} } : {}),
+          provenance: {
+            provider: 'Open-Meteo Weather API',
+            license: 'CC-BY 4.0',
+            attribution: 'Weather data provided by Open-Meteo.com',
+            fetched_at: new Date().toISOString(),
+            cached: false
+          }
+        };
+
+        this.setInCache(cacheKey, result);
+        return result;
+      } catch (err) {
+        const stale = this.getFromCache(cacheKey, { allowStale: true });
+        if (stale) {
+          return {
+            ...stale.data,
+            provenance: {
+              ...stale.data.provenance,
+              cached: true,
+              stale: true,
+              served_at: new Date().toISOString()
+            }
+          };
+        }
+        throw err;
+      }
+    })();
+
+    this.inFlight.set(cacheKey, promise);
+    try {
+      return await promise;
+    } finally {
+      this.inFlight.delete(cacheKey);
+    }
   }
 }
 

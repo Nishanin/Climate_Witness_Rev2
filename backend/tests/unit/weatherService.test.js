@@ -230,12 +230,108 @@ describe('Live Weather Service & API Unit Tests (weatherService.test.js)', () =>
           .expect(200);
 
         assert.equal(res.body.latitude, 18.52);
-        assert.ok(Array.isArray(res.body.daily.time));
-        assert.equal(res.body.daily.precipitation_sum[0], 12.5);
-        assert.equal(res.body.provenance.provider, 'Open-Meteo Weather API');
+      assert.ok(Array.isArray(res.body.daily.time));
+      assert.equal(res.body.daily.precipitation_sum[0], 12.5);
+      assert.equal(res.body.provenance.provider, 'Open-Meteo Weather API');
       } finally {
         weatherService.fetchWithTimeout = originalFetch;
       }
+    });
+
+    it('requests Asia/Kolkata timezone and full current variables from Open-Meteo', async () => {
+      const mockService = new WeatherService();
+      let capturedUrl = '';
+
+      mockService.fetchWithTimeout = async (url) => {
+        capturedUrl = url;
+        return {
+          latitude: 18.5204,
+          longitude: 73.8567,
+          timezone: 'Asia/Kolkata',
+          current: {
+            time: '2026-11-30T21:00',
+            temperature_2m: 24.5,
+            relative_humidity_2m: 62,
+            apparent_temperature: 25.1,
+            is_day: 0,
+            precipitation: 0,
+            rain: 0,
+            showers: 0,
+            weather_code: 1,
+            cloud_cover: 15,
+            wind_speed_10m: 8.2,
+            wind_direction_10m: 90
+          }
+        };
+      };
+
+      const res = await mockService.getCurrentWeather({ lat: 18.5204, lon: 73.8567 });
+      const parsed = new URL(capturedUrl);
+      assert.equal(parsed.origin + parsed.pathname, 'https://api.open-meteo.com/v1/forecast');
+      assert.equal(parsed.searchParams.get('timezone'), 'Asia/Kolkata');
+      const currentVars = (parsed.searchParams.get('current') || '').split(',');
+      for (const field of [
+        'temperature_2m',
+        'relative_humidity_2m',
+        'apparent_temperature',
+        'is_day',
+        'precipitation',
+        'rain',
+        'showers',
+        'weather_code',
+        'cloud_cover',
+        'wind_speed_10m'
+      ]) {
+        assert.ok(currentVars.includes(field), `Missing current variable: ${field}`);
+      }
+      assert.equal(res.timezone, 'Asia/Kolkata');
+      assert.equal(res.current.is_day, 0);
+      assert.equal(res.current.cloud_cover, 15);
+      assert.equal(res.current.weather_description, 'Mainly clear');
+    });
+
+    it('rejects malformed Open-Meteo payloads with 502 UPSTREAM_WEATHER_ERROR', async () => {
+      const mockService = new WeatherService();
+      mockService.fetchWithTimeout = async () => ({ latitude: 18.52, longitude: 73.85 });
+
+      await assert.rejects(
+        async () => mockService.getCurrentWeather({ lat: 18.5204, lon: 73.8567 }),
+        (err) => {
+          assert.ok(err instanceof AppError);
+          assert.equal(err.code, 'UPSTREAM_WEATHER_ERROR');
+          assert.equal(err.statusCode, 502);
+          return true;
+        }
+      );
+    });
+
+    it('serves stale cached weather when Open-Meteo fails after TTL expires', async () => {
+      const mockService = new WeatherService({ cacheTtlMs: 10, staleTtlMs: 60000 });
+      mockService.fetchWithTimeout = async () => ({
+        latitude: 18.5204,
+        longitude: 73.8567,
+        timezone: 'Asia/Kolkata',
+        current: {
+          time: '2026-11-30T21:00',
+          temperature_2m: 26.0,
+          relative_humidity_2m: 58,
+          precipitation: 0,
+          weather_code: 0,
+          wind_speed_10m: 6.5
+        }
+      });
+
+      await mockService.getCurrentWeather({ lat: 18.5204, lon: 73.8567 });
+      await new Promise((r) => setTimeout(r, 25));
+
+      mockService.fetchWithTimeout = async () => {
+        throw new AppError('UPSTREAM_WEATHER_ERROR', 'Open-Meteo API returned status 429', 503);
+      };
+
+      const fallback = await mockService.getCurrentWeather({ lat: 18.5204, lon: 73.8567 });
+      assert.equal(fallback.current.temperature_2m, 26.0);
+      assert.equal(fallback.provenance.cached, true);
+      assert.equal(fallback.provenance.stale, true);
     });
   });
 });

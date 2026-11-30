@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
 import { env } from '../../config/env.js';
+import { buildPoolConfig } from '../../config/db.js';
 
 const { Pool } = pg;
 
@@ -188,13 +189,7 @@ export async function ingestImergSample({ pool, filePath, payload } = {}) {
     }
   }
 
-  const targetPool = pool || new Pool({
-    host: env.PGHOST,
-    port: env.PGPORT,
-    database: env.PGDATABASE,
-    user: env.PGUSER,
-    password: env.PGPASSWORD
-  });
+  const targetPool = pool || new Pool(buildPoolConfig(env));
 
   const client = await targetPool.connect();
 

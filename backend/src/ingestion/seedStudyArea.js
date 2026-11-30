@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import https from 'node:https';
 import pg from 'pg';
 import { env } from '../config/env.js';
+import { buildPoolConfig } from '../config/db.js';
 
 const { Pool } = pg;
 
@@ -103,13 +104,17 @@ export async function seedPmcStudyArea({
 } = {}) {
   const { sha256, geojson } = await verifyOrDownloadPmcBoundary({ dataDir });
 
-  const adminPool = pool || new Pool({
-    host: env.PGHOST,
-    port: env.PGPORT,
-    database: env.PGDATABASE,
-    user: process.env.PGADMIN_USER || 'postgres',
-    password: process.env.PGADMIN_PASSWORD || env.PGPASSWORD
-  });
+  const adminPool = pool || new Pool(
+    env.DATABASE_URL
+      ? buildPoolConfig(env)
+      : {
+          host: env.PGHOST,
+          port: env.PGPORT,
+          database: env.PGDATABASE,
+          user: process.env.PGADMIN_USER || 'postgres',
+          password: process.env.PGADMIN_PASSWORD || env.PGPASSWORD
+        }
+  );
 
   const wardNames = geojson.features.map(
     (f) => f.properties?.name || f.properties?.ward_name || `Ward_${f.properties?.ward_no || 'unknown'}`

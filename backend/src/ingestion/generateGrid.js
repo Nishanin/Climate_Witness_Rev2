@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { env } from '../config/env.js';
+import { buildPoolConfig } from '../config/db.js';
 
 const { Pool } = pg;
 
@@ -39,13 +40,17 @@ export async function generateSpatialGrid({
     throw new Error(`cellSizeM must be greater than 0, got ${cellSizeM}`);
   }
 
-  const adminPool = pool || new Pool({
-    host: env.PGHOST,
-    port: env.PGPORT,
-    database: env.PGDATABASE,
-    user: process.env.PGADMIN_USER || 'postgres',
-    password: process.env.PGADMIN_PASSWORD || env.PGPASSWORD
-  });
+  const adminPool = pool || new Pool(
+    env.DATABASE_URL
+      ? buildPoolConfig(env)
+      : {
+          host: env.PGHOST,
+          port: env.PGPORT,
+          database: env.PGDATABASE,
+          user: process.env.PGADMIN_USER || 'postgres',
+          password: process.env.PGADMIN_PASSWORD || env.PGPASSWORD
+        }
+  );
 
   try {
     // 1. Verify study area exists
