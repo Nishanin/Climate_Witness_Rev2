@@ -826,8 +826,8 @@ describe('Centralized Typed API Client (apiClient)', () => {
 
     it('getSanitizedImageUrl normalizes opaque public UUID paths without duplicating /api/v1', () => {
       const uuid = '4631e709-b700-4608-9dd6-bf2b64047116';
-      expect(apiClient.getSanitizedImageUrl(`/api/v1/images/${uuid}/sanitized`)).toBe(`/api/v1/images/${uuid}/sanitized`);
-      expect(apiClient.getSanitizedImageUrl(`images/${uuid}/sanitized`)).toBe(`/api/v1/images/${uuid}/sanitized`);
+      expect(apiClient.getSanitizedImageUrl(`/api/v1/images/${uuid}/sanitized`)).toBe(`${API_BASE_URL}/images/${uuid}/sanitized`);
+      expect(apiClient.getSanitizedImageUrl(`images/${uuid}/sanitized`)).toBe(`${API_BASE_URL}/images/${uuid}/sanitized`);
       expect(apiClient.getSanitizedImageUrl(null)).toBe('');
     });
   });
