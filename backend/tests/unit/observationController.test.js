@@ -3,18 +3,39 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { createApp } from '../../src/app.js';
 import { observationService } from '../../src/services/observationService.js';
+import observationController from '../../src/controllers/observationController.js';
 import {
   setStructuralAssessmentEngine,
   resetStructuralAssessmentEngine,
   createMockAssessmentEngine
 } from '../../src/services/structuralAssessment.js';
 import { AppError } from '../../src/middleware/errorHandler.js';
+import crypto from 'node:crypto';
+import { sessionRepository } from '../../src/repositories/sessionRepository.js';
+import { rateLimitRepository } from '../../src/repositories/rateLimitRepository.js';
+import { deriveReporterRef } from '../../src/services/observationService.js';
 
 describe('Observation Controller & HTTP API Unit Tests (observationController.test.js)', () => {
   const app = createApp();
 
   const validUUID1 = 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f';
   const validSession = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e';
+
+  const mockRawToken = 'test-token-obs-1234567890abcdef1234567890abcdef';
+  const mockTokenHash = crypto.createHash('sha256').update(mockRawToken).digest('hex');
+  const mockCsrfToken = 'test-csrf-obs-1234567890abcdef1234567890abcdef';
+  const mockCsrfHash = crypto.createHash('sha256').update(mockCsrfToken).digest('hex');
+  const mockReporterRef = deriveReporterRef(validSession);
+
+  const mockSession = {
+    id: 1,
+    token_hash: mockTokenHash,
+    reporter_ref: mockReporterRef,
+    csrf_token_hash: mockCsrfHash,
+    expires_at: new Date(Date.now() + 86400000).toISOString(),
+    revoked_at: null,
+    last_used_at: new Date().toISOString()
+  };
 
   const validPayload = {
     observationType: 'flood_report',
@@ -31,12 +52,29 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
 
   beforeEach(() => {
     resetStructuralAssessmentEngine();
+    sessionRepository.findActiveSession = async (tokenHash) => {
+      if (tokenHash === mockTokenHash) {
+        return mockSession;
+      }
+      return null;
+    };
+    sessionRepository.touchSession = async () => {};
+    rateLimitRepository.consume = async (key, maxPoints) => ({
+      allowed: true,
+      points: 1,
+      remaining: maxPoints - 1,
+      resetAt: new Date(Date.now() + 60000)
+    });
   });
 
   describe('POST /api/v1/observations HTTP Contract', () => {
     it('should reject non-JSON Content-Type with 400 INVALID_CONTENT_TYPE', async () => {
       const res = await request(app)
         .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
         .set('Content-Type', 'text/plain')
         .set('Idempotency-Key', validUUID1)
         .set('X-Session-ID', validSession)
@@ -50,6 +88,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
     it('should reject missing Idempotency-Key header with 400 VALIDATION_ERROR', async () => {
       const res = await request(app)
         .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
         .set('Content-Type', 'application/json')
         .set('X-Session-ID', validSession)
         .send(validPayload)
@@ -62,6 +104,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
     it('should reject invalid UUID X-Session-ID with 400 VALIDATION_ERROR', async () => {
       const res = await request(app)
         .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
         .set('Content-Type', 'application/json')
         .set('Idempotency-Key', validUUID1)
         .set('X-Session-ID', 'invalid-non-uuid')
@@ -75,6 +121,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
     it('should reject payload with client-supplied authoritative sourceId with 400 VALIDATION_ERROR', async () => {
       const res = await request(app)
         .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
         .set('Content-Type', 'application/json')
         .set('Idempotency-Key', validUUID1)
         .set('X-Session-ID', validSession)
@@ -114,6 +164,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
           .set('Content-Type', 'application/json')
           .set('Idempotency-Key', validUUID1)
           .set('X-Session-ID', validSession)
@@ -151,6 +205,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
           .set('Content-Type', 'application/json')
           .set('Idempotency-Key', validUUID1)
           .set('X-Session-ID', validSession)
@@ -180,6 +238,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
           .set('Content-Type', 'application/json')
           .set('Idempotency-Key', validUUID1)
           .set('X-Session-ID', validSession)
@@ -206,6 +268,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
           .set('Content-Type', 'application/json')
           .set('Idempotency-Key', validUUID1)
           .set('X-Session-ID', validSession)
@@ -231,6 +297,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
           .set('Content-Type', 'application/json')
           .set('Idempotency-Key', validUUID1)
           .set('X-Session-ID', validSession)
@@ -256,6 +326,10 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .post('/api/v1/observations')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
           .set('Content-Type', 'application/json')
           .set('Idempotency-Key', validUUID1)
           .set('X-Session-ID', validSession)
@@ -342,13 +416,15 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       const originalDelete = observationService.deleteObservation;
       observationService.deleteObservation = async (id, sessionId, isAdmin) => {
         assert.equal(id, '101');
-        assert.equal(sessionId, validSession);
+        assert.ok(sessionId === validSession || sessionId === mockReporterRef);
         return { id: '101', deleted: true };
       };
 
       try {
         const res = await request(app)
           .delete('/api/v1/observations/101')
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
           .set('X-Session-ID', validSession)
           .expect(200);
 
@@ -359,7 +435,55 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       }
     });
 
-    it('should delete observation successfully when requester is admin', async () => {
+    it('should reject unauthenticated delete request with 401 UNAUTHORIZED when no credentials provided', async () => {
+      const res = await request(app)
+        .delete('/api/v1/observations/101')
+        .expect(401);
+
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    });
+
+    it('should reject forged X-Admin-Role header with 401 UNAUTHORIZED when no session ID is provided', async () => {
+      const res = await request(app)
+        .delete('/api/v1/observations/101')
+        .set('X-Admin-Role', 'true')
+        .expect(401);
+
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    });
+
+    it('should reject forged X-Admin-Role: admin header with 401 UNAUTHORIZED when no session ID is provided', async () => {
+      const res = await request(app)
+        .delete('/api/v1/observations/101')
+        .set('X-Admin-Role', 'admin')
+        .expect(401);
+
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    });
+
+    it('should reject forged X-Admin-Role header with 403 FORBIDDEN when authenticated as a non-owner reporter', async () => {
+      const originalDelete = observationService.deleteObservation;
+      observationService.deleteObservation = async (id, sessionId, isAdmin) => {
+        assert.equal(isAdmin, false, 'Client-controlled X-Admin-Role must NOT grant isAdmin');
+        throw new AppError('FORBIDDEN', 'You do not have permission to delete this observation', 403);
+      };
+
+      try {
+        const res = await request(app)
+          .delete('/api/v1/observations/101')
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
+          .set('X-Session-ID', 'some-other-reporter')
+          .set('X-Admin-Role', 'admin')
+          .expect(403);
+
+        assert.equal(res.body.error.code, 'FORBIDDEN');
+      } finally {
+        observationService.deleteObservation = originalDelete;
+      }
+    });
+
+    it('should delete observation successfully when requester has verified server admin identity', async () => {
       const originalDelete = observationService.deleteObservation;
       observationService.deleteObservation = async (id, sessionId, isAdmin) => {
         assert.equal(id, '101');
@@ -368,13 +492,24 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       };
 
       try {
-        const res = await request(app)
-          .delete('/api/v1/observations/101')
-          .set('X-Admin-Role', 'true')
-          .expect(200);
+        const req = {
+          params: { observationId: '101' },
+          headers: {},
+          user: { id: 'admin-1', role: 'admin' }
+        };
+        let status = 0;
+        let responseJson = null;
+        const res = {
+          status: (code) => { status = code; return res; },
+          json: (data) => { responseJson = data; return res; }
+        };
+        let error = null;
+        const next = (err) => { error = err; };
 
-        assert.equal(res.body.data.id, '101');
-        assert.equal(res.body.data.deleted, true);
+        await observationController.deleteObservation(req, res, next);
+        assert.equal(status, 200);
+        assert.deepEqual(responseJson, { data: { id: '101', deleted: true } });
+        assert.equal(error, null);
       } finally {
         observationService.deleteObservation = originalDelete;
       }
@@ -389,6 +524,8 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .delete('/api/v1/observations/101')
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
           .set('X-Session-ID', 'unauthorized-session-id')
           .expect(403);
 
@@ -407,6 +544,8 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .delete('/api/v1/observations/999')
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
           .set('X-Session-ID', validSession)
           .expect(404);
 
@@ -430,7 +569,7 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       const originalUpdate = observationService.updateObservation;
       observationService.updateObservation = async (id, data, sessionId, isAdmin) => {
         assert.equal(id, '101');
-        assert.equal(sessionId, validSession);
+        assert.ok(sessionId === validSession || sessionId === mockReporterRef);
         assert.equal(data.description, 'Updated street description');
         return { id: '101', description: data.description };
       };
@@ -438,6 +577,8 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .patch('/api/v1/observations/101')
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
           .set('X-Session-ID', validSession)
           .send({ description: 'Updated street description' })
           .expect(200);
@@ -449,23 +590,78 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       }
     });
 
-    it('should update observation successfully when requester is admin', async () => {
+    it('should reject forged X-Admin-Role header with 401 UNAUTHORIZED on patch when no session ID is provided', async () => {
+      const res = await request(app)
+        .patch('/api/v1/observations/101')
+        .set('X-Admin-Role', 'true')
+        .send({ description: 'Forged update' })
+        .expect(401);
+
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    });
+
+    it('should reject forged X-Admin-Role: admin header with 401 UNAUTHORIZED on patch when no session ID is provided', async () => {
+      const res = await request(app)
+        .patch('/api/v1/observations/101')
+        .set('X-Admin-Role', 'admin')
+        .send({ description: 'Forged update' })
+        .expect(401);
+
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
+    });
+
+    it('should reject forged X-Admin-Role header with 403 FORBIDDEN on patch when authenticated as a non-owner reporter', async () => {
       const originalUpdate = observationService.updateObservation;
       observationService.updateObservation = async (id, data, sessionId, isAdmin) => {
-        assert.equal(id, '101');
-        assert.equal(isAdmin, true);
-        return { id: '101', description: data.description };
+        assert.equal(isAdmin, false, 'Client-controlled X-Admin-Role must NOT grant isAdmin');
+        throw new AppError('FORBIDDEN', 'You do not have permission to update this observation', 403);
       };
 
       try {
         const res = await request(app)
           .patch('/api/v1/observations/101')
-          .set('X-Admin-Role', 'true')
-          .send({ description: 'Municipal officer update' })
-          .expect(200);
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
+          .set('X-Session-ID', 'some-other-reporter')
+          .set('X-Admin-Role', 'admin')
+          .send({ description: 'Forged update' })
+          .expect(403);
 
-        assert.equal(res.body.data.id, '101');
-        assert.equal(res.body.data.description, 'Municipal officer update');
+        assert.equal(res.body.error.code, 'FORBIDDEN');
+      } finally {
+        observationService.updateObservation = originalUpdate;
+      }
+    });
+
+    it('should update observation successfully when requester has verified server admin identity', async () => {
+      const originalUpdate = observationService.updateObservation;
+      observationService.updateObservation = async (id, data, sessionId, isAdmin) => {
+        assert.equal(id, '101');
+        assert.equal(isAdmin, true);
+        assert.equal(data.description, 'Municipal officer verified update');
+        return { id: '101', description: data.description };
+      };
+
+      try {
+        const req = {
+          params: { observationId: '101' },
+          headers: {},
+          body: { description: 'Municipal officer verified update' },
+          user: { id: 'admin-1', role: 'admin' }
+        };
+        let status = 0;
+        let responseJson = null;
+        const res = {
+          status: (code) => { status = code; return res; },
+          json: (data) => { responseJson = data; return res; }
+        };
+        let error = null;
+        const next = (err) => { error = err; };
+
+        await observationController.updateObservation(req, res, next);
+        assert.equal(status, 200);
+        assert.deepEqual(responseJson, { data: { id: '101', description: 'Municipal officer verified update' } });
+        assert.equal(error, null);
       } finally {
         observationService.updateObservation = originalUpdate;
       }
@@ -480,6 +676,8 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .patch('/api/v1/observations/101')
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
           .set('X-Session-ID', 'unauthorized-session-id')
           .send({ description: 'Unauthorized attempt' })
           .expect(403);
@@ -499,6 +697,8 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
       try {
         const res = await request(app)
           .patch('/api/v1/observations/999')
+          .set('Cookie', `climora_session=${mockRawToken}`)
+          .set('X-CSRF-Token', mockCsrfToken)
           .set('X-Session-ID', validSession)
           .send({ description: 'Update missing' })
           .expect(404);
@@ -512,6 +712,8 @@ describe('Observation Controller & HTTP API Unit Tests (observationController.te
     it('should return 400 VALIDATION_ERROR when description exceeds 2000 characters', async () => {
       const res = await request(app)
         .patch('/api/v1/observations/101')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
         .set('X-Session-ID', validSession)
         .send({ description: 'a'.repeat(2001) })
         .expect(400);

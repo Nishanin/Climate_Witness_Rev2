@@ -203,10 +203,16 @@ describe('Hazard Assessment Controller & API Routes (hazardController.js)', () =
 
     const originalFindUnits = hazardAssessmentService.studyAreaRepo.findSpatialUnits;
     const originalCount = hazardAssessmentService.studyAreaRepo.countSpatialUnits;
+    const originalFindById = hazardAssessmentService.studyAreaRepo.findByIdOrName;
+    const originalObs = hazardAssessmentService.observationRepo.findObservations;
+    const originalEnv = hazardAssessmentService.environmentalRepo.findMeasurements;
+    hazardAssessmentService.studyAreaRepo.findByIdOrName = async (id) => ({ id: String(id), name: 'PMC_Pune' });
     hazardAssessmentService.studyAreaRepo.findSpatialUnits = async () => [
       { id: '1', cellKey: 'cell_01', geometry: null }
     ];
     hazardAssessmentService.studyAreaRepo.countSpatialUnits = async () => 1;
+    hazardAssessmentService.observationRepo.findObservations = async () => [];
+    hazardAssessmentService.environmentalRepo.findMeasurements = async () => [];
 
     try {
       await hazardAssessmentService.getStudyAreaAssessments('1');
@@ -218,6 +224,9 @@ describe('Hazard Assessment Controller & API Routes (hazardController.js)', () =
       hazardAssessmentService.weatherSvc.getCurrentWeather = originalWeather;
       hazardAssessmentService.studyAreaRepo.findSpatialUnits = originalFindUnits;
       hazardAssessmentService.studyAreaRepo.countSpatialUnits = originalCount;
+      hazardAssessmentService.studyAreaRepo.findByIdOrName = originalFindById;
+      hazardAssessmentService.observationRepo.findObservations = originalObs;
+      hazardAssessmentService.environmentalRepo.findMeasurements = originalEnv;
     }
   });
 
@@ -239,5 +248,38 @@ describe('Hazard Assessment Controller & API Routes (hazardController.js)', () =
     assert.ok(res.body.error);
     assert.equal(res.body.error.code, 'VALIDATION_ERROR');
     assert.ok(JSON.stringify(res.body.error).includes('bbox'));
+  });
+  it('GET /api/v1/hazards/assessments supports limit up to 2000 and defaults to 1200', async () => {
+    let capturedOptions = null;
+    let capturedId = null;
+    const originalGet = hazardAssessmentService.getStudyAreaAssessments;
+    hazardAssessmentService.getStudyAreaAssessments = async (studyAreaId, options = {}) => {
+      capturedId = studyAreaId;
+      capturedOptions = options;
+      return { data: [], meta: { count: 0 } };
+    };
+
+    try {
+      // Test default limit is 1200
+      await request(app).get('/api/v1/hazards/assessments?studyAreaId=PMC_Pune').expect(200);
+      assert.equal(capturedId, 'PMC_Pune');
+      assert.equal(capturedOptions.limit, 1200);
+
+      // Test explicit limit=2000
+      await request(app).get('/api/v1/hazards/assessments?studyAreaId=PMC_Pune&limit=2000').expect(200);
+      assert.equal(capturedOptions.limit, 2000);
+    } finally {
+      hazardAssessmentService.getStudyAreaAssessments = originalGet;
+    }
+  });
+
+  it('GET /api/v1/hazards/assessments returns 400 when limit exceeds 2000', async () => {
+    const res = await request(app)
+      .get('/api/v1/hazards/assessments?limit=2500')
+      .expect(400);
+
+    assert.ok(res.body.error);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    assert.ok(JSON.stringify(res.body.error).includes('limit'));
   });
 });

@@ -42,6 +42,19 @@ export function buildPoolConfig(envConfig = env, customConfig = {}) {
     password: customConfig.password ?? urlBase?.password ?? envConfig.PGPASSWORD
   };
 
+  if (isProduction) {
+    if (!base.host || !base.database || !base.user || !base.password) {
+      throw new Error(
+        '[Database Configuration Error] Production database configuration requires DATABASE_URL or explicit remote host, database, user, and password.'
+      );
+    }
+    if (isLocalOrLoopbackHost(base.host) || base.database === 'climate_witness_dev') {
+      throw new Error(
+        '[Database Configuration Error] Production database configuration must not use local development hosts or databases.'
+      );
+    }
+  }
+
   if (isProduction && envConfig.PGSSLMODE === 'disable') {
     throw new Error('[Database Configuration Error] PGSSLMODE=disable is prohibited in production.');
   }
@@ -187,7 +200,8 @@ export async function checkDatabaseReadiness(targetPool = getPool()) {
   try {
     const client = await targetPool.connect();
     try {
-      // 1. Check basic connection, database name, and user
+      // 1. Lightweight connectivity probe and runtime identity check
+      await client.query('SELECT 1');
       const infoRes = await client.query('SELECT current_database(), current_user');
       const dbName = infoRes.rows[0]?.current_database || 'unknown';
       const dbUser = infoRes.rows[0]?.current_user || 'unknown';
@@ -230,13 +244,21 @@ export async function checkDatabaseReadiness(targetPool = getPool()) {
   } catch (err) {
     let failureReason = 'Database connection failed';
     if (err.code === 'ECONNREFUSED') {
-      failureReason = 'PostgreSQL service is not running on port 5433 (Connection refused)';
+      failureReason = 'Database connection refused';
     } else if (err.code === '28P01') {
       failureReason = 'Database authentication failed for application user';
     } else if (err.code === '3D000') {
-      failureReason = 'Database climate_witness_dev does not exist';
+      failureReason = 'Target database does not exist';
     } else if (err.code === 'ETIMEDOUT') {
       failureReason = 'Database connection timed out';
+    } else if (
+      err.code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+      err.code === 'SELF_SIGNED_CERT_IN_CHAIN' ||
+      err.code === 'ERR_TLS_CERT_ALTNAME_INVALID' ||
+      err.code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+      err.code === 'CERT_HAS_EXPIRED'
+    ) {
+      failureReason = 'Database TLS certificate verification failed';
     }
 
     return {

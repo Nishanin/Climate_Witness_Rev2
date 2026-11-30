@@ -4,6 +4,9 @@ import request from 'supertest';
 
 import { createApp } from '../../src/app.js';
 import { imageUploadService } from '../../src/services/imageUploadService.js';
+import crypto from 'node:crypto';
+import { sessionRepository } from '../../src/repositories/sessionRepository.js';
+import { deriveReporterRef } from '../../src/services/observationService.js';
 import {
   createValidPngBuffer,
   createValidJpegBuffer,
@@ -13,6 +16,21 @@ import {
 describe('Image Controller HTTP Contract — Unit Tests', () => {
   const app = createApp();
   const validSessionId = '11111111-2222-3333-4444-555555555555';
+  const mockRawToken = 'test-token-img-1234567890abcdef1234567890abcdef';
+  const mockTokenHash = crypto.createHash('sha256').update(mockRawToken).digest('hex');
+  const mockCsrfToken = 'test-csrf-img-1234567890abcdef1234567890abcdef';
+  const mockCsrfHash = crypto.createHash('sha256').update(mockCsrfToken).digest('hex');
+  const mockReporterRef = deriveReporterRef(validSessionId);
+
+  const mockSession = {
+    id: 1,
+    token_hash: mockTokenHash,
+    reporter_ref: mockReporterRef,
+    csrf_token_hash: mockCsrfHash,
+    expires_at: new Date(Date.now() + 86400000).toISOString(),
+    revoked_at: null,
+    last_used_at: new Date().toISOString()
+  };
 
   let originalUploadObservationImage;
   let originalListObservationImages;
@@ -22,6 +40,16 @@ describe('Image Controller HTTP Contract — Unit Tests', () => {
     originalUploadObservationImage = imageUploadService.uploadObservationImage;
     originalListObservationImages = imageUploadService.listObservationImages;
     originalGetSanitizedImage = imageUploadService.getSanitizedImage;
+    sessionRepository.findActiveSession = async (tokenHash) => {
+      if (tokenHash === mockTokenHash) return mockSession;
+      return null;
+    };
+    sessionRepository.touchSession = async () => {};
+    sessionRepository.findActiveSession = async (tokenHash) => {
+      if (tokenHash === mockTokenHash) return mockSession;
+      return null;
+    };
+    sessionRepository.touchSession = async () => {};
   });
 
   afterEach(() => {
@@ -34,6 +62,8 @@ describe('Image Controller HTTP Contract — Unit Tests', () => {
     it('should reject non-multipart Content-Type with 400 INVALID_CONTENT_TYPE', async () => {
       const res = await request(app)
         .post('/api/v1/observations/123/images')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
         .set('X-Session-ID', validSessionId)
         .set('Content-Type', 'application/json')
         .send({ test: true });
@@ -42,13 +72,13 @@ describe('Image Controller HTTP Contract — Unit Tests', () => {
       assert.equal(res.body.error.code, 'INVALID_CONTENT_TYPE');
     });
 
-    it('should reject missing X-Session-ID with 400 VALIDATION_ERROR', async () => {
+    it('should reject unauthenticated upload with 401 UNAUTHORIZED', async () => {
       const res = await request(app)
         .post('/api/v1/observations/123/images')
         .attach('file', createValidPngBuffer(), 'test.png');
 
-      assert.equal(res.status, 400);
-      assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+      assert.equal(res.status, 401);
+      assert.equal(res.body.error.code, 'UNAUTHORIZED');
     });
 
     it('should accept valid multipart image upload and return 201 Created with Location', async () => {
@@ -70,6 +100,8 @@ describe('Image Controller HTTP Contract — Unit Tests', () => {
 
       const res = await request(app)
         .post('/api/v1/observations/123/images')
+        .set('Cookie', `climora_session=${mockRawToken}`)
+        .set('X-CSRF-Token', mockCsrfToken)
         .set('X-Session-ID', validSessionId)
         .attach('file', createValidPngBuffer(), 'flood_lane.png');
 

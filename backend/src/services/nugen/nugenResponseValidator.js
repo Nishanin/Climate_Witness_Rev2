@@ -46,9 +46,7 @@ export const nugenInterpretationSchema = z.object({
     .max(500, 'Summary exceeds 500 characters')
     .transform(sanitizeString),
   reported_condition: z.enum(ALLOWED_REPORTED_CONDITIONS, {
-    errorMap: () => ({
-      message: `Invalid reported_condition. Allowed values: ${ALLOWED_REPORTED_CONDITIONS.join(', ')}`
-    })
+    error: `Invalid reported_condition. Allowed values: ${ALLOWED_REPORTED_CONDITIONS.join(', ')}`
   }),
   reported_impact: z
     .union([z.string(), z.null(), z.undefined()])

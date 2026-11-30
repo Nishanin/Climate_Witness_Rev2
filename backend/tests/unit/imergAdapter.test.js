@@ -118,4 +118,91 @@ describe('NASA GPM IMERG Ingestion Adapter Unit Tests (imergAdapter.test.js)', (
     assert.ok(fixture.authenticity_note.includes('NOT extracted from an authentic NASA'));
     assert.equal(fixture.provider, 'Illustrative Test Fixture (Unverified)');
   });
+
+  describe('Concurrent IMERG Data Source Creation & Conflict Resolution', () => {
+    it('should insert source and return id when no prior record exists (Process 1)', async () => {
+      const { getOrCreateAuthenticImergDataSource } = await import(
+        '../../src/ingestion/providers/imergRealIngestion.js'
+      );
+      const calls = [];
+      const mockClient = {
+        query: async (sql, params) => {
+          calls.push({ sql: sql.trim().split('\n')[0], params });
+          if (sql.includes('SELECT id FROM data_sources')) {
+            return { rows: [] };
+          }
+          if (sql.includes('INSERT INTO data_sources')) {
+            return { rows: [{ id: '101' }] };
+          }
+          throw new Error(`Unexpected query: ${sql}`);
+        }
+      };
+
+      const id = await getOrCreateAuthenticImergDataSource(mockClient);
+      assert.equal(id, '101');
+      assert.equal(calls.length, 2);
+    });
+
+    it('should handle ON CONFLICT DO NOTHING and retrieve existing id via fallback SELECT (Process 2)', async () => {
+      const { getOrCreateAuthenticImergDataSource } = await import(
+        '../../src/ingestion/providers/imergRealIngestion.js'
+      );
+      const calls = [];
+      let selectCount = 0;
+      const mockClient = {
+        query: async (sql, params) => {
+          calls.push({ sql: sql.trim().split('\n')[0], params });
+          if (sql.includes('SELECT id FROM data_sources')) {
+            selectCount++;
+            return selectCount === 1 ? { rows: [] } : { rows: [{ id: '102' }] };
+          }
+          if (sql.includes('INSERT INTO data_sources')) {
+            // Concurrent insert won the race; ON CONFLICT DO NOTHING returns 0 rows
+            return { rows: [] };
+          }
+          throw new Error(`Unexpected query: ${sql}`);
+        }
+      };
+
+      const id = await getOrCreateAuthenticImergDataSource(mockClient);
+      assert.equal(id, '102');
+      assert.equal(calls.length, 3);
+      assert.ok(calls[1].sql.includes('INSERT INTO data_sources'));
+      assert.ok(calls[2].sql.includes('SELECT id FROM data_sources'));
+    });
+
+    it('should return pre-existing source id on initial SELECT without attempting any write', async () => {
+      const { getOrCreateAuthenticImergDataSource } = await import(
+        '../../src/ingestion/providers/imergRealIngestion.js'
+      );
+      const calls = [];
+      const mockClient = {
+        query: async (sql, params) => {
+          calls.push({ sql: sql.trim().split('\n')[0], params });
+          if (sql.includes('SELECT id FROM data_sources')) {
+            return { rows: [{ id: '99' }] };
+          }
+          throw new Error('Should not attempt INSERT when record already exists');
+        }
+      };
+
+      const id = await getOrCreateAuthenticImergDataSource(mockClient);
+      assert.equal(id, '99');
+      assert.equal(calls.length, 1);
+    });
+
+    it('should throw an informative error if both insert and fallback select produce no row', async () => {
+      const { getOrCreateAuthenticImergDataSource } = await import(
+        '../../src/ingestion/providers/imergRealIngestion.js'
+      );
+      const mockClient = {
+        query: async () => ({ rows: [] })
+      };
+
+      await assert.rejects(
+        async () => getOrCreateAuthenticImergDataSource(mockClient),
+        /Failed to resolve or create authentic IMERG data source/
+      );
+    });
+  });
 });

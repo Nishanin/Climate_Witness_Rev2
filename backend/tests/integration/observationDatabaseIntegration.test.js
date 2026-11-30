@@ -14,6 +14,7 @@ const { Pool } = pg;
 describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (observationDatabaseIntegration.test.js)', () => {
   let adminPool;
   let appPool;
+  let authSession;
 
   before(async () => {
     // 1. Strict Database Safety Guards
@@ -43,6 +44,11 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
       user: 'postgres',
       database: 'climate_witness_test_3a'
     });
+
+    const sessRes = await request(app).post('/api/v1/sessions/anonymous').expect(201);
+    const setCookie = sessRes.headers['set-cookie'] || [];
+    const sessionCookie = (setCookie.find((c) => c.startsWith('climora_session=')) || '').split(';')[0];
+    authSession = { cookie: sessionCookie, csrfToken: sessRes.body.data.csrfToken };
   });
 
   after(async () => {
@@ -73,6 +79,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
 
     const res = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -110,6 +118,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
 
     const res = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -147,6 +157,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
 
     const res = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -185,6 +197,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
 
     const res = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -214,6 +228,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
 
     const res = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -296,6 +312,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
 
     const res = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -394,6 +412,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
 
     const res = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', crypto.randomUUID())
       .set('Idempotency-Key', crypto.randomUUID())
@@ -424,13 +444,15 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
       observationType: 'water_level',
       reportedSeverity: 'low',
       description: 'Persistent water pooling on street',
-      observedAt: '2026-11-01T12:00:00.000Z',
+      observedAt: new Date(Date.now() - 3600000).toISOString(),
       location: { latitude: 18.5204, longitude: 73.8567, method: 'gps' }
     };
 
     // First request -> 201 Created
     const res1 = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -442,6 +464,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
     // Second request with identical key + identical payload -> 200 OK with Idempotent-Replay header
     const res2 = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -466,7 +490,7 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
       observationType: 'flood_report',
       reportedSeverity: 'low',
       description: 'Original payload A for conflict testing',
-      observedAt: '2026-11-01T14:00:00.000Z',
+      observedAt: new Date(Date.now() - 3600000).toISOString(),
       location: { latitude: 18.5204, longitude: 73.8567, method: 'gps' }
     };
 
@@ -479,6 +503,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
     // Request 1 -> 201 Created
     await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -488,6 +514,8 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
     // Request 2 with same key + different payload -> 409 Conflict
     const res2 = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
       .set('Content-Type', 'application/json')
       .set('X-Session-ID', sessionId)
       .set('Idempotency-Key', idempotencyKey)
@@ -511,19 +539,23 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
       observationType: 'flood_report',
       reportedSeverity: 'moderate',
       description: 'Concurrent identical submissions for race testing',
-      observedAt: '2026-11-01T15:00:00.000Z',
+      observedAt: new Date(Date.now() - 3600000).toISOString(),
       location: { latitude: 18.5204, longitude: 73.8567, method: 'gps', accuracyM: 10.0 }
     };
 
     const [resA, resB] = await Promise.all([
       request(app)
         .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
         .set('Content-Type', 'application/json')
         .set('X-Session-ID', sessionId)
         .set('Idempotency-Key', idempotencyKey)
         .send(payload),
       request(app)
         .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
         .set('Content-Type', 'application/json')
         .set('X-Session-ID', sessionId)
         .set('Idempotency-Key', idempotencyKey)
@@ -556,26 +588,30 @@ describe('CLIMORA Milestone 3A — Isolated PostGIS Database Integration Tests (
       observationType: 'flood_report',
       reportedSeverity: 'low',
       description: 'Concurrent race A with low severity',
-      observedAt: '2026-11-01T16:00:00.000Z',
+      observedAt: new Date(Date.now() - 3600000).toISOString(),
       location: { latitude: 18.5204, longitude: 73.8567, method: 'gps', accuracyM: 10.0 }
     };
     const payloadB = {
       observationType: 'water_level',
       reportedSeverity: 'critical',
       description: 'Concurrent race B (conflicting payload)',
-      observedAt: '2026-11-01T16:00:00.000Z',
+      observedAt: new Date(Date.now() - 3600000).toISOString(),
       location: { latitude: 18.5204, longitude: 73.8567, method: 'gps', accuracyM: 10.0 }
     };
 
     const [resA, resB] = await Promise.all([
       request(app)
         .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
         .set('Content-Type', 'application/json')
         .set('X-Session-ID', sessionId)
         .set('Idempotency-Key', idempotencyKey)
         .send(payloadA),
       request(app)
         .post('/api/v1/observations')
+      .set('Cookie', authSession.cookie)
+      .set('X-CSRF-Token', authSession.csrfToken)
         .set('Content-Type', 'application/json')
         .set('X-Session-ID', sessionId)
         .set('Idempotency-Key', idempotencyKey)

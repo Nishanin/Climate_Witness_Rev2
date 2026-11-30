@@ -1,4 +1,7 @@
+import crypto from 'node:crypto';
 import { query } from '../config/db.js';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const imageRepository = {
   /**
@@ -24,7 +27,8 @@ export const imageRepository = {
     byteSize,
     sha256Hash,
     width = null,
-    height = null
+    height = null,
+    publicId = crypto.randomUUID()
   }) {
     const sql = `
       INSERT INTO observation_images (
@@ -35,8 +39,9 @@ export const imageRepository = {
         byte_size,
         sha256_hash,
         width,
-        height
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        height,
+        public_id
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *;
     `;
     const res = await client.query(sql, [
@@ -47,7 +52,8 @@ export const imageRepository = {
       byteSize,
       sha256Hash,
       width,
-      height
+      height,
+      publicId
     ]);
     return res.rows[0];
   },
@@ -147,6 +153,7 @@ export const imageRepository = {
     const sql = `
       SELECT 
         oi.id,
+        oi.public_id,
         oi.observation_id,
         oi.storage_key,
         oi.sanitized_filename,
@@ -163,8 +170,9 @@ export const imageRepository = {
         c.model_name,
         c.model_version
       FROM observation_images oi
+      INNER JOIN observations o ON o.id = oi.observation_id
       LEFT JOIN image_latest_classification c ON c.image_id = oi.id
-      WHERE oi.observation_id = $1 AND oi.deleted_at IS NULL
+      WHERE oi.observation_id = $1 AND oi.deleted_at IS NULL AND o.redacted_at IS NULL
       ORDER BY oi.id ASC;
     `;
     const q = client ? client.query.bind(client) : query;
@@ -173,7 +181,49 @@ export const imageRepository = {
   },
 
   /**
-   * Retrieves a single image record by ID.
+   * Retrieves a single active image record by opaque public UUID,
+   * enforcing parent observation existence and non-redaction.
+   *
+   * @param {string} publicId
+   * @param {import('pg').PoolClient} [client]
+   * @returns {Promise<object|null>}
+   */
+  async findImageByPublicId(publicId, client) {
+    if (!publicId || typeof publicId !== 'string' || !UUID_REGEX.test(publicId)) {
+      return null;
+    }
+    const sql = `
+      SELECT 
+        oi.id,
+        oi.public_id,
+        oi.observation_id,
+        oi.storage_key,
+        oi.sanitized_filename,
+        oi.mime_type,
+        oi.byte_size,
+        oi.sha256_hash,
+        oi.width,
+        oi.height,
+        oi.uploaded_at,
+        c.status AS classification_status,
+        c.predicted_class,
+        c.decision,
+        c.entropy,
+        c.model_name,
+        c.model_version
+      FROM observation_images oi
+      INNER JOIN observations o ON o.id = oi.observation_id
+      LEFT JOIN image_latest_classification c ON c.image_id = oi.id
+      WHERE oi.public_id = $1 AND oi.deleted_at IS NULL AND o.redacted_at IS NULL
+      LIMIT 1;
+    `;
+    const q = client ? client.query.bind(client) : query;
+    const res = await q(sql, [publicId]);
+    return res.rows[0] || null;
+  },
+
+  /**
+   * Retrieves a single image record by internal primary key ID (internal use only).
    *
    * @param {string|number} imageId
    * @param {import('pg').PoolClient} [client]
@@ -183,6 +233,7 @@ export const imageRepository = {
     const sql = `
       SELECT 
         oi.id,
+        oi.public_id,
         oi.observation_id,
         oi.storage_key,
         oi.sanitized_filename,
@@ -199,8 +250,9 @@ export const imageRepository = {
         c.model_name,
         c.model_version
       FROM observation_images oi
+      INNER JOIN observations o ON o.id = oi.observation_id
       LEFT JOIN image_latest_classification c ON c.image_id = oi.id
-      WHERE oi.id = $1 AND oi.deleted_at IS NULL
+      WHERE oi.id = $1 AND oi.deleted_at IS NULL AND o.redacted_at IS NULL
       LIMIT 1;
     `;
     const q = client ? client.query.bind(client) : query;

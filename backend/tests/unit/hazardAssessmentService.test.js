@@ -268,4 +268,149 @@ describe('Hazard Assessment Service Orchestration & Contract Tests (hazardAssess
       }
     );
   });
+  // 8. Resolves canonical study-area name (e.g. 'PMC_Pune') through findByIdOrName to numeric ID
+  it('8. Resolves canonical study-area name "PMC_Pune" to numeric ID and passes numeric ID to findSpatialUnits', async () => {
+    let capturedUnitSearchId = null;
+    let capturedObsSearchId = null;
+    const service = new HazardAssessmentService({
+      studyAreaRepository: {
+        findByIdOrName: async (idOrName) => {
+          if (idOrName === 'PMC_Pune') {
+            return { id: '42', name: 'PMC_Pune' };
+          }
+          return null;
+        },
+        findSpatialUnits: async (id) => {
+          capturedUnitSearchId = id;
+          return mockSpatialUnits.map((u) => ({ ...u, studyAreaId: id }));
+        },
+        countSpatialUnits: async (id) => {
+          assert.equal(id, '42');
+          return 1;
+        }
+      },
+      observationRepository: {
+        findObservations: async ({ studyAreaId }) => {
+          capturedObsSearchId = studyAreaId;
+          return [];
+        }
+      },
+      environmentalRepository: {
+        findMeasurements: async () => []
+      },
+      weatherService: {
+        getCurrentWeather: async () => null
+      }
+    });
+
+    const result = await service.getStudyAreaAssessments('PMC_Pune', { format: 'geojson' });
+    assert.equal(capturedUnitSearchId, '42', 'Must pass resolved numeric ID to findSpatialUnits');
+    assert.equal(capturedObsSearchId, '42', 'Must pass resolved numeric ID to observation repository');
+    assert.equal(result.type, 'FeatureCollection');
+    assert.equal(result.meta.studyAreaId, '42');
+    assert.equal(result.meta.studyAreaName, 'PMC_Pune');
+    assert.equal(result.features.length, 1);
+  });
+
+  // 9. Resolves numeric study-area ID through findByIdOrName
+  it('9. Resolves numeric study-area ID "1" through findByIdOrName successfully', async () => {
+    let capturedId = null;
+    const service = new HazardAssessmentService({
+      studyAreaRepository: {
+        findByIdOrName: async (idOrName) => {
+          if (idOrName === '1') {
+            return { id: '1', name: 'PMC_Pune' };
+          }
+          return null;
+        },
+        findSpatialUnits: async (id) => {
+          capturedId = id;
+          return mockSpatialUnits;
+        },
+        countSpatialUnits: async () => 1
+      },
+      observationRepository: {
+        findObservations: async () => []
+      },
+      environmentalRepository: {
+        findMeasurements: async () => []
+      },
+      weatherService: {
+        getCurrentWeather: async () => null
+      }
+    });
+
+    const result = await service.getStudyAreaAssessments('1');
+    assert.equal(capturedId, '1');
+    assert.equal(result.meta.studyAreaId, '1');
+    assert.equal(result.meta.studyAreaName, 'PMC_Pune');
+  });
+
+  // 10. Returns 404 NOT_FOUND when study area does not exist
+  it('10. Throws 404 NOT_FOUND when study area identifier is unknown/nonexistent', async () => {
+    const service = new HazardAssessmentService({
+      studyAreaRepository: {
+        findByIdOrName: async () => null,
+        findSpatialUnits: async () => [],
+        countSpatialUnits: async () => 0
+      },
+      observationRepository: {
+        findObservations: async () => []
+      },
+      environmentalRepository: {
+        findMeasurements: async () => []
+      },
+      weatherService: {
+        getCurrentWeather: async () => null
+      }
+    });
+
+    await assert.rejects(
+      async () => {
+        await service.getStudyAreaAssessments('unknown_area_999');
+      },
+      (err) => {
+        assert.ok(err instanceof AppError);
+        assert.equal(err.code, 'NOT_FOUND');
+        assert.equal(err.statusCode, 404);
+        assert.ok(err.message.includes('unknown_area_999'));
+        return true;
+      }
+    );
+  });
+
+  // 11. Throws 503 DATABASE_UNAVAILABLE when study area resolution repository fails
+  it('11. Throws 503 DATABASE_UNAVAILABLE when findByIdOrName encounters database error', async () => {
+    const service = new HazardAssessmentService({
+      studyAreaRepository: {
+        findByIdOrName: async () => {
+          throw new Error('connection closed by peer');
+        },
+        findSpatialUnits: async () => [],
+        countSpatialUnits: async () => 0
+      },
+      observationRepository: {
+        findObservations: async () => []
+      },
+      environmentalRepository: {
+        findMeasurements: async () => []
+      },
+      weatherService: {
+        getCurrentWeather: async () => null
+      }
+    });
+
+    await assert.rejects(
+      async () => {
+        await service.getStudyAreaAssessments('PMC_Pune');
+      },
+      (err) => {
+        assert.ok(err instanceof AppError);
+        assert.equal(err.code, 'DATABASE_UNAVAILABLE');
+        assert.equal(err.statusCode, 503);
+        assert.ok(err.message.includes('Study area resolution service unavailable'));
+        return true;
+      }
+    );
+  });
 });

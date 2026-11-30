@@ -218,10 +218,26 @@ export function hasExifMetadata(buffer, mimeType) {
   }
 
   if (mimeType === 'image/webp') {
-    if (buffer.length > 30 && buffer.toString('ascii', 12, 16) === 'VP8X') {
-      const flags = buffer[20];
-      // Bit 3 is EXIF flag
-      return (flags & 0x08) !== 0;
+    if (buffer.length < 12 || buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WEBP') {
+      return false;
+    }
+    const riffSize = buffer.readUInt32LE(4);
+    const limit = Math.min(buffer.length, 8 + riffSize);
+    let offset = 12;
+    while (offset + 8 <= limit) {
+      const fourCC = buffer.toString('ascii', offset, offset + 4);
+      const chunkSize = buffer.readUInt32LE(offset + 4);
+      const payloadEnd = offset + 8 + chunkSize;
+      if (payloadEnd > limit) break;
+      if (fourCC === 'EXIF' || fourCC === 'XMP ') {
+        return true;
+      }
+      if (fourCC === 'VP8X' && chunkSize >= 10) {
+        const flags = buffer[offset + 8];
+        // Bit 3 (0x08) = EXIF, Bit 2 (0x04) = XMP
+        if ((flags & 0x0c) !== 0) return true;
+      }
+      offset = payloadEnd + (chunkSize & 1);
     }
     return false;
   }
@@ -287,13 +303,29 @@ export function stripExifMetadata(buffer, mimeType) {
   }
 
   if (mimeType === 'image/png') {
+    const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    if (!buffer.subarray(0, 8).equals(pngMagic)) {
+      throw new Error('Malformed PNG header');
+    }
     const chunks = [buffer.subarray(0, 8)]; // PNG magic bytes
     let offset = 8;
+    let hasIend = false;
 
-    while (offset < buffer.length - 8) {
+    while (offset < buffer.length) {
+      if (offset + 8 > buffer.length) {
+        throw new Error('Malformed PNG chunk header');
+      }
       const length = buffer.readUInt32BE(offset);
       const type = buffer.toString('ascii', offset + 4, offset + 8);
       const totalChunkSize = 8 + length + 4;
+
+      if (length > 0x7fffffff || offset + totalChunkSize > buffer.length) {
+        throw new Error(`Malformed or truncated PNG chunk: ${type}`);
+      }
+
+      if (type === 'IEND' && length !== 0) {
+        throw new Error('Malformed PNG IEND chunk');
+      }
 
       // Filter out metadata chunks
       const isMetadata = type === 'eXIf' || type === 'tEXt' || type === 'zTXt' || type === 'iTXt';
@@ -302,13 +334,87 @@ export function stripExifMetadata(buffer, mimeType) {
       }
 
       offset += totalChunkSize;
+      if (type === 'IEND') {
+        hasIend = true;
+        break;
+      }
+    }
+
+    if (!hasIend) {
+      throw new Error('Malformed PNG: missing IEND chunk');
     }
 
     return Buffer.concat(chunks);
   }
 
-  // WebP: return buffer as-is if no simple strip available
-  return buffer;
+  if (mimeType === 'image/webp') {
+    if (buffer.length < 12 || buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WEBP') {
+      throw new Error('Malformed WebP RIFF header');
+    }
+    const declaredRiffSize = buffer.readUInt32LE(4);
+    if (declaredRiffSize < 4 || 8 + declaredRiffSize > buffer.length) {
+      throw new Error('Malformed WebP RIFF size');
+    }
+
+    const riffLimit = 8 + declaredRiffSize;
+    const outputChunks = [];
+    let offset = 12;
+
+    while (offset < riffLimit) {
+      if (offset + 8 > riffLimit) {
+        throw new Error('Truncated WebP chunk header');
+      }
+      const fourCC = buffer.toString('ascii', offset, offset + 4);
+      const chunkSize = buffer.readUInt32LE(offset + 4);
+      const payloadStart = offset + 8;
+      const payloadEnd = payloadStart + chunkSize;
+
+      if (payloadEnd > riffLimit) {
+        throw new Error(`Truncated WebP chunk payload: ${fourCC}`);
+      }
+
+      const paddedEnd = payloadEnd + (chunkSize & 1);
+      if (paddedEnd > buffer.length) {
+        throw new Error(`Truncated WebP chunk padding: ${fourCC}`);
+      }
+
+      if (fourCC !== 'EXIF' && fourCC !== 'XMP ') {
+        const chunkHeader = Buffer.alloc(8);
+        chunkHeader.write(fourCC, 0, 4, 'ascii');
+        chunkHeader.writeUInt32LE(chunkSize, 4);
+
+        const payload = Buffer.from(buffer.subarray(payloadStart, payloadEnd));
+        if (fourCC === 'VP8X') {
+          if (payload.length < 10) {
+            throw new Error('Malformed WebP VP8X chunk');
+          }
+          // Clear EXIF (bit 3 = 0x08) and XMP (bit 2 = 0x04) feature flags
+          payload[0] &= ~(0x08 | 0x04);
+        }
+
+        outputChunks.push(chunkHeader, payload);
+        if ((chunkSize & 1) === 1) {
+          outputChunks.push(Buffer.from([0x00]));
+        }
+      }
+
+      offset = paddedEnd;
+    }
+
+    if (outputChunks.length === 0) {
+      throw new Error('WebP image contains no valid image chunks');
+    }
+
+    const body = Buffer.concat(outputChunks);
+    const header = Buffer.alloc(12);
+    header.write('RIFF', 0, 4, 'ascii');
+    header.writeUInt32LE(4 + body.length, 4);
+    header.write('WEBP', 8, 4, 'ascii');
+
+    return Buffer.concat([header, body]);
+  }
+
+  throw new Error(`Unsupported MIME type for metadata stripping: ${mimeType}`);
 }
 
 /**

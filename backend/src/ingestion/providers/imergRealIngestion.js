@@ -43,7 +43,19 @@ export async function getOrCreateAuthenticImergDataSource(client, options = {}) 
     scientific_limitation: 'NASA GPM IMERG represents regional satellite-estimated precipitation context (~10 km resolution). It is NOT an independently verified ground observation, does not confirm localized street-level flooding, and must not be interpreted as urban runoff ground truth.'
   };
 
-  const upsertSql = `
+  // 1. First check if data source already exists under least-privilege SELECT
+  const selectSql = `
+    SELECT id FROM data_sources
+    WHERE name = $1 AND source_type = $2 AND provider = $3 AND data_origin = $4
+  `;
+
+  const existingRes = await client.query(selectSql, [name, sourceType, provider, dataOrigin]);
+  if (existingRes.rows.length > 0) {
+    return existingRes.rows[0].id;
+  }
+
+  // 2. If not found, attempt insert with ON CONFLICT DO NOTHING (requires only INSERT, not UPDATE)
+  const insertSql = `
     INSERT INTO data_sources (
       name, source_type, data_origin, provider,
       license, attribution, terms_url,
@@ -56,51 +68,32 @@ export async function getOrCreateAuthenticImergDataSource(client, options = {}) 
       $8::jsonb
     )
     ON CONFLICT (name, source_type, provider, data_origin)
-    DO UPDATE SET
-      license = EXCLUDED.license,
-      attribution = EXCLUDED.attribution,
-      terms_url = EXCLUDED.terms_url,
-      expected_interval = EXCLUDED.expected_interval,
-      stale_after = EXCLUDED.stale_after,
-      nominal_latency = EXCLUDED.nominal_latency,
-      metadata = EXCLUDED.metadata
+    DO NOTHING
     RETURNING id;
   `;
 
-  try {
-    const insertRes = await client.query(upsertSql, [
-      name,
-      sourceType,
-      dataOrigin,
-      provider,
-      license,
-      attribution,
-      termsUrl,
-      JSON.stringify(metadata)
-    ]);
+  const insertRes = await client.query(insertSql, [
+    name,
+    sourceType,
+    dataOrigin,
+    provider,
+    license,
+    attribution,
+    termsUrl,
+    JSON.stringify(metadata)
+  ]);
 
-    if (insertRes.rows.length > 0) {
-      return insertRes.rows[0].id;
-    }
-  } catch (err) {
-    // If the database role lacks UPDATE on data_sources, fallback to SELECT
-    if (err.code === '42501') {
-      const selectRes = await client.query(
-        'SELECT id FROM data_sources WHERE name = $1 AND source_type = $2 AND provider = $3 AND data_origin = $4',
-        [name, sourceType, provider, dataOrigin]
-      );
-      if (selectRes.rows.length > 0) {
-        return selectRes.rows[0].id;
-      }
-    }
-    throw err;
+  if (insertRes.rows.length > 0) {
+    return insertRes.rows[0].id;
   }
 
-  const selectRes = await client.query(
-    'SELECT id FROM data_sources WHERE name = $1 AND source_type = $2 AND provider = $3 AND data_origin = $4',
-    [name, sourceType, provider, dataOrigin]
-  );
-  return selectRes.rows[0].id;
+  // 3. Fallback retrieve in case of concurrent insert resolved by DO NOTHING
+  const finalSelectRes = await client.query(selectSql, [name, sourceType, provider, dataOrigin]);
+  if (finalSelectRes.rows.length > 0) {
+    return finalSelectRes.rows[0].id;
+  }
+
+  throw new Error(`Failed to resolve or create authentic IMERG data source: ${name}`);
 }
 
 /**

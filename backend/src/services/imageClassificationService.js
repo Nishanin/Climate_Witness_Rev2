@@ -4,6 +4,86 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 
+export const PERMITTED_CLASSIFICATION_STATUSES = new Set([
+  'queued',
+  'processing',
+  'completed',
+  'needs_review',
+  'failed',
+  'cancel_requested'
+]);
+
+const PREDICTED_CLASS_MAP = Object.freeze({
+  flooded: 'flood',
+  non_flooded: 'no_flood',
+  flood: 'flood',
+  water_accumulation: 'water_accumulation',
+  no_flood: 'no_flood',
+  uncertain: 'uncertain'
+});
+
+const DECISION_MAP = Object.freeze({
+  flood_detected: 'accepted',
+  no_flood_detected: 'accepted',
+  uncertain: 'needs_review',
+  accepted: 'accepted',
+  needs_review: 'needs_review'
+});
+
+/**
+ * Validates and normalizes raw ML inference output into the permitted
+ * PostgreSQL `image_classifications` domain without altering inference contracts.
+ * Throws explicitly on unexpected status, predicted_class, or decision values.
+ *
+ * @param {object} raw
+ * @returns {object}
+ */
+export function normalizeClassificationResult(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('Classification result must be an object');
+  }
+
+  const status = raw.status ?? 'queued';
+  if (!PERMITTED_CLASSIFICATION_STATUSES.has(status)) {
+    throw new Error(`Unexpected classification status: ${String(status)}`);
+  }
+
+  const requiresPrediction = status === 'completed' || status === 'needs_review';
+  let predictedClass = null;
+  let decision = null;
+
+  if (raw.predicted_class !== null && raw.predicted_class !== undefined) {
+    if (!Object.prototype.hasOwnProperty.call(PREDICTED_CLASS_MAP, raw.predicted_class)) {
+      throw new Error(`Unexpected classification predicted_class: ${String(raw.predicted_class)}`);
+    }
+    predictedClass = PREDICTED_CLASS_MAP[raw.predicted_class];
+  } else if (requiresPrediction) {
+    throw new Error(`Classification status "${status}" requires a valid predicted_class`);
+  }
+
+  if (raw.decision !== null && raw.decision !== undefined) {
+    if (!Object.prototype.hasOwnProperty.call(DECISION_MAP, raw.decision)) {
+      throw new Error(`Unexpected classification decision: ${String(raw.decision)}`);
+    }
+    decision = DECISION_MAP[raw.decision];
+  } else if (requiresPrediction) {
+    throw new Error(`Classification status "${status}" requires a valid decision`);
+  }
+
+  return {
+    status,
+    predicted_class: predictedClass,
+    confidence: raw.confidence ?? null,
+    probabilities: raw.probabilities && typeof raw.probabilities === 'object' ? raw.probabilities : {},
+    decision,
+    entropy: raw.entropy !== undefined ? raw.entropy : null,
+    model_name: raw.model_name || 'mobilenet_v3_large_augmented',
+    model_version: raw.model_version || '2.0.0',
+    latency_ms: raw.latency_ms !== undefined ? raw.latency_ms : null,
+    error_message: typeof raw.error_message === 'string' ? raw.error_message.slice(0, 500) : null
+  };
+}
+
 export class ImageClassificationService {
   constructor(options = {}) {
     this.httpEndpoint = options.httpEndpoint || process.env.ML_INFERENCE_URL || 'http://127.0.0.1:5001/classify';
@@ -36,7 +116,7 @@ export class ImageClassificationService {
 
       if (response.ok) {
         const data = await response.json();
-        return {
+        return normalizeClassificationResult({
           status: 'completed',
           predicted_class: data.predicted_class,
           confidence: data.confidence,
@@ -46,7 +126,7 @@ export class ImageClassificationService {
           model_name: data.model_name || 'mobilenet_v3_large_augmented',
           model_version: data.model_version || '2.0.0',
           latency_ms: data.latency_ms || 0
-        };
+        });
       }
     } catch {
       // HTTP server offline or unroutable, fall through to CLI or fallback
@@ -62,7 +142,7 @@ export class ImageClassificationService {
 
       const parsed = JSON.parse(stdout.trim());
       if (parsed.status === 'completed') {
-        return {
+        return normalizeClassificationResult({
           status: 'completed',
           predicted_class: parsed.predicted_class,
           confidence: parsed.confidence,
@@ -72,7 +152,7 @@ export class ImageClassificationService {
           model_name: parsed.model_name || 'mobilenet_v3_large_augmented',
           model_version: parsed.model_version || '2.0.0',
           latency_ms: parsed.latency_ms || 0
-        };
+        });
       }
     } catch (cliErr) {
       // Subprocess failed or timed out

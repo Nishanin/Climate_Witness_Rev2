@@ -24,9 +24,11 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
   let adminPool;
   let appPool;
 
-  const testSessionId = '99999999-8888-7777-6666-555555555555';
-  const unauthorizedSessionId = '00000000-0000-0000-0000-000000000000';
+  let testSessionId;
+  let unauthorizedSessionId;
   let createdObservationId;
+  let ownerAuth;
+  let unauthorizedAuth;
 
   before(async () => {
     // 1. Strict Database Safety Guards
@@ -62,9 +64,27 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
 
     app = createApp();
 
+    const initSession = async () => {
+      const sessRes = await request(app).post('/api/v1/sessions/anonymous').expect(201);
+      const setCookie = sessRes.headers['set-cookie'] || [];
+      const cookie = (setCookie.find((c) => c.startsWith('climora_session=')) || '').split(';')[0];
+      return {
+        cookie,
+        csrfToken: sessRes.body.data.csrfToken,
+        sessionId: sessRes.body.data.sessionId || crypto.randomUUID()
+      };
+    };
+
+    ownerAuth = await initSession();
+    unauthorizedAuth = await initSession();
+    testSessionId = ownerAuth.sessionId;
+    unauthorizedSessionId = unauthorizedAuth.sessionId;
+
     // 4. Create an authentic parent observation for image attachment
     const createObsRes = await request(app)
       .post('/api/v1/observations')
+      .set('Cookie', ownerAuth.cookie)
+      .set('X-CSRF-Token', ownerAuth.csrfToken)
       .set('Content-Type', 'application/json')
       .set('Idempotency-Key', crypto.randomUUID())
       .set('X-Session-ID', testSessionId)
@@ -114,6 +134,8 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
     const pngBuf = createValidPngBuffer(320, 240);
     const res = await request(app)
       .post(`/api/v1/observations/${createdObservationId}/images`)
+      .set('Cookie', ownerAuth.cookie)
+      .set('X-CSRF-Token', ownerAuth.csrfToken)
       .set('X-Session-ID', testSessionId)
       .attach('file', pngBuf, 'water_logging.png');
 
@@ -125,21 +147,26 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
     assert.equal(res.body.data.classification.status, 'queued');
     assert.equal(res.body.data.classification.predictedClass, null);
 
-    // Verify database row
+    // Verify database row via opaque public_id UUID
+    assert.match(res.body.data.id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    assert.equal(res.body.data.storageKey, undefined);
+    assert.equal(res.body.data.storage_key, undefined);
     const dbRes = await appPool.query(
-      'SELECT * FROM observation_images WHERE id = $1',
+      'SELECT * FROM observation_images WHERE public_id = $1',
       [res.body.data.id]
     );
     assert.equal(dbRes.rows.length, 1);
+    assert.equal(dbRes.rows[0].public_id, res.body.data.id);
+    assert.notEqual(String(dbRes.rows[0].id), String(res.body.data.id));
     assert.equal(dbRes.rows[0].mime_type, 'image/png');
     assert.equal(dbRes.rows[0].width, 320);
     assert.equal(dbRes.rows[0].height, 240);
     assert.equal(dbRes.rows[0].observation_id, createdObservationId);
 
-    // Verify initial classification row
+    // Verify initial classification row using internal BIGINT id
     const classRes = await appPool.query(
       'SELECT * FROM image_classifications WHERE image_id = $1',
-      [res.body.data.id]
+      [dbRes.rows[0].id]
     );
     assert.equal(classRes.rows.length, 1);
     assert.equal(classRes.rows[0].status, 'queued');
@@ -149,6 +176,8 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
   it('2. Enforces foreign-key constraint on nonexistent observation', async () => {
     const res = await request(app)
       .post('/api/v1/observations/99999999/images')
+      .set('Cookie', ownerAuth.cookie)
+      .set('X-CSRF-Token', ownerAuth.csrfToken)
       .set('X-Session-ID', testSessionId)
       .attach('file', createValidPngBuffer(), 'orphan.png');
 
@@ -159,6 +188,8 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
   it('3. Rejects image upload from unauthorized session (403 FORBIDDEN)', async () => {
     const res = await request(app)
       .post(`/api/v1/observations/${createdObservationId}/images`)
+      .set('Cookie', unauthorizedAuth.cookie)
+      .set('X-CSRF-Token', unauthorizedAuth.csrfToken)
       .set('X-Session-ID', unauthorizedSessionId)
       .attach('file', createValidPngBuffer(), 'unauthorized.png');
 
@@ -172,6 +203,8 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
     // First upload
     const firstRes = await request(app)
       .post(`/api/v1/observations/${createdObservationId}/images`)
+      .set('Cookie', ownerAuth.cookie)
+      .set('X-CSRF-Token', ownerAuth.csrfToken)
       .set('X-Session-ID', testSessionId)
       .attach('file', jpegBuf, 'lane_flood.jpg');
     assert.equal(firstRes.status, 201);
@@ -179,6 +212,8 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
     // Replay upload with identical image content
     const dupRes = await request(app)
       .post(`/api/v1/observations/${createdObservationId}/images`)
+      .set('Cookie', ownerAuth.cookie)
+      .set('X-CSRF-Token', ownerAuth.csrfToken)
       .set('X-Session-ID', testSessionId)
       .attach('file', jpegBuf, 'lane_flood_copy.jpg');
 
@@ -209,6 +244,8 @@ describe('CLIMORA Milestone 3A — Isolated Image Upload Database Integration Te
 
     const uploadRes = await request(app)
       .post(`/api/v1/observations/${createdObservationId}/images`)
+      .set('Cookie', ownerAuth.cookie)
+      .set('X-CSRF-Token', ownerAuth.csrfToken)
       .set('X-Session-ID', testSessionId)
       .attach('file', exifJpeg, 'gps_tagged_photo.jpg');
 
